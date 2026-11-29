@@ -1,5 +1,14 @@
 # Session handoff — 2026-11-28 — put the Android APK on the owner's phone (adb), then auto-update
 
+> **UPDATE 2026-11-29: the auto-update feature now EXISTS.** PR #204 (merged 2026-11-28, after this file was
+> written) added the in-app "update available" prompt (`components/ui/UpdatePrompt.jsx`, `findUpdate` in
+> `utils/apk.js`) and release **`android-v0.2.4`** (versionCode 204, 24.7 MB `truegle.apk`, now the GitHub "latest").
+> So: **install 0.2.4, not 0.2.3** (commands below), and ignore "Step 2 — it does not exist". The live site already
+> offers it: on an Android browser `truegle.info` shows "Get the Truegle app" linking to `releases/latest/download/truegle.apk`
+> (checked 2026-11-29). Installs older than 0.2.4 have no prompt and must install 0.2.4 once by hand. To ship the next
+> update: bump `versionCode`/`versionName` in `build.gradle`, build on the owner's laptop (debug-signed), release as tag
+> `android-vX.Y.Z` with asset `truegle.apk`, marked latest.
+
 Start the new LOCAL session in this repo (`o87enterprises-ai/TruegleSearch`, branch from `main`). Read `CLAUDE.md`
 and the top of `HANDOFF.md` first (memory digest auto-loads). This file is the brief for the one task below.
 
@@ -12,15 +21,15 @@ The cloud session could NOT do this: `adb` has to run on the laptop the phone is
 session has the phone and `adb` directly.
 
 ## Step 1 — install the newest published APK on the phone (no code needed)
-- Newest release: **`android-v0.2.3`** (2026-11-21), asset `truegle.apk`. App id **`info.truegle.app`**,
-  `versionName 0.2.3`, `versionCode 203` (`apps/android/android/app/build.gradle`).
+- Newest release: **`android-v0.2.4`** (2026-11-28), asset `truegle.apk`. App id **`info.truegle.app`**,
+  `versionName 0.2.4`, `versionCode 204` (`apps/android/android/app/build.gradle`). (0.2.3 was the newest when this file was first written.)
 - DEBUG-signed. A fresh install is fine. If an older Truegle build from a different signing key is on the phone,
   `adb install -r` fails with a signature mismatch: `adb uninstall info.truegle.app` first (this wipes app data).
 - Needs: USB debugging on, phone authorised (tap Allow on the phone's prompt if `adb devices` says `unauthorized`).
 
 ```bash
 adb devices
-curl -L -o truegle.apk https://github.com/o87enterprises-ai/TruegleSearch/releases/download/android-v0.2.3/truegle.apk
+curl -L -o truegle.apk https://github.com/o87enterprises-ai/TruegleSearch/releases/download/android-v0.2.4/truegle.apk
 adb install -r truegle.apk
 adb shell monkey -p info.truegle.app -c android.intent.category.LAUNCHER 1
 ```
@@ -36,7 +45,7 @@ adb install -r apps/android/android/app/build/outputs/apk/debug/app-debug.apk
 (Same steps as `.github/workflows/android.yml`.) Bump `versionCode`/`versionName` in `build.gradle` if you
 want Android to treat it as an update.
 
-## Step 2 — the "auto-update feature": it does NOT exist in the repo
+## Step 2 — (OUTDATED, see the update at the top) the "auto-update feature" did not exist when first checked
 Checked 2026-11-28 against `origin/main` `7294cd1`: no update-check code anywhere, no branch, no PR. The only
 update-adjacent file is `apps/frontend/src/utils/apk.js` (a download link: `APK_URL` =
 `.../releases/latest/download/truegle.apk`). Merged Android work: #172 shell, #186/#187 download offer + icon,
