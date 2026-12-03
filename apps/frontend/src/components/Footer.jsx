@@ -41,6 +41,28 @@ const Footer = () => {
           <p className="text-xs text-white/20 mt-2">
             © {new Date().getFullYear()} Truegle. All rights reserved.
           </p>
+
+          {/* Official o87 credit (Truegle is the sponsor, so that half is omitted here) */}
+          <div className="mt-4 pt-4 border-t border-white/5 flex flex-col items-center gap-2 text-xs text-white/40">
+            <div className="flex items-center gap-3">
+              <span>Property of <b className="text-white/70 font-semibold">o87</b></span>
+              <a
+                href="https://github.com/o87enterprises-ai"
+                target="_blank"
+                rel="noopener"
+                aria-label="o87 on GitHub"
+                className="inline-flex rounded-lg transition hover:-translate-y-0.5 hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+              >
+                <img src="/o87-logo.webp" alt="o87 logo" width="56" height="33" loading="lazy" className="h-8 w-auto rounded-lg" />
+              </a>
+            </div>
+            <p>
+              Booking info:{' '}
+              <a href="https://o87-portfolio.pages.dev" target="_blank" rel="noopener" className="text-cyan-400 hover:underline">o87-portfolio.pages.dev</a>
+              {' · '}
+              <a href="tel:+15416230460" className="text-cyan-400 hover:underline">541-623-0460</a>
+            </p>
+          </div>
         </div>
       </div>
     </footer>
