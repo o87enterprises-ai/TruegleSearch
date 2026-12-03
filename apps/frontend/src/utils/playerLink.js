@@ -2,6 +2,7 @@
 // middleware, which is bundled outside Vite's resolver.
 import { getPlayable } from './videoEmbed.js';
 import { packSources, unpackSources, PACK_PARAM } from './playerLinkPack.js';
+import { shareOrigin } from './shareOrigin.js';
 
 // ── Truegle player links (/tube) ───────────────────────────────────────────
 // A Truegle player link is a share URL that opens the recipient straight into
@@ -45,7 +46,7 @@ const cleanTitle = (t) => (typeof t === 'string' ? t.trim().slice(0, MAX_TITLE) 
  */
 export function buildPlayerLink(items, origin, { compact = 'auto' } = {}) {
   const list = (Array.isArray(items) ? items : [items]).filter(Boolean).slice(0, MAX_ITEMS);
-  const base = origin || (typeof window !== 'undefined' ? window.location.origin : 'https://truegle.info');
+  const base = origin || shareOrigin();
 
   // A QUEUE gets the packed form; a single track keeps its title.
   //
@@ -142,7 +143,7 @@ export function buildShareLink({ url, title }, origin) {
   if (!url) return null;
   const player = buildPlayerLink({ url, title }, origin);
   if (player) return player;
-  const base = origin || (typeof window !== 'undefined' ? window.location.origin : 'https://truegle.info');
+  const base = origin || shareOrigin();
   const params = new URLSearchParams({ u: url });
   const clean = cleanTitle(title);
   if (clean) params.set('t', clean);

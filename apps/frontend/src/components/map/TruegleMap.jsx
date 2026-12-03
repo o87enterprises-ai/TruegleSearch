@@ -1,3 +1,4 @@
+import { shareOrigin } from '../../utils/shareOrigin';
 import { useState, useEffect, useRef, useCallback } from 'react';
 // MapLibre, not Mapbox — see config/basemap.js for why (no token exists, and
 // borrowing Mapbox's SDK for someone else's tiles would breach its licence).
@@ -704,7 +705,7 @@ export default function TruegleMap({
    *  understands (see parseLocalQuery), so the shared URL lands on the map
    *  rather than on a search for a string of digits. */
   const locationUrl = useCallback((lat, lng) => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const origin = shareOrigin();
     return `${origin}/search?q=${encodeURIComponent(`${lat.toFixed(6)},${lng.toFixed(6)}`)}`;
   }, []);
 

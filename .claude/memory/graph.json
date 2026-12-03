@@ -2496,6 +2496,14 @@
         "body": "Owner 2026-12-03: all pages of all sites o87 builds (Truegle, portfolio, client sites addiebear/bo wimbley/nwsiding + future) end with the official footer. Truegle omits the Sponsored-by-Truegle half. Spec: o87-portfolio/o87-footer/DESIGN-NOTE.md. Open: optimo-dash generated pitch pages + locating client-site repos.",
         "ts": "2026-12-03",
         "created": "2026-12-03"
+      },
+      "share-origin": {
+        "Id": "share-origin",
+        "Type": "decision",
+        "Label": "Share links use truegle.info in APK",
+        "body": "APK origin is https://localhost; all share-link builders use utils/shareOrigin.js (falls back to https://truegle.info on native/https-localhost). Don't use window.location.origin for shared links.",
+        "ts": "2026-12-03",
+        "created": "2026-12-03"
       }
     },
     "thread": {

@@ -1,3 +1,4 @@
+import { shareOrigin } from './shareOrigin';
 import { classifyQuery } from './urlQuery.js';
 
 const QUESTION_WORDS = [
@@ -171,7 +172,7 @@ export function detectIntent(text) {
     return { mode: 'ocean', kind: 'osint', reason: EMAIL.test(q) ? 'Email lookup' : 'Phone lookup' };
   }
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://truegle.info';
+  const origin = shareOrigin();
   const link = classifyQuery(q, origin);
   if (link) {
     // Social first: a Reddit or TikTok post is also "playable", but it belongs
