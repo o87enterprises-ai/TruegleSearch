@@ -23,6 +23,7 @@ At the START of every session, before acting:
    - **tech** — branch-per-session, privacy/no-tracking, security, secrets map, handoff hygiene.
    - **financial** — $0 budget; flag any spend; keep the ledger. **No revenue model as of 2026-08-24** (ads removed); treat costs as pure expense.
    - **design** — brand + motion continuity on any UI.
+     **Every page ends with the official o87 footer** (see the design skill → "Official o87 footer").
    - **marketing / inference / caveman / user-task-instructions / executive-summary** — invoke by name when relevant.
 3. Default to terse: commands/instructions over prose unless asked. No re-deriving settled facts.
 
