@@ -51,9 +51,9 @@ const Footer = () => {
                 target="_blank"
                 rel="noopener"
                 aria-label="o87 on GitHub"
-                className="inline-flex rounded-lg transition hover:-translate-y-0.5 hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
+                className="inline-flex transition hover:-translate-y-0.5 hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
               >
-                <img src="/o87-logo.webp" alt="o87 logo" width="56" height="33" loading="lazy" className="h-8 w-auto rounded-lg" />
+                <img src="/o87-logo.webp" alt="o87 logo" width="57" height="32" loading="lazy" className="h-8 w-auto" />
               </a>
             </div>
             <p>
