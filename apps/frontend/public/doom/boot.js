@@ -42,10 +42,12 @@
 
   // Touch buttons send the same key events a keyboard would.
   // SDL reads the physical `code` as well as the key.
-  const CODES = { ' ': 'Space', ',': 'Comma', '.': 'Period', y: 'KeyY', Control: 'ControlLeft' };
+  // This build moves with W/S and strafes with A/D (arrows only turn), so the pad sends those.
+  const CODES = { ' ': 'Space', Control: 'ControlLeft' };
+  const codeFor = (key) => CODES[key] || (/^[a-z]$/.test(key) ? `Key${key.toUpperCase()}` : key);
   const send = (type, b) => {
     const { key } = b.dataset;
-    const e = new KeyboardEvent(type, { key, code: CODES[key] || key, bubbles: true, cancelable: true });
+    const e = new KeyboardEvent(type, { key, code: codeFor(key), bubbles: true, cancelable: true });
     const code = Number(b.dataset.code);
     Object.defineProperty(e, 'keyCode', { get: () => code });
     Object.defineProperty(e, 'which', { get: () => code });
