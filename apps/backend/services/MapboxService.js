@@ -23,6 +23,7 @@
  */
 const axios = require('axios');
 const config = require('../config/env');
+const OsmGeocodeService = require('./OsmGeocodeService');
 
 class MapboxService {
   constructor() {
@@ -34,8 +35,9 @@ class MapboxService {
    * Geocode address to coordinates (Forward Geocoding)
    */
   async geocode(address, options = {}) {
+    // No token: go straight to the keyless lookup rather than failing.
     if (!this.accessToken) {
-      throw new Error('Mapbox access token not configured');
+      return OsmGeocodeService.geocode(address, options);
     }
 
     // PROXIMITY IS WHY "WALMART" MEANS THE ONE DOWN THE ROAD.
@@ -68,6 +70,14 @@ class MapboxService {
     } catch (error) {
       console.error('Mapbox geocode error:', error.response?.data || error.message);
 
+      // A rejected token (401), a quota error or an outage must not take the
+      // map down: a place lookup needs no key, so answer from OpenStreetMap.
+      try {
+        return await OsmGeocodeService.geocode(address, options);
+      } catch (fallbackError) {
+        console.error('OSM geocode fallback error:', fallbackError.message);
+      }
+
       if (error.response?.status === 401) {
         throw new Error('Invalid Mapbox access token');
       }
@@ -81,7 +91,7 @@ class MapboxService {
    */
   async reverseGeocode(lon, lat, options = {}) {
     if (!this.accessToken) {
-      throw new Error('Mapbox access token not configured');
+      return OsmGeocodeService.reverseGeocode(lon, lat);
     }
 
     const { types = null } = options;
@@ -101,6 +111,11 @@ class MapboxService {
       return this.formatReverseGeocodeResults(response.data);
     } catch (error) {
       console.error('Mapbox reverse geocode error:', error.response?.data || error.message);
+      try {
+        return await OsmGeocodeService.reverseGeocode(lon, lat);
+      } catch (fallbackError) {
+        console.error('OSM reverse geocode fallback error:', fallbackError.message);
+      }
       throw new Error('Mapbox reverse geocoding failed');
     }
   }
