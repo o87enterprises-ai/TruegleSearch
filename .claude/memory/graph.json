@@ -2600,6 +2600,14 @@
         "body": "2026-12-04: prod /api/maps/health showed Mapbox AND TomTom both 401, so every geocode failed (map never opened, 'near me' empty). Added services/OsmGeocodeService.js (Nominatim, keyless; 1 req/s throttle, 1h memory cache, generic UA w/o personal data) and MapboxService.geocode/reverseGeocode now fall back to it on no-token/401/outage, same return shape. NOT fixed: businesses 'near me' still need TomTom searchPlaces (key rejected); Overpass untestable from sandbox. Needs: valid TomTom key in Render (card-free free tier) OR an Overpass-based POI source. Owner is in Sacramento CA; never put owner street address in any request, file or note.",
         "ts": "2026-12-04",
         "created": "2026-12-04"
+      },
+      "rank-facet-words": {
+        "Id": "rank-facet-words",
+        "Type": "decision",
+        "Label": "Ranking: facet words (api, key, signup...) weigh half of the subject word",
+        "body": "2026-12-04: 'tom tom api key signup' ranked gov signup pages above TomTom's because exactMatch.orderByExactMatch weighted words only by rarity inside the result set, and 'signup' looked rarer than 'tomtom'. Fix in services/exactMatch.js: FACET set (api, key, signup, tutorial, free, best, docs, price...) x0.5; joined-pair match now reads words AS TYPED so 'tom tom' meets 'TomTom'. All-facet queries keep order. Tests: __tests__/exactMatch.facets.test.js (red on old code). Other Truegle quality gaps seen, NOT fixed: stale-date results for weather queries, raw JSON result from weatherapi.com, foreign-language results with English selected, duplicate docs.python.org result, no weather card, Tavily returned 0 results for the tomtom query.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
       }
     },
     "thread": {
