@@ -83,6 +83,9 @@ const hostLabels = (r) => {
   try { return new URL(r.url).hostname.toLowerCase().replace(/^www\./, '').split('.').slice(0, -1); } catch { return []; }
 };
 
+/** Is the brand a site's own domain label here? tomtombar.la is not TomTom. */
+const hasBrandDomain = (results, brand) => results.some((r) => hostLabels(r).includes(brand));
+
 /**
  * "rapid api sign up" names RapidAPI. When the first two words, joined, are a site's own
  * domain label (rapidapi.com, docs.rapidapi.com), that site's pages lead — ahead of clips
@@ -214,4 +217,4 @@ function orderByExactMatch(query, results, fallback = (r) => r.finalScore || 0) 
     .map(({ r, m }) => ({ ...r, keywordMatch: { matched: m.matched, of: m.total, inTitle: m.inTitle } }));
 }
 
-module.exports = { promoteBrandDomain, compoundVariant, fold, balanceSources, queryKeywords, exactMatch, orderByExactMatch };
+module.exports = { hasBrandDomain, promoteBrandDomain, compoundVariant, fold, balanceSources, queryKeywords, exactMatch, orderByExactMatch };
