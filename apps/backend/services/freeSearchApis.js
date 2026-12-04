@@ -186,14 +186,15 @@ async function searchOne(p, query, filters = {}) {
 /**
  * Walk configured providers in order until `needed` NEW rows are collected.
  * `have` is the set of URLs the page already holds, so duplicates do not count.
+ * `only` limits the walk to those provider ids.
  * Never throws: a failing provider is skipped, and an empty array is a valid answer.
  */
-async function topUp(query, filters, { needed = 10, have = new Set(), log = () => {} } = {}) {
+async function topUp(query, filters, { needed = 10, have = new Set(), only, log = () => {} } = {}) {
   const out = [];
   const seen = new Set(have);
   for (const p of PROVIDERS) {
     if (out.length >= needed) break;
-    if (!p.key()) continue;
+    if (!p.key() || (only && !only.includes(p.id))) continue;
     try {
       const rows = await searchOne(p, query, filters);
       const fresh = rows.filter((r) => !seen.has(r.url));

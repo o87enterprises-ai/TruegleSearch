@@ -118,11 +118,12 @@ describe('performSearch — off-topic second look', () => {
   test('Rabbit Hole already uses the independent indexes: no second look', async () => {
     axios.get.mockImplementation(async (url, cfg) => {
       if (!String(url).startsWith('http://searx.test/search')) throw new Error(`unexpected ${url}`);
-      calls.push(cfg?.params?.engines || '(default)');
+      calls.push(cfg?.params?.q);
       return { data: { results: FULL_GOOD } };
     });
     await svc().performSearch('lane county court house eugene oregon', FILTERS, 'red-pill');
-    expect(calls).toHaveLength(1);
+    // The joined-brand look-up asks for a rewritten query; only the typed one is counted.
+    expect(calls.filter((q) => q === 'lane county court house eugene oregon')).toHaveLength(1);
   });
 
   test('if the second look also fails the original page stands', async () => {

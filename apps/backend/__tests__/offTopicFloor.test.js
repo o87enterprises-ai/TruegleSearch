@@ -51,6 +51,12 @@ describe('dropOffTopic', () => {
     expect(svc.dropOffTopic('eugene oregon patent lawyers', rows)).toEqual(rows);
   });
 
+  it('keeps the brand site when the brand was typed as two words', () => {
+    const brand = row('TomTom - Maps and navigation', 'https://www.tomtom.com/', 'Sat navs and traffic.');
+    const generic = row('API key signup', 'https://api.data.gov/signup', 'Get a key');
+    expect(svc.dropOffTopic('tom tom api key signup', [brand, generic])).toEqual([brand, generic]);
+  });
+
   it('handles inflection: "lawyers" matches "lawyer"', () => {
     const r = row('Find a lawyer', 'https://x.com/b', '');
     expect(svc.dropOffTopic('lawyers', [r, noise[0]])).toEqual([r]);

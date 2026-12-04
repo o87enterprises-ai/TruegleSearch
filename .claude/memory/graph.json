@@ -2608,6 +2608,14 @@
         "body": "2026-12-04: 'tom tom api key signup' ranked gov signup pages above TomTom's because exactMatch.orderByExactMatch weighted words only by rarity inside the result set, and 'signup' looked rarer than 'tomtom'. Fix in services/exactMatch.js: FACET set (api, key, signup, tutorial, free, best, docs, price...) x0.5; joined-pair match now reads words AS TYPED so 'tom tom' meets 'TomTom'. All-facet queries keep order. Tests: __tests__/exactMatch.facets.test.js (red on old code). Other Truegle quality gaps seen, NOT fixed: stale-date results for weather queries, raw JSON result from weatherapi.com, foreign-language results with English selected, duplicate docs.python.org result, no weather card, Tavily returned 0 results for the tomtom query.",
         "ts": "2026-12-04",
         "created": "2026-12-04"
+      },
+      "one-engine-tavily-backup": {
+        "Id": "one-engine-tavily-backup",
+        "Type": "decision",
+        "Label": "One engine answering gets one Tavily call",
+        "body": "2026-12-04: full page from <2 SearXNG engines now asks Tavily only (FREE_SEARCH_DAILY_TAVILY, default 30/day). Built on branch fix/one-engine-backup; check git log for merge state.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
       }
     },
     "thread": {
@@ -3282,6 +3290,15 @@
         "Type": "thread",
         "Label": "'tom tom api key signup' finds NO tomtom-domain pages live",
         "body": "2026-12-04, after PR #219 (ranking fix, verified live for the one-word 'tomtom api key signup': mapsmarker + developer.tomtom.com now rank 1-2, were 12-13). STILL BROKEN: the two-word 'tom tom api key signup' returns 0 tomtom-domain pages (top = 3 youtube clips + gov signup pages). SearchService.js ~L310 has a compoundVariant rescue (re-search 'tomtom api key signup' when no result URL holds the brand) but it evidently does not rescue here. Cause unknown: no server logs from sandbox; check Render logs for the '🔗 Joined-brand search' line, and whether the check at L311 (substring over full URL) or later dedupe/diversity drops the extra results. Fix idea: run the joined-brand search unconditionally for 2-word-brand shapes and merge ahead.",
+        "status": "open",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "open-items-2026-12-04": {
+        "Id": "open-items-2026-12-04",
+        "Type": "thread",
+        "Label": "Open items after 2026-12-04 session",
+        "body": "PRs 221-224 merged and live. Open, none blocking: search.truegle.info answers without login; YouTube daily quota exhausted; Mapbox token 401; Vercel standby needs TOMTOM_API_KEY; chat map silent on location denial; relevanceGuard test + new-endpoints suite fail.",
         "status": "open",
         "ts": "2026-12-04",
         "created": "2026-12-04"
@@ -4897,6 +4914,30 @@
         "body": "Ran apps/backend/services/freeSearchApis.js against the real Tavily API: request shape correct, 5 results mapped to the shared shape (top hit 420 Richards Blvd Sacramento). Tavily browser OAuth CANNOT complete from a cloud session (callback is http://127.0.0.1:<port>/callback on the CLI machine, unreachable from the user's browser). Worked around with request_credential for host api.tavily.com: credential lives on the session ENVIRONMENT and the proxy injects it; code/CLI use the placeholder 'proxy-injected' (CLI config holds the placeholder, never the key). tvly 1.0.2 + 6 tavily-* agent skills installed globally in ~/.claude/skills (markdown-only, reviewed clean). This does NOT set TAVILY_API_KEY on Render/Vercel: the owner still must. Serper/Exa/Marginalia still unverified live.",
         "ts": "2026-11-27",
         "created": "2026-11-27"
+      },
+      "tomtom-key-fixed": {
+        "Id": "tomtom-key-fixed",
+        "Type": "fact",
+        "Label": "TomTom prod key works (2026-12-04)",
+        "body": "Owner set Render TOMTOM_API_KEY (TomTom key 'Truegle Maps', plan Freemium) on 2026-12-04. Verified live: /api/maps/geocode (tomtom) and /api/maps/local-pack incl. near-me with coords. Key is copied by clicking the masked value on my.tomtom.com/keys in a regular browser (the in-app pane fails to copy). Still open: Mapbox returns 401 in prod; Vercel standby needs TOMTOM_API_KEY too.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "two-word-brand-rescue": {
+        "Id": "two-word-brand-rescue",
+        "Type": "fact",
+        "Label": "Two-word brand search needed two fixes (2026-12-04)",
+        "body": "'tom tom api key signup': (1) joined-brand rescue was skipped because tomtombar.la contained 'tomtom' (fixed, #222: hasBrandDomain). (2) dropOffTopic then removed TomTom's own pages since they never say 'tom' alone (now also accepts compoundVariant brand). Render logs also show SearXNG often answering from only 1 engine.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "searx-engines-blocked-2026-12-04": {
+        "Id": "searx-engines-blocked-2026-12-04",
+        "Type": "fact",
+        "Label": "SearXNG box: only bing and mwmbl answer (2026-12-04)",
+        "body": "Direct engine probe: google cse/brave suspended (too many requests), duckduckgo/startpage CAPTCHA, mojeek/qwant access denied. bing and mwmbl work. Free top-up is skipped whenever those two return >= SEARXNG_SUFFICIENT (20) rows, even with 1 engine answering, because 'needed' counts rows only. TAVILY_API_KEY exists on Render. search.truegle.info JSON answers outside callers without auth.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
       }
     }
   },
