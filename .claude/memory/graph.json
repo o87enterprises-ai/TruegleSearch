@@ -2544,6 +2544,14 @@
         "body": "Dwasm build binds move=W/S, strafe=A/D; arrows only turn. Touch pad in public/doom sends those. Bump truegle-arcade-vN in sw.js AND utils/arcadePack.js on any public/doom change (now v2).",
         "ts": "2026-12-04",
         "created": "2026-12-04"
+      },
+      "health-endpoint-db": {
+        "Id": "health-endpoint-db",
+        "Type": "decision",
+        "Label": "/api/health reports DB state",
+        "body": "Body now status OK|DEGRADED + database state; ALWAYS HTTP 200 because render.yaml healthCheckPath is this route (non-200 would fail deploy/restart). Monitors must alert on body, not code. Previously discarded healthCheck() so it said OK with the DB down.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
       }
     },
     "thread": {
