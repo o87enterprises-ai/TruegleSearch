@@ -269,15 +269,22 @@ app.get(['/', '/api'], (req, res) => {
 // Health check endpoint
 app.get('/api/health', async (req, res) => {
   try {
-    const dbStatus = await database.healthCheck();
+    const db = await database.healthCheck();
+    const healthy = db.status === 'healthy';
 
+    // Always HTTP 200: Render's healthCheckPath is this route, and a non-200 during a
+    // brief database blip would fail the deploy / restart the service. The BODY is the
+    // signal — uptime monitors should alert on status !== 'OK'. Only the state word is
+    // exposed, never the driver's error message.
     res.status(200).json({
-      status: 'OK',
+      status: healthy ? 'OK' : 'DEGRADED',
+      database: db.status,
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
     res.status(200).json({
       status: 'DEGRADED',
+      database: 'unknown',
       timestamp: new Date().toISOString(),
     });
   }
