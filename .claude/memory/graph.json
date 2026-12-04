@@ -2584,6 +2584,14 @@
         "body": "Env has CLOUDFLARE_GLOBAL_TOKEN = Global API KEY (not a Bearer token): needs X-Auth-Email + X-Auth-Key headers; owner confirmed account email. Zone truegle.info id af7726b91a5aa5f1fde4b03481cfcd2f (Free). Applied: HSTS max_age 31536000 + nosniff (subdomains/preload still OFF), min TLS 1.2. Still open: CAA (none exist; verify Cloudflare CA list first), DNSSEC (disabled; DS at registrar), DMARC p=none->quarantine after reading reports, SSL mode Full->Full(strict), HSTS includeSubDomains only after checking every subdomain serves HTTPS. Never store the key or email in repo files.",
         "ts": "2026-12-04",
         "created": "2026-12-04"
+      },
+      "cf-caa-strict-2026-12": {
+        "Id": "cf-caa-strict-2026-12",
+        "Type": "decision",
+        "Label": "Cloudflare: CAA added, SSL Full(strict) on",
+        "body": "2026-12-04: Added CAA on truegle.info: 0 issue letsencrypt.org, 0 issue pki.goog (Render uses LE + Google Trust Services; Cloudflare auto-adds its own CAs once any CAA exists; Universal SSL CA = google). SSL mode set to strict; search.truegle.info + truegle.info stayed 200 for 90s of testing, so EC2 origin cert is valid. NOTE api.truegle.info is DNS-ONLY (not proxied) -> req.ip is the real visitor there, strict does not affect it. ads.truegle.info still a proxied A record to the EC2 box although ads were removed: ask owner before deleting. Caveat: if the EC2 box renews its cert from a CA other than LetsEncrypt/Google, add that CA's CAA record.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
       }
     },
     "thread": {
