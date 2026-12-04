@@ -37,7 +37,7 @@ await ctx.addInitScript(`localStorage.setItem('truegle_tutorials', JSON.stringif
   if (!localStorage.getItem('truegle_playlists_v1')) localStorage.setItem('truegle_playlists_v1', ${JSON.stringify(JSON.stringify(SAVED))});`);
 
 const importedFor = [];
-await ctx.route('**/api/**', (r) => {
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
   const u = new URL(r.request().url());
   const json = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
   if (u.pathname === '/api/creators/playlists/search') {

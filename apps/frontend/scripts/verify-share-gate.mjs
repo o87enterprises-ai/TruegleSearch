@@ -33,7 +33,7 @@ await ctx.addInitScript(`
   localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));
   localStorage.setItem('truegle_swipe_hint_seen', '1');
   localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));`);
-await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
 for (const h of ['**/*youtube*.com/**', '**/*.ytimg.com/**']) await ctx.route(h, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }));
 
 const LINK = `http://localhost:${PORT}/tube?p=1s9XhWZr9BtHI.yJWtC87gdsgo.y6tynWSAesAo`;
@@ -155,7 +155,7 @@ const covers = (p) => p.evaluate(() => {
     Element.prototype.requestFullscreen = function () { window.__fsCalls++; return orig ? orig.call(this).catch(() => {}) : Promise.resolve(); };
     localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));
     localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));`);
-  await actx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
+  await actx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
   for (const h of ['**/*youtube*.com/**', '**/*.ytimg.com/**']) await actx.route(h, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }));
   const page = await actx.newPage();
   await page.goto(LINK);
@@ -191,7 +191,7 @@ async function stageContext(opts, iphone) {
     window.__cmds = []; addEventListener('message', (e) => { try { const d = JSON.parse(e.data); if (d && d.event === 'stub-command') window.__cmds.push(d.func); } catch (x) { /* not ours */ } });
     localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));
     localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));`);
-  await c.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
+  await c.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
   await c.route('**/i.ytimg.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/gif', body: Buffer.from('R0lGODlhAQABAAAAACw=', 'base64') }));
   await c.route('**/www.youtube-nocookie.com/embed/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: CHATTY }));
   return c;

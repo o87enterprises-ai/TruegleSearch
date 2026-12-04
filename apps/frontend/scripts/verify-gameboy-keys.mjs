@@ -92,7 +92,7 @@ const game = GAMEBOY_LIBRARY[0];
 async function open(opts) {
   const ctx = await testContext(browser, opts);
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));");
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, results: [], data: [] }) }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, results: [], data: [] }) }));
   const page = await ctx.newPage();
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(`http://localhost:${PORT}/search?q=gameboy&category=games`, { waitUntil: 'load' });

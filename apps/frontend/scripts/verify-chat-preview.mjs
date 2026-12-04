@@ -31,7 +31,7 @@ async function run(label, opts) {
   const ctx = await testContext(browser, opts);
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));");
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
   await ctx.route('**/api/search', (r) => r.fulfill({ json: { success: true, results: [
     { title: 'THC explained: effects and uses', url: SOURCE, snippet: 'What THC is and what it does', domain: 'example.org', category: 'web' },
   ] } }));

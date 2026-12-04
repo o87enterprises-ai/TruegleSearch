@@ -85,7 +85,7 @@ await ctx.addInitScript(`
     return post.call(this, m, ...rest);
   };
 `);
-await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, results: [], data: [] }) }));
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, results: [], data: [] }) }));
 const page = await ctx.newPage();
 const errs = [];
 page.on('pageerror', (e) => errs.push(e.message));

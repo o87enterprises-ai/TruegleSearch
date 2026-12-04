@@ -85,7 +85,7 @@ async function openTube(ctx, { radio }) {
     localStorage.setItem('truegle_player_radio_v1', '${radio ? '1' : '0'}');
     localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));`);
   const asked = { similar: [], search: [] };
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
   await ctx.route('**/api/music/similar**', (r) => { asked.similar.push(new URL(r.request().url()).searchParams.get('artist')); return r.fulfill({ json: { artist: 'Sade', similar: ['Muse', 'Coldplay'] } }); });
   await ctx.route('**/api/search', (r) => {
     let q = '';
@@ -143,7 +143,7 @@ async function lockFor(id, oembed) {
     localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));
     localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));`);
   const shortsUrl = `https://www.youtube.com/shorts/${id}`;
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
   await ctx.route('**/api/media/titles', (r) => r.fulfill({ json: { titles: { [shortsUrl]: { title: 'x', ...oembed } } } }));
   await ctx.route('**/api/search', (r) => r.fulfill({ json: { success: true, results: [
     { title: 'A clip', url: `https://www.youtube.com/watch?v=${id}`, snippet: 'x', domain: 'youtube.com', category: 'videos', channel: 'Ch' },

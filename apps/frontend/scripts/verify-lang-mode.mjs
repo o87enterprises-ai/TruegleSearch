@@ -26,7 +26,7 @@ const init = "localStorage.setItem('truegle_install_dismissed_at', String(Date.n
   const ctx = await testContext(browser, { viewport: { width: 1280, height: 900 }, locale: 'es-ES' });
   await ctx.addInitScript(init);
   const bodies = [];
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await ctx.route('**/api/social/feed', (r) => {
     try { bodies.push(JSON.parse(r.request().postData() || '{}')); } catch { /* none */ }
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ results: [], platforms: {}, nextCursor: {}, errors: {} }) });
@@ -68,7 +68,7 @@ const init = "localStorage.setItem('truegle_install_dismissed_at', String(Date.n
   const ctx = await testContext(browser, { viewport: { width: 1280, height: 900 }, locale: 'en-US' });
   await ctx.addInitScript(init + "localStorage.setItem('truegle_settings', JSON.stringify({ language: 'fr', safeSearch: 'safe' }));");
   const bodies = [];
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   await ctx.route('**/api/social/feed', (r) => { try { bodies.push(JSON.parse(r.request().postData() || '{}')); } catch { /* none */ } return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ results: [], platforms: {}, nextCursor: {}, errors: {} }) }); });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errs.push(e.message));
@@ -85,7 +85,7 @@ async function tube({ mode, classify = 'answer' }) {
   const ctx = await testContext(browser, { viewport: { width: 1280, height: 900 }, locale: 'en-US' });
   await ctx.addInitScript(init + (mode ? `localStorage.setItem('truegle_lang_mode', '${mode}');` : ''));
   const searches = []; const classified = [];
-  await ctx.route('**/api/**', (r) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     const u = r.request().url();
     let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch { /* GET */ }
     if (u.includes('/api/lang/classify')) {

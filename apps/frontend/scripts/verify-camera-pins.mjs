@@ -61,7 +61,7 @@ const CAMERAS = [
   },
 ];
 
-await ctx.route('**/api/**', (r) => {
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
   const u = new URL(r.request().url());
   const json = (b) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
   if (u.pathname.includes('/api/maps/traffic-cameras')) return json({ success: true, data: CAMERAS });

@@ -38,7 +38,7 @@ async function ask(query, { permissions = ['geolocation'] } = {}) {
     permissions,
     geolocation: { latitude: 34.0522, longitude: -118.2437 },
   });
-  await ctx.route('**/api/**', (route) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (route) => {
     const u = new URL(route.request().url());
     let body = null;
     try { body = route.request().postData() ? JSON.parse(route.request().postData()) : null; } catch { /* not JSON */ }
