@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, Gamepad2, Joystick, Map as MapIcon, ListMusic, WifiOff, ArrowLeft, X, Paperclip, Radio } from 'lucide-react';
+import { BookOpen, Gamepad2, Joystick, Map as MapIcon, ListMusic, WifiOff, ArrowLeft, X, Paperclip, Radio, Swords } from 'lucide-react';
 import { meshAvailable } from '../mesh/native';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { usePlaylists } from '../utils/playlists';
@@ -69,6 +69,8 @@ export default function OfflineHub() {
               <Card icon={Gamepad2} title="Trail" text="The 500-mile survival run." onClick={() => setView('trail')} />
               <Card icon={Joystick} tone="text-violet-300" title="Game Boy games"
                 text="Free homebrew games, touch or keyboard." onClick={() => setView('games')} />
+              <Card icon={Swords} tone="text-red-300" title="Arcade"
+                text="Freedoom, a free Doom-style shooter." onClick={() => navigate('/arcade')} />
               <Card icon={MapIcon} tone="text-sky-300" title="Map"
                 text="Places you’ve already looked at, and a world overview." onClick={() => setView('map')} />
               <Card icon={Paperclip} tone="text-lime-300" title="My files"

@@ -2497,13 +2497,21 @@
         "ts": "2026-12-03",
         "created": "2026-12-03"
       },
+      "arcade-legal-games": {
+        "Id": "arcade-legal-games",
+        "Type": "decision",
+        "Label": "Arcade hosts only redistributable games",
+        "body": "/arcade (public/doom: Freedoom + Dwasm). Add a game only if its author's licence allows redistribution; commercial ROMs (Contra, Mario Kart, Doom) are out, non-profit or not.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
       "share-origin": {
         "Id": "share-origin",
         "Type": "decision",
         "Label": "Share links use truegle.info in APK",
         "body": "APK origin is https://localhost; all share-link builders use utils/shareOrigin.js (falls back to https://truegle.info on native/https-localhost). Don't use window.location.origin for shared links.",
-        "ts": "2026-12-03",
-        "created": "2026-12-03"
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
       }
     },
     "thread": {
@@ -4813,5 +4821,5 @@
       }
     }
   },
-  "updated": "2026-12-03"
+  "updated": "2026-12-04"
 }

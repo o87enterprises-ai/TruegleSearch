@@ -30,6 +30,8 @@
 /offline
   Content-Type: text/html; charset=utf-8
   X-Robots-Tag: noindex, follow
+/arcade
+  Content-Type: text/html; charset=utf-8
 /nearby
   Content-Type: text/html; charset=utf-8
   X-Robots-Tag: noindex, follow

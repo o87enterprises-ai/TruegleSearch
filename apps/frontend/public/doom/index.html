@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="robots" content="noindex">
+  <title>Freedoom — Truegle Arcade</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #ddd; font: 14px system-ui, sans-serif; }
+    #canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: contain; outline: none; }
+    #status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; }
+    #pad { display: none; position: absolute; left: 0; right: 0; bottom: 0; justify-content: space-between; align-items: flex-end; padding: 8px; pointer-events: none; }
+    #top { display: none; position: absolute; top: 6px; left: 6px; gap: 6px; }
+    @media (pointer: coarse) { #pad { display: flex; } #top { display: flex; } }
+    .grid { display: grid; grid-template-columns: repeat(3, 52px); gap: 4px; }
+    button { pointer-events: auto; min-width: 48px; height: 48px; border-radius: 12px; border: 1px solid #fff4; background: #0008; color: #fff; font-size: 13px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" tabindex="-1"></canvas>
+  <div id="status">Loading Freedoom…</div>
+  <div id="top">
+    <button data-key="Escape" data-code="27">Menu</button>
+    <button data-key="Enter" data-code="13">OK</button>
+    <button data-key="y" data-code="89">Yes</button>
+    <button data-key="Tab" data-code="9">Map</button>
+  </div>
+  <div id="pad">
+    <div class="grid">
+      <button data-key="," data-code="188">Strafe ◀</button>
+      <button data-key="ArrowUp" data-code="38">▲</button>
+      <button data-key="." data-code="190">Strafe ▶</button>
+      <button data-key="ArrowLeft" data-code="37">◀</button>
+      <button data-key="ArrowDown" data-code="40">▼</button>
+      <button data-key="ArrowRight" data-code="39">▶</button>
+    </div>
+    <div class="grid" style="grid-template-columns: repeat(2, 64px)">
+      <button data-key=" " data-code="32">Use</button>
+      <button data-key="Control" data-code="17">Fire</button>
+    </div>
+  </div>
+  <script src="boot.js"></script>
+</body>
+</html>
