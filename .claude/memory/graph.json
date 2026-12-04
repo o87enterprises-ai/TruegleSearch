@@ -3284,6 +3284,15 @@
         "status": "open",
         "ts": "2026-11-27",
         "created": "2026-11-27"
+      },
+      "open-items-2026-12-04": {
+        "Id": "open-items-2026-12-04",
+        "Type": "thread",
+        "Label": "Open items after 2026-12-04 session",
+        "body": "PRs 221-224 merged and live. Open, none blocking: search.truegle.info answers without login; YouTube daily quota exhausted; Mapbox token 401; Vercel standby needs TOMTOM_API_KEY; chat map silent on location denial; relevanceGuard test + new-endpoints suite fail.",
+        "status": "open",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
       }
     },
     "entity": {
