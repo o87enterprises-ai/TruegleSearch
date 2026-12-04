@@ -2592,6 +2592,14 @@
         "body": "2026-12-04: Added CAA on truegle.info: 0 issue letsencrypt.org, 0 issue pki.goog (Render uses LE + Google Trust Services; Cloudflare auto-adds its own CAs once any CAA exists; Universal SSL CA = google). SSL mode set to strict; search.truegle.info + truegle.info stayed 200 for 90s of testing, so EC2 origin cert is valid. NOTE api.truegle.info is DNS-ONLY (not proxied) -> req.ip is the real visitor there, strict does not affect it. ads.truegle.info still a proxied A record to the EC2 box although ads were removed: ask owner before deleting. Caveat: if the EC2 box renews its cert from a CA other than LetsEncrypt/Google, add that CA's CAA record.",
         "ts": "2026-12-04",
         "created": "2026-12-04"
+      },
+      "osm-geocode-fallback": {
+        "Id": "osm-geocode-fallback",
+        "Type": "decision",
+        "Label": "Place lookup falls back to OpenStreetMap when Mapbox fails",
+        "body": "2026-12-04: prod /api/maps/health showed Mapbox AND TomTom both 401, so every geocode failed (map never opened, 'near me' empty). Added services/OsmGeocodeService.js (Nominatim, keyless; 1 req/s throttle, 1h memory cache, generic UA w/o personal data) and MapboxService.geocode/reverseGeocode now fall back to it on no-token/401/outage, same return shape. NOT fixed: businesses 'near me' still need TomTom searchPlaces (key rejected); Overpass untestable from sandbox. Needs: valid TomTom key in Render (card-free free tier) OR an Overpass-based POI source. Owner is in Sacramento CA; never put owner street address in any request, file or note.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
       }
     },
     "thread": {
