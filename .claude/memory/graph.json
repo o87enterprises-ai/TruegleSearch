@@ -4896,6 +4896,14 @@
         "body": "Owner set Render TOMTOM_API_KEY (TomTom key 'Truegle Maps', plan Freemium) on 2026-12-04. Verified live: /api/maps/geocode (tomtom) and /api/maps/local-pack incl. near-me with coords. Key is copied by clicking the masked value on my.tomtom.com/keys in a regular browser (the in-app pane fails to copy). Still open: Mapbox returns 401 in prod; Vercel standby needs TOMTOM_API_KEY too.",
         "ts": "2026-12-04",
         "created": "2026-12-04"
+      },
+      "two-word-brand-rescue": {
+        "Id": "two-word-brand-rescue",
+        "Type": "fact",
+        "Label": "Two-word brand rescue matches domain labels only (2026-12-04)",
+        "body": "'tom tom api key signup' returned no TomTom pages because the joined-brand search in SearchService was skipped when ANY URL contained 'tomtom' (tomtombar.la). Fixed with exactMatch.hasBrandDomain (own domain label only). Verify live after merge.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
       }
     }
   },

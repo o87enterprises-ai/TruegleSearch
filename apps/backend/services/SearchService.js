@@ -35,7 +35,7 @@ const RELEVANCE_STOPWORDS = new Set([
   'the', 'and', 'for', 'with', 'from', 'that', 'this', 'what', 'how', 'why', 'who',
   'are', 'was', 'were', 'you', 'your', 'can', 'does', 'did', 'about', 'into', 'near',
 ]);
-const { orderByExactMatch, balanceSources, compoundVariant, promoteBrandDomain, fold } = require('./exactMatch');
+const { orderByExactMatch, balanceSources, compoundVariant, hasBrandDomain, promoteBrandDomain, fold } = require('./exactMatch');
 const { braveGate } = require('./braveGate');
 const { breakers, msUntilPacificMidnight } = require('../utils/breaker');
 const upstream = require('../utils/upstreamStats');
@@ -308,7 +308,7 @@ class SearchService {
             // result's domain holds the joined brand, also search the joined form and
             // keep what is new. One more request, only when the site is missing.
             const cv = compoundVariant(query);
-            if (cv && !sxResults.some((r) => String(r.url || r.domain || '').toLowerCase().includes(cv.brand))) {
+            if (cv && !hasBrandDomain(sxResults, cv.brand)) {
               try {
                 const extra = this.formatSearXNGResults(await this.performSearXNGSearch(cv.query, filters, { engines }));
                 const seen = new Set(preformattedResults.map((r) => r.url));
