@@ -1,7 +1,7 @@
 // The arcade's files (about 31 MB). Too big for the automatic offline pack, so they are kept
 // only when the player is opened or "Save for offline" is pressed. public/sw.js serves them.
 // The Android app ships them inside the APK.
-export const ARCADE_CACHE = 'truegle-arcade-v1'; // keep in step with public/sw.js
+export const ARCADE_CACHE = 'truegle-arcade-v2'; // keep in step with public/sw.js
 export const DOOM_PAGE = '/doom/index.html';
 const FILES = [DOOM_PAGE, ...['boot.js', 'engine.js', 'index.wasm', 'index.data', 'freedoom1.wad.part1', 'freedoom1.wad.part2']
   .map((f) => `/doom/${f}`)];

@@ -48,7 +48,7 @@ const CACHE_NAME = `truegle-${CACHE_VERSION}`;
 const TILE_CACHE = 'truegle-tiles-v1';
 const TILE_MAX = 1500;
 // The arcade's game files: large, so kept across versions. Keep in step with src/utils/arcadePack.js.
-const ARCADE_CACHE = 'truegle-arcade-v1';
+const ARCADE_CACHE = 'truegle-arcade-v2';
 const TILE_HOST = /^(?:[a-d]\.basemaps\.cartocdn\.com|tile\.openstreetmap\.org)$/;
 
 const CORE_URLS = ['/', '/manifest.webmanifest', '/truegle.png'];
