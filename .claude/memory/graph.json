@@ -4900,8 +4900,8 @@
       "two-word-brand-rescue": {
         "Id": "two-word-brand-rescue",
         "Type": "fact",
-        "Label": "Two-word brand rescue matches domain labels only (2026-12-04)",
-        "body": "'tom tom api key signup' returned no TomTom pages because the joined-brand search in SearchService was skipped when ANY URL contained 'tomtom' (tomtombar.la). Fixed with exactMatch.hasBrandDomain (own domain label only). Verify live after merge.",
+        "Label": "Two-word brand search needed two fixes (2026-12-04)",
+        "body": "'tom tom api key signup': (1) joined-brand rescue was skipped because tomtombar.la contained 'tomtom' (fixed, #222: hasBrandDomain). (2) dropOffTopic then removed TomTom's own pages since they never say 'tom' alone (now also accepts compoundVariant brand). Render logs also show SearXNG often answering from only 1 engine.",
         "ts": "2026-12-04",
         "created": "2026-12-04"
       }
