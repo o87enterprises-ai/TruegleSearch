@@ -427,13 +427,16 @@ class SearchService {
           // and deferSettle'd so it can never be an unhandled rejection.
           if (freeSearch.configured().length) {
             const have = new Set(preformattedResults.map((r) => r.url));
-            const needed = Math.max(0, this.searxngSufficient - preformattedResults.length);
-            if (needed > 0) {
-              searchPromises.push(deferSettle(
-                freeSearch.topUp(query, filters, { needed, have, log: console.log })
-                  .then((rows) => ({ results: rows, _source: 'open-media' })),
-              ));
-            }
+            // A full page can still land here when too few engines answered, and
+            // counting rows alone then asked for nothing. That case gets one
+            // Tavily call only (owner, 2026-12-04), so it cannot spill into the
+            // other providers' quotas once Tavily's daily cap is spent.
+            const shortfall = Math.max(0, this.searxngSufficient - preformattedResults.length);
+            const opts = shortfall > 0 ? { needed: shortfall } : { needed: 1, only: ['tavily'] };
+            searchPromises.push(deferSettle(
+              freeSearch.topUp(query, filters, { ...opts, have, log: console.log })
+                .then((rows) => ({ results: rows, _source: 'open-media' })),
+            ));
           }
         }
       }
