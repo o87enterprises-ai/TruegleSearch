@@ -2512,6 +2512,38 @@
         "body": "APK origin is https://localhost; all share-link builders use utils/shareOrigin.js (falls back to https://truegle.info on native/https-localhost). Don't use window.location.origin for shared links.",
         "ts": "2026-12-04",
         "created": "2026-12-04"
+      },
+      "csp-live": {
+        "Id": "csp-live",
+        "Type": "decision",
+        "Label": "CSP must stay under 2,000 chars/line",
+        "body": "Cloudflare drops _headers lines over 2,000 chars, so an over-long CSP is silently NOT SENT (it was 2,241 until 2026-12-04; now ~1,070). Don't re-add child-src or per-host frame-src lists (https: covers them). Test any CSP change under the truegle.info hostname (useOnlineStatus probes same-origin only there). Only one inline script hash is needed.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "optimo-counter-selfhosted": {
+        "Id": "optimo-counter-selfhosted",
+        "Type": "decision",
+        "Label": "Optimo visit counter is self-hosted at /t.js",
+        "body": "Owner 2026-12-04: keep the Optimo counter. Served from public/t.js so script-src stays 'self'; connect-src allows only https://optimo-prim3.o87enterprises.workers.dev/api/collect. Do NOT allow that host in script-src. Sends path (no query), referrer, utm_source/ref; honours DNT.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "db-tls-verified": {
+        "Id": "db-tls-verified",
+        "Type": "decision",
+        "Label": "DB TLS verified by default; Node 24",
+        "body": "db/sslConfig.js verifies the Postgres cert (a sslmode in DATABASE_URL overrides the options object). Emergency opt-out env DB_SSL_NO_VERIFY=1 (unset in prod). Backend on Node 24 (Dockerfile + engines). Not yet confirmed against live Neon after deploy.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "arcade-keys": {
+        "Id": "arcade-keys",
+        "Type": "decision",
+        "Label": "Arcade pad sends W/S/A/D; arrows only turn",
+        "body": "Dwasm build binds move=W/S, strafe=A/D; arrows only turn. Touch pad in public/doom sends those. Bump truegle-arcade-vN in sw.js AND utils/arcadePack.js on any public/doom change (now v2).",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
       }
     },
     "thread": {
