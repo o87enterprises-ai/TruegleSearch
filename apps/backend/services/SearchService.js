@@ -829,6 +829,10 @@ class SearchService {
     const host = q.match(/^(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)*)\.[a-z]{2,}(?:\/\S*)?$/i);
     const terms = relevanceTerms(host ? host[1] : q);
     if (terms.length === 0) return results;
+    // "tom tom" typed, "TomTom" written: without this the floor drops the
+    // brand's own pages that the joined-brand search just fetched.
+    const joined = compoundVariant(q);
+    if (joined) terms.push(stem(joined.brand));
 
     const kept = results.filter((r) => {
       const stems = new Set(tokenize(`${r.title || ''} ${r.snippet || ''} ${r.url || ''}`).map(stem));
