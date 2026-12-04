@@ -3,6 +3,15 @@ _Last updated: 2026-09-25. Supersedes all prior handoff docs._
 
 ---
 
+## 🗓️ 2026-12-03 — Arcade page with Freedoom (branch `claude/arcade-freedoom`)
+
+- `/arcade` (card in the offline hub) plays Freedoom Phase 1. Static player in `public/doom/`: Dwasm engine (GPL-2, rebuild with `scripts/build-doom.sh`, see `SOURCE.txt`) + Freedoom 0.13.0 (BSD), WAD split in two for Cloudflare's 25 MiB limit.
+- **Only add games whose author's licence allows redistribution.** Contra, Mario Kart and the original Doom are not.
+- Offline: own cache `truegle-arcade-v1` ("Save for offline" or first play), not in the automatic pack. Bump it in `sw.js` AND `utils/arcadePack.js` when anything in `public/doom` changes.
+- Android 0.2.5 (versionCode 205) bundles it (APK about 37 MB).
+- Verified on desktop and emulated phone, and offline with the preview server stopped. NOT verified: real phone, the APK on a device, Cloudflare's headers/CSP.
+
+---
 ## 🗓️ 2026-11-28 — Android 0.2.4: in-app "update available" prompt
 
 - `components/ui/UpdatePrompt.jsx` (native app only) compares the bundled `versionName` (`__APP_VERSION__`, read from `build.gradle` by `vite.config.js`) with the latest GitHub release tag `android-vX.Y.Z`. It links to `APK_URL`; Android still asks the user to confirm. "Not now" hides it for 3 days.

@@ -39,7 +39,7 @@
 
 // BUMP THIS on any change to what gets cached or how — activate deletes every
 // cache whose name doesn't match, so a stale version never lingers.
-const CACHE_VERSION = 'shell-v3';
+const CACHE_VERSION = 'shell-v4';
 const CACHE_NAME = `truegle-${CACHE_VERSION}`;
 
 // OFFLINE PACK (v2): the Game Boy ROMs and game art are cached like build assets, and the
@@ -47,11 +47,13 @@ const CACHE_NAME = `truegle-${CACHE_VERSION}`;
 // looked at still draw with no network. Only these two tile hosts — nothing else cross-origin.
 const TILE_CACHE = 'truegle-tiles-v1';
 const TILE_MAX = 1500;
+// The arcade's game files: large, so kept across versions. Keep in step with src/utils/arcadePack.js.
+const ARCADE_CACHE = 'truegle-arcade-v1';
 const TILE_HOST = /^(?:[a-d]\.basemaps\.cartocdn\.com|tile\.openstreetmap\.org)$/;
 
 const CORE_URLS = ['/', '/manifest.webmanifest', '/truegle.png'];
 // Source modules whose built chunks (and everything they import) must work with no network.
-const OFFLINE_ENTRY = /GuidePage|OfflineHub|NearbyPage|TrailGame|Encyclopedia|GameBoyPlayer|gameboyCore|GamesPanel|games\/trail|MapViewWrapper|TruegleMap/;
+const OFFLINE_ENTRY = /GuidePage|OfflineHub|ArcadePage|NearbyPage|TrailGame|Encyclopedia|GameBoyPlayer|gameboyCore|GamesPanel|games\/trail|MapViewWrapper|TruegleMap/;
 
 // Same-origin build output only — never a CDN, a font host, or anything else
 // that isn't ours to cache.
@@ -130,7 +132,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== TILE_CACHE).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== TILE_CACHE && k !== ARCADE_CACHE).map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -165,6 +167,22 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin !== self.location.origin) return; // never touch any other third-party request
+
+  // ARCADE — cache-first, and ahead of the navigation rule so the game page itself loads
+  // offline. Bump ARCADE_CACHE whenever a file in public/doom changes.
+  if (url.pathname.startsWith('/doom/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(ARCADE_CACHE);
+      const hit = await cache.match(request, { ignoreVary: true, ignoreSearch: true })
+        // Cloudflare Pages serves /doom/index.html as /doom/.
+        || (url.pathname === '/doom/' && await cache.match('/doom/index.html', { ignoreVary: true }));
+      if (hit) return hit;
+      const res = await fetch(request);
+      if (res.ok && !res.redirected) event.waitUntil(cache.put(request, res.clone()).catch(() => {}));
+      return res;
+    })());
+    return;
+  }
 
   // NAVIGATIONS (a real address-bar/link load, including the PWA's own
   // start_url on launch). Network first — a visitor with a connection always
