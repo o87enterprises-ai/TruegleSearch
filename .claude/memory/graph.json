@@ -2576,6 +2576,14 @@
         "body": "2026-12-04: middleware/corsOrigins.js. Removed /\\.vercel\\.app$/, /\\.pages\\.dev$/, ngrok wildcards (anyone could host a page there; credentials:true is on). Allowed: truegle.info(+www), FRONTEND_URL, trumpafi.online(+www, owner alias that 301s to truegle.info), https://localhost (Android), ONLY *.truegle-search-15k.pages.dev (PR previews), localhost dev ports; ngrok only when NODE_ENV!=production. Rejected origins now get a quiet 403 (was 500 + error log). KEEP credentials:true — frontend api.js sends withCredentials:true and would break without it. Auth is Bearer header, backend sets no cookies, so this was not session-riding, but any such page could call the API from a visitor's browser. If a new frontend host is added, add it to corsOrigins.js (+test).",
         "ts": "2026-12-04",
         "created": "2026-12-04"
+      },
+      "cf-zone-hardening-2026-12": {
+        "Id": "cf-zone-hardening-2026-12",
+        "Type": "decision",
+        "Label": "Cloudflare zone hardening via API (2026-12-04)",
+        "body": "Env has CLOUDFLARE_GLOBAL_TOKEN = Global API KEY (not a Bearer token): needs X-Auth-Email + X-Auth-Key headers; owner confirmed account email. Zone truegle.info id af7726b91a5aa5f1fde4b03481cfcd2f (Free). Applied: HSTS max_age 31536000 + nosniff (subdomains/preload still OFF), min TLS 1.2. Still open: CAA (none exist; verify Cloudflare CA list first), DNSSEC (disabled; DS at registrar), DMARC p=none->quarantine after reading reports, SSL mode Full->Full(strict), HSTS includeSubDomains only after checking every subdomain serves HTTPS. Never store the key or email in repo files.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
       }
     },
     "thread": {
