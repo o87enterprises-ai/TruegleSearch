@@ -8,6 +8,7 @@ require('dotenv').config();
 const config = require('./config/env');
 const { generalLimiter, authLimiter, mapsLimiter, suspiciousBotLimiter, apiClientLimiter, searchLimiter } = require('./middleware/rateLimit');
 const { botDetection, blockBadBots } = require('./middleware/botDetection');
+const { isAllowedOrigin, corsRejection } = require('./middleware/corsOrigins');
 const { privacyMiddleware, noTrackMiddleware, searchPrivacyMiddleware } = require('./middleware/privacy');
 const { securityHeaders, contentPolicyMiddleware } = require('./middleware/security');
 const { attributionMiddleware } = require('./middleware/attribution');
@@ -21,38 +22,18 @@ const PORT = config.port;
 // (and req.ip / secure cookies) read the real client IP from X-Forwarded-For.
 app.set('trust proxy', 1);
 
-// CORS - must run before all other middleware
-const ALLOWED_ORIGINS = [
-  config.frontendUrl,
-  'http://localhost:3000',
-  'http://localhost:5173',
-  'http://localhost:3001',
-  'https://trumpafi.online',
-  'https://www.trumpafi.online',
-  'https://truegle.info',
-  'https://www.truegle.info',
-  // The Android app (Capacitor, apps/android) serves its bundled web build from this origin.
-  'https://localhost',
-  /\.ngrok-free\.app$/,
-  /\.ngrok\.io$/,
-  /\.vercel\.app$/,
-  /\.pages\.dev$/,
-].filter(Boolean);
-
+// CORS - must run before all other middleware. The allow-list and the reasoning behind
+// it live in middleware/corsOrigins.js (no wildcards on hosts anyone can publish to).
 const corsOptions = {
   origin: function (origin, callback) {
-    if (!origin) {
+    if (isAllowedOrigin(origin, {
+      frontendUrl: config.frontendUrl,
+      isProduction: process.env.NODE_ENV === 'production',
+    })) {
       return callback(null, true);
     }
-    const isAllowed = ALLOWED_ORIGINS.some((allowed) =>
-      allowed instanceof RegExp ? allowed.test(origin) : allowed === origin
-    );
-    if (isAllowed) {
-      callback(null, true);
-    } else {
-      logger.warn(`CORS blocked origin: ${origin}`);
-      callback(new Error('Not allowed by CORS'));
-    }
+    logger.warn(`CORS blocked origin: ${String(origin).slice(0, 120)}`);
+    callback(corsRejection(origin));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH', 'HEAD'],
@@ -377,6 +358,13 @@ app.use('*', (req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
+  // A browser from an origin we don't allow. Already warned about once in the cors()
+  // origin check; answering it as a server error (500 + error log) was misleading and
+  // let any such page fill the error log.
+  if (err.corsRejected) {
+    return res.status(403).json({ error: 'Forbidden', message: 'Origin not allowed' });
+  }
+
   logger.logError(err, req);
 
   if (err.type === 'entity.parse.failed') {
