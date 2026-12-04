@@ -70,7 +70,7 @@ function queryKeywords(query) {
  */
 function compoundVariant(query) {
   const q = String(query || '').trim();
-  if (/["'():!\-]/.test(q) || /\b(OR|AND)\b/.test(q)) return null;
+  if (/["'():!-]/.test(q) || /\b(OR|AND)\b/.test(q)) return null;
   const w = q.split(/\s+/);
   if (w.length < 3 || w.length > 7) return null;
   const [a, b] = w.map((x) => fold(x));

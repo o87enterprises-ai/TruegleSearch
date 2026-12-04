@@ -31,11 +31,11 @@ const PIXEL = Buffer.from(
   'base64',
 );
 
-async function ask(query) {
+async function ask(query, { permissions = ['geolocation'] } = {}) {
   const calls = [];
   const ctx = await browser.newContext({
     viewport: { width: 1280, height: 1000 },
-    permissions: ['geolocation'],
+    permissions,
     geolocation: { latitude: 34.0522, longitude: -118.2437 },
   });
   await ctx.route('**/api/**', (route) => {
@@ -161,6 +161,18 @@ check(!plain.calls.some((c) => /\/maps\/(places|local-businesses)/.test(c.path))
 check(plain.errs.length === 0, 'nothing threw on the ordinary question', plain.errs.slice(0, 2).join(' | ') || 'clean');
 await plain.ctx.close();
 
+// ── 5. "near me" with location refused says so ──────────────────────────────
+const refused = await ask('coffee near me', { permissions: [] });
+await until(() => refused.page.locator('input[aria-label="Town or ZIP code"]').count().then((n) => n > 0),
+  { what: 'the location notice' }).catch(() => { /* asserted below */ });
+check(await refused.page.locator('input[aria-label="Town or ZIP code"]').count() === 1,
+  'a refused position offers a town or ZIP instead of silence');
+await refused.page.locator('input[aria-label="Town or ZIP code"]').fill('Sacramento, CA');
+await refused.page.locator('button', { hasText: 'Search there' }).click();
+await until(() => refused.page.locator('[data-map-popout]').count().then((n) => n === 1),
+  { what: 'the map for the typed place' }).catch(() => { /* asserted below */ });
+check(await refused.page.locator('[data-map-popout]').count() === 1, '…and the typed place opens the map');
+await refused.ctx.close();
 console.log([...ok, ...bad].join('\n'));
 console.log(`\n${ok.length} passed, ${bad.length} failed`);
 await browser.close();
