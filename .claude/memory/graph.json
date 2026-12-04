@@ -4888,6 +4888,14 @@
         "body": "Ran apps/backend/services/freeSearchApis.js against the real Tavily API: request shape correct, 5 results mapped to the shared shape (top hit 420 Richards Blvd Sacramento). Tavily browser OAuth CANNOT complete from a cloud session (callback is http://127.0.0.1:<port>/callback on the CLI machine, unreachable from the user's browser). Worked around with request_credential for host api.tavily.com: credential lives on the session ENVIRONMENT and the proxy injects it; code/CLI use the placeholder 'proxy-injected' (CLI config holds the placeholder, never the key). tvly 1.0.2 + 6 tavily-* agent skills installed globally in ~/.claude/skills (markdown-only, reviewed clean). This does NOT set TAVILY_API_KEY on Render/Vercel: the owner still must. Serper/Exa/Marginalia still unverified live.",
         "ts": "2026-11-27",
         "created": "2026-11-27"
+      },
+      "tomtom-key-fixed": {
+        "Id": "tomtom-key-fixed",
+        "Type": "fact",
+        "Label": "TomTom prod key works (2026-12-04)",
+        "body": "Owner set Render TOMTOM_API_KEY (TomTom key 'Truegle Maps', plan Freemium) on 2026-12-04. Verified live: /api/maps/geocode (tomtom) and /api/maps/local-pack incl. near-me with coords. Key is copied by clicking the masked value on my.tomtom.com/keys in a regular browser (the in-app pane fails to copy). Still open: Mapbox returns 401 in prod; Vercel standby needs TOMTOM_API_KEY too.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
       }
     }
   },

@@ -62,7 +62,8 @@ import { recordRef } from '../utils/creatorRef';
 
 // Hooks and Config
 import { useSearchMode } from '../hooks/useSearchMode';
-import { useLocationDetection, parseLocalQuery } from '../hooks/useLocationDetection';
+import { useLocationDetection, parseLocalQuery, queryForPlace } from '../hooks/useLocationDetection';
+import NearMeNotice from '../components/search/NearMeNotice';
 import useDeviceTier from '../hooks/useDeviceTier';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
@@ -715,7 +716,9 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
   // this off `searchValue` made the map auto-open on almost every keystroke (the
   // bare-query geocode fallback matches most short terms), so it now keys off the
   // last query the user actually searched for.
-  const { isLocationQuery, detectedLocation, queryType } = useLocationDetection(lastSearchedQuery);
+  const {
+    isLocationQuery, detectedLocation, queryType, positionError, detectLocation,
+  } = useLocationDetection(lastSearchedQuery);
 
   // A near-me question the server cannot have answered.
   //
@@ -957,6 +960,22 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
       return;
     }
     handleSearch();
+  };
+
+  // A search whose text is set here: handleSearch reads searchValue, so it has
+  // to run on the render after the new value lands.
+  const [queuedQuery, setQueuedQuery] = useState('');
+  useEffect(() => {
+    if (queuedQuery && searchValue === queuedQuery) {
+      setQueuedQuery('');
+      handleSearch();
+    }
+  }, [queuedQuery, searchValue]);
+  const searchNearPlace = (place) => {
+    const next = queryForPlace(positionError?.subject, place);
+    if (!next) return;
+    setSearchValue(next);
+    setQueuedQuery(next);
   };
 
   const handleSearch = async () => {
@@ -2174,6 +2193,14 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
               </>
             )}
           </AnimatePresence>
+
+          {positionError && positionError.query === lastSearchedQuery && mode !== 'tube' && (
+            <NearMeNotice
+              error={positionError}
+              onRetry={() => detectLocation(lastSearchedQuery)}
+              onPlace={searchNearPlace}
+            />
+          )}
 
           {/* "View map" chip — location detected but not an explicit map query.
               Not gated on mapManuallyClosed so it reappears after closing. */}
