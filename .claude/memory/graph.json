@@ -2560,6 +2560,14 @@
         "body": "2026-12-04: lockfile-only bumps (cross-spawn 7.1.2, dompurify 3.5.1, react-router(-dom) 7.18.7, ws 8.23.1); frontend build verified. LEFT: tar (high) via @capacitor/cli@7 needs tar 8 = Capacitor 9 major, build-tool only, not shipped; minimatch+nodemon (moderate) dev-only. None were exploitable in prod: DOMPurify advisories need SAFE_FOR_TEMPLATES (unused), react-router flaws are SSR/framework-mode (site is static), ws is Node-only, cross-spawn is Windows-only dev tooling. Revisit tar when Capacitor 8/9 is planned.",
         "ts": "2026-12-04",
         "created": "2026-12-04"
+      },
+      "cf-header-trust": {
+        "Id": "cf-header-trust",
+        "Type": "decision",
+        "Label": "CF-* headers trusted only from Cloudflare IPs",
+        "body": "2026-12-04: getClientIp/cf-verified-bot/cf-threat-score honored ONLY when req.ip (trust proxy 1) is in Cloudflare's published ranges (middleware/cloudflare.js, node:net BlockList, no dep). Before: forged CF-Connecting-IP = fresh bucket per request (search 30/min, suspicious 5/min, sign-in email cap 10/h) and CF-Verified-Bot:true skipped the scraper block; origin truegle-backend.onrender.com is directly reachable. Verified on Render that XFF can't be forged (req.ip = real peer). Fails safe if CF adds a range (shared edge bucket, not exploitable). UNVERIFIED on Vercel (HANDOFF switch-back item 7). Known limits: Googlebot-style UA spoof still passes blockBadBots; rateLimitSearch only sets a field (no enforcement); generalLimiter/authLimiter/mapsLimiter key on req.ip (shared CF edge bucket).",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
       }
     },
     "thread": {

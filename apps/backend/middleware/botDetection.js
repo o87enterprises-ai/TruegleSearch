@@ -1,4 +1,5 @@
 const net = require('node:net');
+const { viaCloudflare } = require('./cloudflare');
 
 /**
  * Bot Detection & Anti-Scraping Middleware
@@ -108,14 +109,19 @@ const BAD_BOT_PATTERNS = [
  * Behind Cloudflare -> Vercel, `cf-connecting-ip` is the true client IP.
  */
 function getClientIp(req) {
-  // These headers are only trustworthy when the origin is reachable solely via
-  // Cloudflare. Either way the value is used as a rate-limit key and written to
-  // logs, so anything that is not a literal IP address is ignored rather than
-  // trusted as an arbitrary string.
-  const cf = req.headers['cf-connecting-ip'];
-  if (typeof cf === 'string' && net.isIP(cf.trim())) return cf.trim();
-  const tc = req.headers['true-client-ip'];
-  if (typeof tc === 'string' && net.isIP(tc.trim())) return tc.trim();
+  // These headers are only trustworthy when the connection came from Cloudflare.
+  // The origin is also reachable directly, where anyone can send any value — and a
+  // different value per request is a fresh rate-limit bucket every time. So they
+  // are honoured only when `req.ip` is a Cloudflare edge address; everyone else is
+  // keyed by the address they actually connected from. Even then the value is used
+  // as a rate-limit key and written to logs, so anything that is not a literal IP
+  // address is ignored rather than trusted as an arbitrary string.
+  if (viaCloudflare(req)) {
+    const cf = req.headers['cf-connecting-ip'];
+    if (typeof cf === 'string' && net.isIP(cf.trim())) return cf.trim();
+    const tc = req.headers['true-client-ip'];
+    if (typeof tc === 'string' && net.isIP(tc.trim())) return tc.trim();
+  }
   return req.ip;
 }
 
@@ -153,8 +159,12 @@ function classify(req) {
     return info;
   }
 
-  // Cloudflare verified bot (when Bot Management is enabled on the zone).
-  if (req.headers['cf-verified-bot'] === 'true') {
+  // Cloudflare verified bot (when Bot Management is enabled on the zone). Only
+  // believed when the request really came through Cloudflare: sent straight to the
+  // origin, this header was a one-line pass around the scraper block and the
+  // suspicious-client throttle.
+  const viaCf = viaCloudflare(req);
+  if (viaCf && req.headers['cf-verified-bot'] === 'true') {
     info.isGoodBot = true;
     info.reasons.push('cf-verified-bot');
     return info;
@@ -189,7 +199,7 @@ function classify(req) {
   }
 
   // Cloudflare threat score (0 clean .. 100 malicious), Enterprise-only header.
-  const cfThreat = parseInt(req.headers['cf-threat-score'], 10);
+  const cfThreat = viaCf ? parseInt(req.headers['cf-threat-score'], 10) : NaN;
   if (!Number.isNaN(cfThreat)) {
     info.score = Math.max(info.score, cfThreat);
     if (cfThreat > 0) info.reasons.push(`cf-threat-${cfThreat}`);
