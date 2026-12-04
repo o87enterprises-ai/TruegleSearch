@@ -80,6 +80,7 @@ const BlogPost = lazy(() => import('./pages/BlogPost'));
 const GuidePage = lazy(() => import('./pages/GuidePage'));
 const OfflineHub = lazy(() => import('./pages/OfflineHub'));
 const NearbyPage = lazy(() => import('./pages/NearbyPage'));
+const ArcadePage = lazy(() => import('./pages/ArcadePage'));
 if (typeof window !== 'undefined') {
   const warm = () => { import('./pages/UniversalSearch').catch(() => {}); };
   if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 4000 }); else setTimeout(warm, 2500);
@@ -324,7 +325,7 @@ const AppContent = () => {
   // The pages that work from this device alone stay where they are when the network
   // drops; every other route lands on the offline hub (guide, Trail, Game Boy, map,
   // saved lists), which links to those.
-  const OFFLINE_OK = ['/guide', '/offline', '/nearby', '/this-does-not-exist'];
+  const OFFLINE_OK = ['/guide', '/offline', '/nearby', '/arcade', '/this-does-not-exist'];
   const location = isOnline || OFFLINE_OK.includes(routerLocation.pathname)
     ? routerLocation
     : { ...routerLocation, pathname: '/offline', key: 'offline' };
@@ -459,6 +460,7 @@ const AppContent = () => {
         <Route path="/guide" element={<RouteBoundary><GuidePage /></RouteBoundary>} />
         <Route path="/offline" element={<RouteBoundary><OfflineHub /></RouteBoundary>} />
         <Route path="/nearby" element={<RouteBoundary><NearbyPage /></RouteBoundary>} />
+        <Route path="/arcade" element={<RouteBoundary><ArcadePage /></RouteBoundary>} />
         {/* Landing Page */}
         <Route path="/" element={<RouteBoundary><LandingPage /></RouteBoundary>} />
         {/* Localized landing routes (de/es/fr). The build prerenders a
