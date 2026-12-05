@@ -1,5 +1,5 @@
-/* A creator page shows EVERY upload on the channel, and its search box covers
- * all of them — not just the newest dozen.
+/* A creator page shows 50 uploads at a time and only fetches older ones when
+ * reached; its search box covers the whole channel.
  *
  * Run it:  node scripts/verify-creator-catalog.mjs
  */
@@ -24,13 +24,16 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 900 }], ['pho
   const ctx = await testContext(browser, { viewport });
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_swipe_hint_seen', '1');");
+  let pagesFetched = 0;
   await ctx.route('**/api/**', (r) => {
     const u = new URL(r.request().url());
     const json = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
     if (u.pathname.endsWith('/videos/all')) {
-      return json(u.searchParams.get('pageToken')
-        ? { videos: ALL.slice(50), nextPageToken: null }
-        : { videos: ALL.slice(0, 50), nextPageToken: 'NEXT' });
+      pagesFetched += 1;
+      // Like the server: 50 per page, `pages` of them, from an offset.
+      const from = Number((u.searchParams.get('pageToken') || 'db-0').slice(3));
+      const to = from + 50 * Number(u.searchParams.get('pages') || 1);
+      return json({ videos: ALL.slice(from, to), nextPageToken: to < ALL.length ? `db-${to}` : null });
     }
     return json({ success: true, videos: ALL.slice(0, 12), results: [], data: [] });
   });
@@ -40,20 +43,25 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 900 }], ['pho
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   await openApp(page, `http://localhost:${PORT}/creator/jaymez`);
   const catalog = page.locator('[data-creator-catalog]');
-  await until(async () => /120 videos/.test(await catalog.innerText().catch(() => '')), { what: 'the whole catalog' });
-  check(true, `${name}: every page of uploads loads (120 videos)`);
+  const cells = catalog.locator('[data-video-cell]');
+  await until(async () => await cells.count() === 50, { what: 'the first 50' });
+  await page.waitForTimeout(1000);
+  check(pagesFetched === 1, `${name}: opening the page shows 50 and costs one fetch`, `fetches=${pagesFetched}`);
+  const more = catalog.getByRole('button', { name: 'Load 50 more' });
+  await more.dispatchEvent('click');
+  await until(async () => await cells.count() === 100, { what: 'the next 50' });
+  check(pagesFetched === 2, `${name}: Load 50 more fetches one more page`);
 
   const box = catalog.locator('input[type="search"]');
   await box.fill('first upload');
-  check(await catalog.locator('[data-video-cell]').count() === 1, `${name}: search finds the oldest upload`);
+  await until(async () => await cells.count() === 1, { what: 'the search to reach the oldest' });
+  check(pagesFetched === 3, `${name}: search finds the oldest upload`);
   await catalog.locator('[data-video-cell]').first().dispatchEvent('click');
   await until(async () => /cat00000119/.test(await page.locator('iframe[src*="youtube"]').first().getAttribute('src').catch(() => '')), { what: 'the old video to play' });
   check(true, `${name}: and it plays`);
 
   await box.fill('');
-  const before = await catalog.locator('[data-video-cell]').count();
-  await catalog.getByRole('button', { name: 'Show more' }).dispatchEvent('click');
-  check(await catalog.locator('[data-video-cell]').count() > before, `${name}: Show more adds cards`);
+  await until(async () => /120 videos/.test(await catalog.innerText()), { what: 'the full count' });
   await catalog.scrollIntoViewIfNeeded();
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/creator-${name}.png` });
   check(!errs.length, `${name}: no page errors`, errs.join('; '));

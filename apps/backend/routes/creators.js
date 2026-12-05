@@ -6,6 +6,7 @@ const gateway = require('../services/YouTubeGateway');
 const roster = require('../config/creatorsRoster');
 const { annotateShorts, matchesKind } = require('../services/ShortsProbe');
 const { MediaService } = require('../services/MediaService');
+const catalog = require('../services/ChannelCatalog');
 
 /*
  * Creator hub — YouTube channel feed proxy.
@@ -326,14 +327,15 @@ router.get('/feed', async (req, res) => {
 
 // GET /creators/:channelId/videos/all?pageToken=...&pages=1..10
 // The channel's WHOLE uploads list, walked with pageToken until it is null.
-// `pages` bundles up to 10 YouTube pages (500 videos, 1 quota unit per 50) into
-// one request, so a channel with thousands of uploads does not eat the
-// visitor's request allowance. Each YouTube page is cached, so a second visitor
-// costs no quota.
+// `pages` bundles up to 10 pages of 50 into one request, so a channel with
+// thousands of uploads does not eat the visitor's request allowance.
+// Answered from the database (services/ChannelCatalog), where tokens are
+// `db-<offset>`. With no database it reads YouTube directly, caching a little
+// in memory, and tokens are YouTube's own.
 // Returns { videos: [], nextPageToken: "token" or null }
 const pageCache = new Map(); // `${channelId}:${pageToken}` -> { at, result }
 const PAGE_TTL_MS = 6 * 60 * 60 * 1000;
-const PAGE_CACHE_MAX = 1000; // ~50k videos held at most
+const PAGE_CACHE_MAX = 100; // fallback only: ~5k videos held at most
 
 async function cachedUploadsPage(channelId, pageToken) {
   const key = `${channelId}:${pageToken}`;
@@ -354,6 +356,22 @@ router.get('/:channelId/videos/all', async (req, res) => {
 
   if (!/^[A-Za-z0-9_-]{10,40}$/.test(channelId) || !/^[A-Za-z0-9_=-]{0,200}$/.test(pageToken)) {
     return res.status(400).json({ error: 'invalid_channel', videos: [] });
+  }
+
+  const stored = /^db-(\d{1,7})$/.exec(pageToken);
+  if (stored || !pageToken) {
+    try {
+      const hit = await catalog.read(channelId, stored ? Number(stored[1]) : 0, pages * 50, fetchAllViaDataApi);
+      if (hit?.unavailable) return res.json({ videos: [], unavailable: true });
+      if (hit) {
+        return res.json({ videos: hit.videos, nextPageToken: hit.nextOffset === null ? null : `db-${hit.nextOffset}` });
+      }
+      // The database went away mid-walk: its offsets mean nothing to YouTube.
+      if (stored) return res.status(502).json({ error: 'fetch_failed', videos: [] });
+    } catch (err) {
+      logger.warn('Creator all-videos fetch failed:', { channelId, error: err.message });
+      return res.status(502).json({ error: 'fetch_failed', videos: [] });
+    }
   }
 
   const videos = [];
@@ -605,7 +623,7 @@ async function fetchAllViaDataApi(channelId, pageToken = '') {
     + `?part=snippet&maxResults=50&playlistId=${encodeURIComponent(uploads)}`
     + `&key=${key}${pageToken ? `&pageToken=${pageToken}` : ''}`;
   const r = await fetch(url);
-  if (!r.ok) throw new Error(`DataAPI ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(`DataAPI ${r.status}`), { status: r.status });
   const j = await r.json();
   const videos = (j.items || []).map((it) => {
     const s = it.snippet || {};
