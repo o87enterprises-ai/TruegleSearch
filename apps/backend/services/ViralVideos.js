@@ -33,7 +33,9 @@ async function viralVideos(query, { key, http = axios, now = Date.now() } = {}) 
   try {
     const found = await http.get(`${API}/search`, {
       params: {
-        key, part: 'id', type: 'video', q, order: 'viewCount', maxResults: 25,
+        // asked by relevance and ranked by views below: asking YouTube for most viewed
+        // returns popular videos that are only loosely about the topic
+        key, part: 'id', type: 'video', q, order: 'relevance', maxResults: 50,
         videoEmbeddable: 'true', safeSearch: 'strict',
         publishedAfter: new Date(now - RECENT_MS).toISOString(),
       },
