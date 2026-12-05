@@ -14,6 +14,23 @@
     @media (pointer: coarse) { #pad { display: flex; } #top { display: flex; } }
     .grid { display: grid; grid-template-columns: repeat(3, 52px); gap: 4px; }
     button { pointer-events: auto; min-width: 48px; height: 48px; border-radius: 12px; border: 1px solid #fff4; background: #0008; color: #fff; font-size: 13px; touch-action: none; user-select: none; -webkit-user-select: none; }
+    /* Landscape touch: two thumb zones replace the tap pad. Left = turn (x), right = move (y). */
+    #sticks { display: none; }
+    @media (pointer: coarse) and (orientation: landscape) {
+      #pad { display: none; }
+      #sticks { display: block; }
+    }
+    .zone { position: absolute; top: 60px; bottom: 0; width: 45%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    #turn { left: 0; }
+    #move { right: 0; }
+    .ring { position: absolute; width: 110px; height: 110px; margin: -55px; border-radius: 50%; border: 2px solid #fff4; pointer-events: none; display: flex; align-items: center; justify-content: center; color: #fff8; }
+    #turn .ring { left: 85px; top: calc(100% - 75px); }
+    #move .ring { left: calc(100% - 75px); top: calc(100% - 75px); }
+    .knob { position: absolute; left: 33px; top: 33px; width: 44px; height: 44px; border-radius: 50%; background: #fff3; }
+    #sticks button { position: absolute; width: 72px; height: 72px; border-radius: 50%; }
+    #sticks .fire { right: 145px; bottom: 16px; background: #a00a; }
+    #sticks .use { right: 145px; bottom: 100px; }
+    #sticks .strafe { width: 56px; height: 48px; border-radius: 12px; bottom: 150px; }
   </style>
 </head>
 <body>
@@ -38,6 +55,18 @@
       <button data-key=" " data-code="32">Use</button>
       <button data-key="Control" data-code="17">Fire</button>
     </div>
+  </div>
+  <div id="sticks">
+    <div class="zone" id="turn" data-axis="x" data-neg="ArrowLeft" data-neg-code="37" data-pos="ArrowRight" data-pos-code="39">
+      <div class="ring">◀ ▶<div class="knob"></div></div>
+    </div>
+    <div class="zone" id="move" data-axis="y" data-neg="w" data-neg-code="87" data-pos="s" data-pos-code="83">
+      <div class="ring">▲▼<div class="knob"></div></div>
+    </div>
+    <button class="strafe" style="left: 24px" data-key="a" data-code="65" aria-label="Strafe left">⇤</button>
+    <button class="strafe" style="left: 90px" data-key="d" data-code="68" aria-label="Strafe right">⇥</button>
+    <button class="use" data-key=" " data-code="32">Use</button>
+    <button class="fire" data-key="Control" data-code="17">Fire</button>
   </div>
   <script src="boot.js"></script>
 </body>

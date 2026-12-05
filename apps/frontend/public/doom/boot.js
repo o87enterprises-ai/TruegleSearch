@@ -45,17 +45,62 @@
   // This build moves with W/S and strafes with A/D (arrows only turn), so the pad sends those.
   const CODES = { ' ': 'Space', Control: 'ControlLeft' };
   const codeFor = (key) => CODES[key] || (/^[a-z]$/.test(key) ? `Key${key.toUpperCase()}` : key);
-  const send = (type, b) => {
-    const { key } = b.dataset;
+  const send = (type, key, code) => {
     const e = new KeyboardEvent(type, { key, code: codeFor(key), bubbles: true, cancelable: true });
-    const code = Number(b.dataset.code);
-    Object.defineProperty(e, 'keyCode', { get: () => code });
-    Object.defineProperty(e, 'which', { get: () => code });
+    Object.defineProperty(e, 'keyCode', { get: () => Number(code) });
+    Object.defineProperty(e, 'which', { get: () => Number(code) });
     canvas.dispatchEvent(e);
   };
   document.querySelectorAll('button[data-key]').forEach((b) => {
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); send('keydown', b); });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => b.addEventListener(t, () => send('keyup', b)));
+    const { key, code } = b.dataset;
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); send('keydown', key, code); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => b.addEventListener(t, () => send('keyup', key, code)));
+  });
+
+  // Landscape thumb sticks: the stick centres wherever the thumb lands and reads one axis only.
+  const DEAD = 14; // px of travel before a key is pressed
+  const MAX = 40; // beyond this the centre follows the thumb, so reversing stays quick
+  document.querySelectorAll('.zone').forEach((zone) => {
+    const d = zone.dataset;
+    const x = d.axis === 'x';
+    const ring = zone.querySelector('.ring');
+    const knob = zone.querySelector('.knob');
+    let id = null;
+    let origin = 0;
+    let held = 0; // -1, 0 or 1
+    const key = (type, dir) => (dir < 0 ? send(type, d.neg, d.negCode) : send(type, d.pos, d.posCode));
+    const hold = (dir) => {
+      if (dir === held) return;
+      if (held) key('keyup', held);
+      if (dir) key('keydown', dir);
+      held = dir;
+    };
+    const release = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      hold(0);
+      ring.removeAttribute('style');
+      knob.removeAttribute('style');
+    };
+    zone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (id !== null) return;
+      id = e.pointerId;
+      zone.setPointerCapture(id);
+      origin = x ? e.clientX : e.clientY;
+      const r = zone.getBoundingClientRect();
+      ring.style.left = `${e.clientX - r.left}px`;
+      ring.style.top = `${e.clientY - r.top}px`;
+    });
+    zone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      const at = x ? e.clientX : e.clientY;
+      if (Math.abs(at - origin) > MAX) origin = at - Math.sign(at - origin) * MAX;
+      const off = at - origin;
+      knob.style.transform = `translate${x ? 'X' : 'Y'}(${off}px)`;
+      hold(Math.abs(off) < DEAD ? 0 : Math.sign(off));
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => zone.addEventListener(t, release));
   });
 
   const engine = document.createElement('script');
