@@ -4929,6 +4929,14 @@
         "body": "Direct engine probe: google cse/brave suspended (too many requests), duckduckgo/startpage CAPTCHA, mojeek/qwant access denied. bing and mwmbl work. Free top-up is skipped whenever those two return >= SEARXNG_SUFFICIENT (20) rows, even with 1 engine answering, because 'needed' counts rows only. TAVILY_API_KEY exists on Render. search.truegle.info JSON answers outside callers without auth.",
         "ts": "2026-12-04",
         "created": "2026-12-04"
+      },
+      "android-0-2-7": {
+        "Id": "android-0-2-7",
+        "Type": "fact",
+        "Label": "Android 0.2.7 released",
+        "body": "2026-12-04: android-v0.2.7 published from laptop build (debug-signed). Build: npm run sync in apps/android, then .\\gradlew.bat assembleDebug in apps/android/android (npm run apk fails: gradlew.bat not found).",
+        "ts": "2026-12-05",
+        "created": "2026-12-05"
       }
     }
   },
@@ -4958,5 +4966,5 @@
       }
     }
   },
-  "updated": "2026-12-04"
+  "updated": "2026-12-05"
 }
