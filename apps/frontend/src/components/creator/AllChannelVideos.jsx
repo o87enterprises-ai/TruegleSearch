@@ -3,16 +3,21 @@ import { Loader2, Search } from 'lucide-react';
 import { useAllChannelVideos } from '../../hooks/useAllChannelVideos';
 import { MODE_COLORS } from '../../config/modeTheme';
 
-const STEP = 24; // cards added per "Show more"
+const STEP = 50; // cards added per "Load 50 more" — one YouTube page
 
 /**
- * Every upload on a creator's channel, newest first, with a search box over all
- * of their titles. Each search word has to appear in the title.
+ * A creator's uploads, newest first, 50 at a time, with a search box over all of
+ * their titles. Older ones are only fetched when reached or searched for. Each
+ * search word has to appear in the title.
  */
 const AllChannelVideos = memo(({ channelId, name, onSelect }) => {
-  const { videos, loading, error, retry } = useAllChannelVideos(channelId);
   const [term, setTerm] = useState('');
   const [shown, setShown] = useState(STEP);
+  // Two letters before a search pulls the whole channel.
+  const { videos, done, loading, error, retry } = useAllChannelVideos(channelId, {
+    want: shown,
+    all: term.trim().length >= 2,
+  });
 
   const matches = useMemo(() => {
     const words = term.toLowerCase().split(/\s+/).filter(Boolean);
@@ -43,12 +48,14 @@ const AllChannelVideos = memo(({ channelId, name, onSelect }) => {
       <div className="flex items-center gap-2 flex-wrap text-xs text-white/45" aria-live="polite">
         {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
         <span>
-          {term.trim() ? `${matches.length} of ${videos.length} videos match` : `${videos.length} videos`}
-          {loading && ' — still loading older ones'}
+          {term.trim()
+            ? `${matches.length} of ${videos.length} videos match`
+            : done ? `${videos.length} videos` : 'Newest first'}
+          {loading && (term.trim() ? ' — still searching older ones' : ' — loading')}
         </span>
         {error && !loading && (
           <>
-            <span className="text-amber-300/80">Couldn&apos;t load the full list.</span>
+            <span className="text-amber-300/80">Couldn&apos;t load more videos.</span>
             <button type="button" onClick={retry} className="underline text-white/70 hover:text-white">Try again</button>
           </>
         )}
@@ -76,14 +83,15 @@ const AllChannelVideos = memo(({ channelId, name, onSelect }) => {
         ))}
       </div>
 
-      {matches.length > shown && (
+      {(matches.length > shown || (!done && !term.trim())) && (
         <div className="flex justify-center py-2">
           <button
             type="button"
             onClick={() => setShown((n) => n + STEP)}
+            disabled={loading}
             className="px-4 py-2 rounded-lg border border-white/20 text-sm font-medium text-white/80 hover:text-white hover:border-white/40 transition-colors"
           >
-            Show more
+            Load 50 more
           </button>
         </div>
       )}
