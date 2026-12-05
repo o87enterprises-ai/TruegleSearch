@@ -38,4 +38,5 @@ module.exports = [
   { slug: 'melodysheep', name: 'melodysheep', channelId: 'UCR9sFzaG9Ia_kXJhfxtFMBA' },
   { slug: 'astral-legends', name: 'Astral Legends', channelId: 'UCIqi0z9b5UR-28hDDFEaKVQ' },
   { slug: 'from-ego-to-i-am', name: 'From Ego to I AM', channelId: 'UCQJx9gpCj0rjjk4BrXqi6Qw' },
+  { slug: 'jaymez', name: 'Jaymez', channelId: 'UCA5OG8CrsXlh5MQdolEbl1g' },
 ];

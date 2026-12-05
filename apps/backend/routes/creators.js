@@ -324,29 +324,55 @@ router.get('/feed', async (req, res) => {
   res.json(result);
 });
 
-// GET /creators/:channelId/videos/all?pageToken=...
-// All channel videos with pagination support, 50 per page.
-// Caller supplies the pageToken from one response to get the next page.
+// GET /creators/:channelId/videos/all?pageToken=...&pages=1..10
+// The channel's WHOLE uploads list, walked with pageToken until it is null.
+// `pages` bundles up to 10 YouTube pages (500 videos, 1 quota unit per 50) into
+// one request, so a channel with thousands of uploads does not eat the
+// visitor's request allowance. Each YouTube page is cached, so a second visitor
+// costs no quota.
 // Returns { videos: [], nextPageToken: "token" or null }
+const pageCache = new Map(); // `${channelId}:${pageToken}` -> { at, result }
+const PAGE_TTL_MS = 6 * 60 * 60 * 1000;
+const PAGE_CACHE_MAX = 1000; // ~50k videos held at most
+
+async function cachedUploadsPage(channelId, pageToken) {
+  const key = `${channelId}:${pageToken}`;
+  const hit = pageCache.get(key);
+  if (hit && Date.now() - hit.at < PAGE_TTL_MS) return hit.result;
+  const result = await fetchAllViaDataApi(channelId, pageToken);
+  if (!result) return null;
+  pageCache.delete(key);
+  pageCache.set(key, { at: Date.now(), result });
+  if (pageCache.size > PAGE_CACHE_MAX) pageCache.delete(pageCache.keys().next().value);
+  return result;
+}
+
 router.get('/:channelId/videos/all', async (req, res) => {
   const { channelId } = req.params;
-  const { pageToken } = req.query;
+  const pageToken = String(req.query.pageToken || '');
+  const pages = Math.min(Math.max(parseInt(req.query.pages, 10) || 1, 1), 10);
 
-  if (!/^[A-Za-z0-9_-]{10,40}$/.test(channelId)) {
+  if (!/^[A-Za-z0-9_-]{10,40}$/.test(channelId) || !/^[A-Za-z0-9_=-]{0,200}$/.test(pageToken)) {
     return res.status(400).json({ error: 'invalid_channel', videos: [] });
   }
 
+  const videos = [];
+  let next = pageToken;
   try {
-    const result = await fetchAllViaDataApi(channelId, pageToken || '');
-    if (!result) {
+    for (let i = 0; i < pages; i += 1) {
+      const result = await cachedUploadsPage(channelId, next);
       // No key set — TODO: add RSS paging if this matters
-      return res.json({ videos: [], unavailable: true });
+      if (!result) return res.json({ videos: [], unavailable: true });
+      videos.push(...result.videos);
+      next = result.nextPageToken;
+      if (!next) break;
     }
-    return res.json({ videos: result.videos, nextPageToken: result.nextPageToken });
   } catch (err) {
     logger.warn('Creator all-videos fetch failed:', { channelId, error: err.message });
-    return res.status(502).json({ error: 'fetch_failed', videos: [] });
+    // Hand back what was read, with the token that failed, so it can be retried.
+    if (!videos.length) return res.status(502).json({ error: 'fetch_failed', videos: [] });
   }
+  return res.json({ videos, nextPageToken: next || null });
 });
 
 /*

@@ -73,6 +73,7 @@ import { useSearchStashContext } from '../context/SearchStashContext';
 import ReelsSurface from '../components/reels/ReelsSurface';
 import TubeReelsToggle from '../components/reels/TubeReelsToggle';
 import TubeResultsGrid from '../components/tube/TubeResultsGrid';
+import AllChannelVideos from '../components/creator/AllChannelVideos';
 import { recordSearch } from '../utils/playerSearchMemory';
 import { cachedVideos } from '../content/creatorVideos';
 import SingleLinkCard from '../components/search/SingleLinkCard';
@@ -425,12 +426,14 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
 
   // Playing anything of theirs lines the rest of the channel up behind it, so
   // Next walks the channel instead of wandering into general search.
-  const playCreatorVideo = useCallback((v) => {
+  const playCreatorVideo = useCallback((v, list = creatorVideos) => {
     const source = toCreatorSource(v);
     if (!source) return;
     play(source);
-    const rest = creatorVideos
-      .slice(creatorVideos.indexOf(v) + 1)
+    // Capped: a full catalog can run to thousands of rows.
+    const from = list.indexOf(v) + 1;
+    const rest = list
+      .slice(from, from + 50)
       .map(toCreatorSource)
       .filter(Boolean);
     if (rest.length) enqueueMany(rest);
@@ -2696,6 +2699,14 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
                     Dock it back
                   </button>
                 </div>
+              )}
+              {creator && (
+                <AllChannelVideos
+                  key={creator.channelId}
+                  channelId={creator.channelId}
+                  name={creator.name}
+                  onSelect={playCreatorVideo}
+                />
               )}
               {mode === 'tube' ? (
                 <TubeResultsGrid

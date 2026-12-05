@@ -166,6 +166,13 @@ export const CREATORS = [
     avatar: null, refCode: 'from-ego-to-i-am', featured: false,
     socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@fromegotoiam' }],
   },
+  {
+    slug: 'jaymez', name: 'Jaymez', tagline: '',
+    channelId: 'UCA5OG8CrsXlh5MQdolEbl1g',
+    channelUrl: 'https://www.youtube.com/@Jaymez',
+    avatar: null, refCode: 'jaymez', featured: false,
+    socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@Jaymez' }],
+  },
 ];
 
 export const getCreator = (slug) => CREATORS.find((c) => c.slug === slug) || null;
