@@ -1,59 +1,54 @@
-import { useState, useCallback, useEffect } from 'react';
-import axios from 'axios';
+import { useState, useEffect, useCallback } from 'react';
+import api from '../services/api';
 
-const BACKEND = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
+// One fetched catalog per channel per session.
+const done = new Map(); // channelId -> videos
 
 /**
- * Fetch all of a creator's channel videos with pagination support.
+ * A creator's WHOLE uploads list. Loads every page without being asked, because
+ * searching only works over what has been loaded: the first 50 arrive at once,
+ * then 500 at a time.
  *
- * Returns { videos, hasMore, loadMore, loading, error }
+ * Returns { videos, loading, error, retry }
  */
-export function useAllChannelVideos(channelId, enabled = true) {
-  const [videos, setVideos] = useState([]);
-  const [nextPageToken, setNextPageToken] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const [error, setError] = useState(null);
+export function useAllChannelVideos(channelId) {
+  const [videos, setVideos] = useState(() => done.get(channelId) || []);
+  const [loading, setLoading] = useState(() => !done.has(channelId));
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-  // Fetch one page
-  const fetchPage = useCallback(async (pageToken) => {
-    if (!enabled || !channelId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const params = {};
-      if (pageToken) params.pageToken = pageToken;
-      const res = await axios.get(`${BACKEND}/api/creators/${channelId}/videos/all`, { params });
-      const newVideos = res.data.videos || [];
-      setVideos((prev) => pageToken ? [...prev, ...newVideos] : newVideos);
-      setNextPageToken(res.data.nextPageToken || null);
-      setHasMore(!!res.data.nextPageToken);
-    } catch (err) {
-      setError(err.message || 'Failed to fetch videos');
-      setHasMore(false);
-    } finally {
-      setLoading(false);
-    }
-  }, [channelId, enabled]);
-
-  // Load more
-  const loadMore = useCallback(() => {
-    if (nextPageToken && !loading) {
-      fetchPage(nextPageToken);
-    }
-  }, [nextPageToken, loading, fetchPage]);
-
-  // Initial load
   useEffect(() => {
-    if (enabled && channelId) {
-      setVideos([]);
-      setNextPageToken(null);
-      setHasMore(true);
-      fetchPage(null);
-    }
-  }, [channelId, enabled, fetchPage]);
+    if (!channelId || done.has(channelId)) return undefined;
+    let live = true;
+    (async () => {
+      setLoading(true);
+      setError(false);
+      const all = [];
+      let pageToken = '';
+      try {
+        do {
+          const params = pageToken ? { pageToken, pages: 10 } : { pages: 1 };
+          const { data } = await api.get(`/creators/${channelId}/videos/all`, { params });
+          if (!live) return;
+          if (data?.unavailable) throw new Error('unavailable');
+          all.push(...(data?.videos || []));
+          setVideos([...all]);
+          // The same token back means that page failed server-side.
+          if (data?.nextPageToken && data.nextPageToken === pageToken) throw new Error('stalled');
+          pageToken = data?.nextPageToken || '';
+        } while (pageToken);
+        done.set(channelId, all);
+      } catch {
+        if (live) setError(true);
+      }
+      if (live) setLoading(false);
+    })();
+    return () => { live = false; };
+  }, [channelId, attempt]);
 
-  return { videos, hasMore, loadMore, loading, error };
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
+  return { videos, loading, error, retry };
 }
 
 export default useAllChannelVideos;
