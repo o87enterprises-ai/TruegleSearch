@@ -5,6 +5,8 @@ const router = express.Router();
 const { authenticate, optionalAuth, requireAdmin } = require('../middleware/auth');
 const { rateLimitSearch } = require('../middleware/rateLimit');
 const SearchService = require('../services/SearchService');
+const { viralVideos } = require('../services/ViralVideos');
+const config = require('../config/env');
 const { recordSearch } = require('../services/SearchLog');
 const QueryInterpreter = require('../services/QueryInterpreter');
 // WeatherService exports a singleton instance (not a class)
@@ -172,6 +174,11 @@ router.post('/', rateLimitSearch, optionalAuth, async (req, res) => {
  *          replaced them) and nothing public reads this, so it is kept only for
  *          the owner's own analysis (see the marketing skill), behind a login.
  */
+router.get('/viral', rateLimitSearch, async (req, res) => {
+  const result = await viralVideos(String(req.query.q || ''), { key: config.searchApis.youtube.apiKey });
+  res.json(result);
+});
+
 router.get('/trending', authenticate, requireAdmin, async (req, res) => {
   try {
     const { rows } = await dbQuery(`
