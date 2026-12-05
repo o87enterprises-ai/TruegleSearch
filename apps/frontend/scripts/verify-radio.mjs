@@ -31,7 +31,7 @@ const id = () => `v${String(n++).padStart(10, '0')}`;
 // Each search answers with songs that NAME the searched artist, except the
 // one title the identify step is for.
 const titleLookups = [];
-await ctx.route('**/api/**', (r) => {
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
   const u = new URL(r.request().url());
   let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch { /* GET */ }
   const json = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });

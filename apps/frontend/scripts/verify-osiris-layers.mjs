@@ -54,7 +54,7 @@ const feature = (lon, lat, props) => ({
   properties: { _layer: 'flights', _label: 'BAW123', ...props },
 });
 
-await ctx.route('**/api/**', (route) => {
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (route) => {
   const u = new URL(route.request().url());
   const json = (b, status = 200) =>
     route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) });

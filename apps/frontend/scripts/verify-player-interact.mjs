@@ -69,7 +69,7 @@ async function tubeContext() {
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_swipe_hint_seen', '1');"
     + "localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));");
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
   await ctx.route('**/www.youtube-nocookie.com/embed/**', (r) => {
     const id = new URL(r.request().url()).pathname.split('/').pop();
     return r.fulfill({ status: 200, contentType: 'text/html', body: stub(id) });
@@ -85,7 +85,7 @@ const nowPlaying = (page) => page.locator('iframe[src*="youtube-nocookie"]').fir
   const ctx = await testContext(browser, DESKTOP);
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));");
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
   // Registered AFTER the generic fallback above: Playwright tries the LAST
   // matching route first, so this specific one wins for /api/search.
   await ctx.route('**/api/search', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
@@ -225,7 +225,7 @@ const nowPlaying = (page) => page.locator('iframe[src*="youtube-nocookie"]').fir
   for (const host of ['**/*youtube*.com/**', '**/*tiktok.com/**', '**/*ytimg.com/**']) {
     await ctx.route(host, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }));
   }
-  await ctx.route('**/api/**', (route) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (route) => {
     const u = new URL(route.request().url());
     let body = {}; try { body = JSON.parse(route.request().postData() || '{}'); } catch { /* GET */ }
     if (u.pathname === '/api/search') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, results: /#shorts/.test(body.query) ? webRows(body.query) : [] }) });

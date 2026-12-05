@@ -47,7 +47,7 @@ await ctx.addInitScript(`
   localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));
   localStorage.setItem('truegle_swipe_hint_seen', '1');
   localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));`);
-await ctx.route('**/api/**', (r) => {
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
   let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch { /* GET */ }
   const q = String(b.query || '').trim();
   const json = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });

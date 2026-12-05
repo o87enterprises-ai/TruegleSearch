@@ -28,7 +28,7 @@ async function ctxWith(validate) {
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));");
   const sent = [];
-  await ctx.route('**/api/**', (r) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     const u = new URL(r.request().url());
     const json = (status, b) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) });
     if (u.pathname === '/api/auth/verify-access-code') {

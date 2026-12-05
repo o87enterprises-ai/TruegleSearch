@@ -6,7 +6,7 @@ const BASE = process.env.BASE || 'http://localhost:4173';
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1300, height: 1000 } });
 const ids = ['dQw4w9WgXcQ', '9bZkp7q19f0', 'kJQP7kiw5Fk', 'JGwWNGJdvx8'];
-await p.route('**/api/**', (r) => {
+await p.route(/^https?:\/\/[^/]+\/api\//, (r) => {
   const u = r.request().url();
   const body = { success: true, results: [], degraded: ['brave', 'youtube'] };
   if (u.includes('/api/search') && JSON.parse(r.request().postData() || '{}').filters?.category === 'videos') {

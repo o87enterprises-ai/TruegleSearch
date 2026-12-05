@@ -31,7 +31,7 @@ for (const resolverWorks of [true, false]) {
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_swipe_hint_seen', '1');");
   let asked = 0;
-  await ctx.route('**/api/**', (r) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     const url = r.request().url();
     if (url.includes('/api/embed/rumble')) {
       asked++;

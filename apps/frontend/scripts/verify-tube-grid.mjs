@@ -34,7 +34,7 @@ for (const phone of [true, false]) {
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_swipe_hint_seen', '1');");
   let searches = 0;
-  await ctx.route('**/api/**', (r) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch { /* GET */ }
     if (r.request().url().includes('/api/search')) searches++;
     const q = String(b.query || '').replace(/#shorts/, '').trim();

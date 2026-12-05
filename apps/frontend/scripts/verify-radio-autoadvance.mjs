@@ -67,7 +67,7 @@ async function run(radio, { mode = 'auto', endMs = 2500 } = {}) {
     localStorage.setItem('truegle_player_radio_v1', '${radio ? '1' : '0'}');
     localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));`);
   const asked = { music: [], search: [] };
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
   await ctx.route('**/api/music/similar**', (r) => { asked.music.push(new URL(r.request().url()).searchParams.get('artist')); return r.fulfill({ json: { artist: 'Radiohead', similar: SIMILAR } }); });
   await ctx.route('**/api/search', (r) => {
     let q = '';

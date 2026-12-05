@@ -54,7 +54,7 @@ await ctx.route('**/server.arcgisonline.com/**', async (route) => {
     body: `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="${ROW_COLOURS[row] || '#000000'}"/></svg>`,
   });
 });
-await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
 
 const page = await ctx.newPage();
 await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
@@ -123,7 +123,7 @@ ok('the south cap is filled too', rowOf(result.bottomEdge) === 3,
       ? route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#ff0000"/></svg>' })
       : route.abort();
   });
-  await ctx2.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await ctx2.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   const p2 = await ctx2.newPage();
   await p2.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
   const threw = await p2.evaluate(async () => {
@@ -151,7 +151,7 @@ ok('the south cap is filled too', rowOf(result.bottomEdge) === 3,
       body: `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="${ROW_COLOURS[row] || '#000000'}"/></svg>`,
     });
   });
-  await ctx3.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [], results: [] }) }));
+  await ctx3.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [], results: [] }) }));
   const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
   for (const p of ['**/tile.openstreetmap.org/**', '**/*.basemaps.cartocdn.com/**']) {
     await ctx3.route(p, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }));

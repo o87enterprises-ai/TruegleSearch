@@ -85,7 +85,7 @@ async function centerOn(locator) {
 }
 
 const ctx = await testContext(browser);
-await ctx.route('**/api/**', async (route) => {
+await ctx.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
   const url = new URL(route.request().url());
   if (url.pathname === '/api/social/feed') {
     return route.fulfill({
@@ -278,7 +278,7 @@ await page.waitForTimeout(300);
   ];
   const c2 = await testContext(browser);
   await c2.route('https://cdn.example.org/**', (r) => r.fulfill({ status: 403, body: '' }));
-  await c2.route('**/api/**', (route) => {
+  await c2.route(/^https?:\/\/[^/]+\/api\//, (route) => {
     if (new URL(route.request().url()).pathname === '/api/social/feed') {
       return route.fulfill({
         status: 200, contentType: 'application/json',
@@ -341,7 +341,7 @@ await page.waitForTimeout(300);
   };
   const newCtx = async () => {
     const c = await testContext(browser);
-    await c.route('**/api/**', (route) => {
+    await c.route(/^https?:\/\/[^/]+\/api\//, (route) => {
       const u = new URL(route.request().url());
       if (u.pathname === '/api/social/feed') {
         const body = JSON.parse(route.request().postData() || '{}');

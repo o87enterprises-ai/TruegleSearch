@@ -65,7 +65,7 @@ await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', St
 for (const host of ['**/*youtube*.com/**', '**/*tiktok.com/**', '**/*ytimg.com/**']) {
   await ctx.route(host, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }));
 }
-await ctx.route('**/api/**', async (route) => {
+await ctx.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
   const url = new URL(route.request().url());
   let body = {};
   try { body = JSON.parse(route.request().postData() || '{}'); } catch { /* GET */ }

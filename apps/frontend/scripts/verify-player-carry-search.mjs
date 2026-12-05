@@ -28,7 +28,7 @@ for (const phone of [true, false]) {
     : { viewport: { width: 1280, height: 900 } });
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_swipe_hint_seen', '1');");
-  await ctx.route('**/api/**', (r) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch { /* GET */ }
     const q = String(b.query || '').replace(/#shorts/, '').trim();
     const id = (i) => `${(q.replace(/\W/g, '') + 'xxxxxx').slice(0, 6)}0000${i}`;

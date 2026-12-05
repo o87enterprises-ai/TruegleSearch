@@ -48,7 +48,7 @@ async function open(device) {
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));");
   const calls = [];
-  await ctx.route('**/api/**', (r) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     const u = new URL(r.request().url());
     calls.push(u.pathname + u.search);
     const json = (b) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
@@ -125,7 +125,7 @@ for (const [name, device] of Object.entries(DEVICES)) {
   await press(page, 'style');
   await page.waitForTimeout(300);
   const style2 = await stateOf(page, 'style');
-  check(style0 && style1 && style2 && new Set([style0, style1, style2]).size === 3, `${tag} Style names the basemap it is on, and each press shows the next one`, `${style0} → ${style1} → ${style2}`);
+  check(style0 && style1 && style2 && style0 !== style1 && style2 === style0, `${tag} Style names the basemap it is on, and each press shows the next one`, `${style0} → ${style1} → ${style2}`);
   check(['Here', 'Go back', 'Find', 'Blocked'].includes(await stateOf(page, 'locate')), `${tag} Me says where your location stands`, await stateOf(page, 'locate'));
   check(await stateOf(page, 'globe') === 'Off' && await stateOf(page, 'layers') === 'Off', `${tag} Globe and Layers say Off before use`);
 

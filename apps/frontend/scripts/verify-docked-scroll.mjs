@@ -33,7 +33,7 @@ for (const phone of [true, false]) {
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
     : { viewport: { width: 1280, height: 800 } });
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));localStorage.setItem('truegle_swipe_hint_seen','1');");
-  await ctx.route('**/api/**', (r) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch { /* GET */ }
     const q = String(b.query || '').trim();
     const rows = q ? Array.from({ length: 20 }, (_, i) => ({

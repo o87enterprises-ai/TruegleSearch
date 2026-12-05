@@ -54,7 +54,7 @@ const REDDIT_POSTS = [
 async function run(query, { feedWorks = true, indexWorks = true } = {}) {
   const calls = [];
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
-  await ctx.route('**/api/**', (route) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (route) => {
     const req = route.request();
     const u = new URL(req.url());
     const body = req.postData() ? (() => { try { return JSON.parse(req.postData()); } catch { return null; } })() : null;

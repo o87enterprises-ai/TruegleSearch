@@ -36,7 +36,7 @@ const ROWS = [
 for (const [label, vp, mobile] of [['phone', { width: 390, height: 844 }, true], ['desktop', { width: 1366, height: 950 }, false]]) {
   const ctx = await testContext(browser, { viewport: vp, isMobile: mobile, hasTouch: mobile });
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));");
-  await ctx.route('**/api/**', (r) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     const hit = /\/api\/search/.test(r.request().url());
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(hit ? { success: true, results: ROWS, data: ROWS, query: 'ebk jaaybo' } : { success: true, results: [], data: [] }) });
   });
