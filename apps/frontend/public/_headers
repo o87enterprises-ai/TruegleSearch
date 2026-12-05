@@ -120,3 +120,22 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(self), camera=(self), microphone=(self), payment=(), usb=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin
+
+# The TikTok relay (public/embed/tiktok/): the Android app frames it from https://localhost
+# because TikTok's player refuses that origin. It is the one page that may be framed by
+# someone else, so it drops the site-wide frame rules below and carries a tight CSP of
+# its own: scripts from itself only, and the only thing it can frame is TikTok.
+# "!" detaches a header the /* rule above adds - this block must stay AFTER /*
+# (live test on a Pages preview: placed before it, the detach did nothing).
+/embed/tiktok
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src https://www.tiktok.com; frame-ancestors https://localhost https://truegle.info https://www.truegle.info; base-uri 'none'; form-action 'none'
+  X-Robots-Tag: noindex
+/embed/tiktok/
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src https://www.tiktok.com; frame-ancestors https://localhost https://truegle.info https://www.truegle.info; base-uri 'none'; form-action 'none'
+  X-Robots-Tag: noindex
+/embed/tiktok/relay.js
+  Content-Type: text/javascript; charset=utf-8
