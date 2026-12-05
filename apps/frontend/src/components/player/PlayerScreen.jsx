@@ -5,6 +5,7 @@ import PlayerStarters from './PlayerStarters';
 import PlayerBrowse from './PlayerBrowse';
 import { PLAYER_SANDBOX, sandboxFor } from './playerSandbox';
 import { upgradeTikTokSrc, tiktokCardSrc } from '../../utils/videoEmbed';
+import { tiktokNeedsRelay, tiktokRelaySrc } from '../../utils/tiktokRelay';
 import { IS_IOS } from '../../utils/isIOS';
 import { useRumbleSrc } from '../../utils/rumbleEmbed';
 import { useLocalSrc } from '../../hooks/useLocalSrc';
@@ -24,7 +25,12 @@ export { PLAYER_SANDBOX };
 function withPlaybackChannel(kind, src, tiktokCard = false) {
   // TikTok's player/v1 carries its own autoplay; older saved sources are
   // upgraded from the /embed/v2 card, which could not be controlled.
-  if (kind === 'tiktok') return tiktokCard ? tiktokCardSrc(src) : upgradeTikTokSrc(src);
+  // In the Android app TikTok refuses a page on https://localhost, so the frame is
+  // truegle.info's relay page instead (utils/tiktokRelay.js).
+  if (kind === 'tiktok') {
+    const direct = tiktokCard ? tiktokCardSrc(src) : upgradeTikTokSrc(src);
+    return tiktokNeedsRelay() ? tiktokRelaySrc(direct, tiktokCard) : direct;
+  }
   if (src === 'about:blank') return src; // a Rumble clip still waiting for its real embed
   const sep = src.includes('?') ? '&' : '?';
   if (kind === 'youtube') {

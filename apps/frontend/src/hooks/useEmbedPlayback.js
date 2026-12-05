@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { tiktokFrameOrigin } from '../utils/tiktokRelay';
 import {
   TIKTOK_SILENT_AFTER_LOAD_MS, markTikTokBlocked, tiktokBlocked, clearTikTokBlocked, noteTikTokRetry,
   tiktokWorked, tiktokSilentCount, tiktokLinkOut,
@@ -107,7 +108,7 @@ export function volumeCommands(kind, level) {
   }
   if (kind === 'tiktok') {
     // TikTok takes mute/unMute only — no level. Sent as an object, not JSON.
-    return [{ targetOrigin: TIKTOK_ORIGIN, payload: tiktokMsg(v > 0 ? 'unMute' : 'mute'), raw: true }];
+    return [{ targetOrigin: tiktokFrameOrigin(), payload: tiktokMsg(v > 0 ? 'unMute' : 'mute'), raw: true }];
   }
   return [];
 }
@@ -215,7 +216,7 @@ export function useEmbedPlayback({ frameRef, frameKey, source, onEnded, onUnplay
     const frame = frameRef?.current;
     if (!frame) return undefined;
 
-    const origins = kind === 'youtube' ? YT_ORIGINS : kind === 'tiktok' ? [TIKTOK_ORIGIN] : [VIMEO_ORIGIN];
+    const origins = kind === 'youtube' ? YT_ORIGINS : kind === 'tiktok' ? [tiktokFrameOrigin()] : [VIMEO_ORIGIN];
     let done = false;
     let heard = false;
     let lastYtState = null;
@@ -256,8 +257,8 @@ export function useEmbedPlayback({ frameRef, frameKey, source, onEnded, onUnplay
           // so the unmute is permitted.
           const vol = volumeRef.current;
           try {
-            frame.contentWindow.postMessage(tiktokMsg(vol === 0 ? 'mute' : 'unMute'), TIKTOK_ORIGIN);
-            frame.contentWindow.postMessage(tiktokMsg('play'), TIKTOK_ORIGIN);
+            frame.contentWindow.postMessage(tiktokMsg(vol === 0 ? 'mute' : 'unMute'), tiktokFrameOrigin());
+            frame.contentWindow.postMessage(tiktokMsg('play'), tiktokFrameOrigin());
           } catch { /* frame gone */ }
           clearTimeout(tiktokStartTimer);
           clearTimeout(tiktokGiveUpTimer);
@@ -413,7 +414,7 @@ export function useEmbedPlayback({ frameRef, frameKey, source, onEnded, onUnplay
         return true;
       }
       if (kind === 'tiktok') {
-        frame.contentWindow.postMessage(tiktokMsg(action === 'pause' ? 'pause' : 'play'), TIKTOK_ORIGIN);
+        frame.contentWindow.postMessage(tiktokMsg(action === 'pause' ? 'pause' : 'play'), tiktokFrameOrigin());
         return true;
       }
       if (kind === 'soundcloud') {
@@ -482,7 +483,7 @@ export function useEmbedPlayback({ frameRef, frameKey, source, onEnded, onUnplay
           method: 'setCurrentTime', value: target,
         }), VIMEO_ORIGIN);
       } else if (kind === 'tiktok') {
-        frame.contentWindow.postMessage(tiktokMsg('seekTo', target), TIKTOK_ORIGIN);
+        frame.contentWindow.postMessage(tiktokMsg('seekTo', target), tiktokFrameOrigin());
       } else {
         return null;
       }

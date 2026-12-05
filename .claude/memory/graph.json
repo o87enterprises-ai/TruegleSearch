@@ -3293,6 +3293,15 @@
         "status": "open",
         "ts": "2026-12-04",
         "created": "2026-12-04"
+      },
+      "tiktok-app-relay-release": {
+        "Id": "tiktok-app-relay-release",
+        "Type": "thread",
+        "Label": "Release android-v0.2.9 (TikTok relay) after main deploys",
+        "body": "Bump already in build.gradle (209/0.2.9). After the PR merges and https://truegle.info/embed/tiktok/ is live (no x-frame-options header), build on the owner's laptop and release tag android-v0.2.9 with truegle.apk marked latest. Then test a TikTok on a real phone.",
+        "status": "open",
+        "ts": "2026-12-05",
+        "created": "2026-12-05"
       }
     },
     "entity": {
@@ -4943,6 +4952,14 @@
         "Type": "fact",
         "Label": "Android 0.2.8: Doom landscape thumb sticks",
         "body": "2026-12-04: Doom touch+landscape uses two thumb sticks (left turn, right move); android-v0.2.8 built from laptop.",
+        "ts": "2026-12-05",
+        "created": "2026-12-05"
+      },
+      "tiktok-localhost-origin": {
+        "Id": "tiktok-localhost-origin",
+        "Type": "fact",
+        "Label": "TikTok refuses https://localhost (Android app): use the truegle.info relay",
+        "body": "2026-12-05: TikTok player/v1 and embed/v2 both return onPlayerError 2001 'Unable to load player' when the framing page is https://localhost (the APK origin); they play from a real domain. Fix = relay page public/embed/tiktok/ on truegle.info, enabled only in the app by utils/tiktokRelay.js; _headers uses '!' to detach site-wide CSP/XFO for it. Android 0.2.9 carries it; merge+deploy to main BEFORE releasing the APK. Unverified on a real phone.",
         "ts": "2026-12-05",
         "created": "2026-12-05"
       }
