@@ -47,6 +47,9 @@
   Content-Type: text/html; charset=utf-8
 /tube
   Content-Type: text/html; charset=utf-8
+/embed/player
+  Content-Type: text/html; charset=utf-8
+  X-Robots-Tag: noindex
 # /l carries a user-supplied destination in its query string — shareable, but
 # not something to index.
 /l
