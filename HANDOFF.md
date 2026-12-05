@@ -3,6 +3,12 @@ _Last updated: 2026-09-25. Supersedes all prior handoff docs._
 
 ---
 
+## 🗓️ 2026-12-04 — Doom two-thumb controls in landscape (Android 0.2.8)
+
+- Touch + landscape: left stick turns (x), right stick moves forward/back (y), Fire/Use beside the right stick, two strafe buttons above the left. Portrait keeps the tap pad. Code: `public/doom/{index.html,boot.js}`; arcade cache is now `v3`.
+- Verified with simulated touches in an emulated 740x360 view. NOT verified on a real phone.
+
+---
 ## 🗓️ 2026-12-03 — Arcade page with Freedoom (branch `claude/arcade-freedoom`)
 
 - `/arcade` (card in the offline hub) plays Freedoom Phase 1. Static player in `public/doom/`: Dwasm engine (GPL-2, rebuild with `scripts/build-doom.sh`, see `SOURCE.txt`) + Freedoom 0.13.0 (BSD), WAD split in two for Cloudflare's 25 MiB limit.
