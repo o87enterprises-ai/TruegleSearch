@@ -1,26 +1,19 @@
 (function () {
   "use strict";
-  var box, frame, label, next, tube, queue = [], at = 0;
+  var box, frame, fit;
+  var PLAYABLE = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?|shorts\/)|youtu\.be\/|dailymotion\.com\/video\/|vimeo\.com\/\d)/;
 
-  function embed(url) {
-    var m = url.match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/)|youtu\.be\/)([\w-]{11})/);
-    if (m) return { yt: m[1], src: "https://www.youtube-nocookie.com/embed/" + m[1] + "?autoplay=1&playsinline=1&rel=0" };
-    m = url.match(/^https:\/\/(?:www\.)?dailymotion\.com\/video\/(\w+)/);
-    if (m) return { src: "https://www.dailymotion.com/embed/video/" + m[1] + "?autoplay=1" };
-    m = url.match(/^https:\/\/(?:www\.)?vimeo\.com\/(\d+)/);
-    if (m) return { src: "https://player.vimeo.com/video/" + m[1] + "?autoplay=1" };
+  // what the link asks the player to play or search; null leaves the link alone
+  function wanted(a) {
+    var href = a.getAttribute("href") || "";
+    if (href.indexOf("/tube?") === 0) return href.slice(href.indexOf("?"));
+    if (PLAYABLE.test(href)) return "?" + new URLSearchParams({ u: href, t: a.textContent.trim() });
     return null;
-  }
-
-  function el(tag, cls, text) {
-    var n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text) n.textContent = text;
-    return n;
   }
 
   function close() {
     if (!box) return;
+    clearInterval(fit);
     box.remove();
     box = null;
     document.body.style.paddingBottom = "";
@@ -28,79 +21,46 @@
 
   function build() {
     if (!document.getElementById("pop-style")) {
-      var style = el("style");
+      var style = document.createElement("style");
       style.id = "pop-style";
       style.textContent =
-        ".pop{position:fixed;z-index:50;right:12px;bottom:12px;width:min(400px,calc(100vw - 24px));background:#13131f;border:1px solid #ec4899;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.6)}" +
-        ".pop .bar{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;font-size:12px;line-height:1.3;color:#fafafa}" +
-        ".pop .name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-        ".pop button,.pop .bar a{flex:none;border:0;border-radius:999px;padding:5px 10px;background:rgba(255,255,255,.08);color:#fafafa;font:inherit;text-decoration:none;cursor:pointer}" +
-        ".pop iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}";
+        ".pop{position:fixed;z-index:50;right:12px;bottom:12px;width:min(400px,calc(100vw - 24px));background:#000;border:1px solid #ec4899;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.6)}" +
+        ".pop button{display:block;margin-left:auto;border:0;background:none;color:#fafafa;font:inherit;font-size:12px;padding:6px 12px;cursor:pointer}" +
+        ".pop iframe{display:block;width:100%;height:min(420px,70vh);border:0;background:#000}";
       document.head.appendChild(style);
     }
-    box = el("div", "pop");
+    box = document.createElement("div");
+    box.className = "pop";
     box.setAttribute("role", "dialog");
-    box.setAttribute("aria-label", "Video player");
-    var bar = el("div", "bar");
-    label = el("span", "name");
-    next = el("button", "", "Next");
-    next.type = "button";
-    next.onclick = function () { at = (at + 1) % queue.length; show(); };
-    tube = el("a", "", "True Tube");
-    tube.target = "_blank";
-    tube.rel = "noopener";
-    var shut = el("button", "", "\u2715");
+    box.setAttribute("aria-label", "True Tube player");
+    var shut = document.createElement("button");
     shut.type = "button";
-    shut.setAttribute("aria-label", "Close the player");
+    shut.textContent = "Close ✕";
     shut.onclick = close;
-    bar.append(label, next, tube, shut);
-    frame = el("iframe");
+    frame = document.createElement("iframe");
+    frame.title = "True Tube player";
     frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
     frame.allowFullscreen = true;
-    frame.referrerPolicy = "strict-origin-when-cross-origin";
-    box.append(bar, frame);
+    box.append(shut, frame);
     document.body.appendChild(box);
-  }
-
-  // an all-YouTube queue is handed to YouTube, which plays it through and has its own next button
-  function oneList() {
-    return queue.length > 1 && queue.every(function (c) { return c.yt; });
-  }
-
-  function show() {
-    var clip = queue[at];
-    var src = clip.src;
-    if (oneList()) src += "&playlist=" + queue.slice(1).map(function (c) { return c.yt; }).join(",");
-    frame.src = src;
-    frame.title = clip.title;
-    label.textContent = oneList() ? "Playing " + queue.length + " videos" : clip.title;
-    next.hidden = queue.length < 2 || oneList();
-    // room to scroll the end of the page clear of the player
-    document.body.style.paddingBottom = box.offsetHeight + 24 + "px";
+    // the box is as tall as the player inside it, which grows when its list or search results open
+    fit = setInterval(function () {
+      var player = frame.contentDocument && frame.contentDocument.querySelector("[data-mini]");
+      var tall = player ? Math.ceil(player.getBoundingClientRect().height) : 0;
+      if (tall > 100) frame.style.height = "min(" + tall + "px, 70vh)";
+      // room to scroll the end of the page clear of the player
+      document.body.style.paddingBottom = box.offsetHeight + 24 + "px";
+    }, 300);
   }
 
   document.addEventListener("click", function (e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target.closest && e.target.closest("a.clip, a.watch");
-    if (!a) return;
-    var href = a.getAttribute("href") || "";
-    var urls = [href], titles = [a.textContent];
-    if (href.indexOf("/tube?u=") === 0) {
-      var q = new URLSearchParams(href.slice(href.indexOf("?")));
-      urls = q.getAll("u");
-      titles = q.getAll("t");
-    }
-    var list = [];
-    urls.forEach(function (u, i) {
-      var c = embed(u);
-      if (c) { c.title = titles[i] || "Video"; list.push(c); }
-    });
-    if (!list.length) return;
+    var query = a && wanted(a);
+    if (!query) return;
     e.preventDefault();
-    queue = list;
-    at = 0;
     if (!box) build();
-    tube.href = href;
-    show();
+    // Truegle's own Tube player, on its own page, from this same site
+    frame.src = "/embed/player" + query;
   });
 })();

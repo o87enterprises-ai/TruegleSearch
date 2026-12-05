@@ -28,6 +28,7 @@
 /v/*              /_index  200
 /shorts           /_index  200
 /tube             /_index  200
+/embed/player     /_index  200
 /l                /_index  200
 /extract          /_index  200
 /feed             /_index  200

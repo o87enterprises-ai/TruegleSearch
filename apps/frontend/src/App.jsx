@@ -27,6 +27,7 @@ import Footer from './components/Footer';
 // commented-out /rewards route below and the manual-verification workflow.
 // import RewardsDashboard from './pages/RewardsDashboard';
 import LandingPage from './pages/LandingPage';
+import EmbedPlayer from './pages/EmbedPlayer';
 import NotFound from "./pages/NotFound";
 import { warmOfflinePack } from './utils/offlinePack';
 import RootErrorBoundary from './components/ui/RootErrorBoundary';
@@ -337,6 +338,9 @@ const AppContent = () => {
     const id = typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 15000 }) : setTimeout(run, 8000);
     return () => { if (typeof cancelIdleCallback === 'function' && typeof id === 'number') cancelIdleCallback(id); else clearTimeout(id); };
   }, [isOnline]);
+
+  // The player alone, framed by a static page: none of the app's bars, banners or offers.
+  if (routerLocation.pathname === '/embed/player') return <EmbedPlayer />;
 
   // All pages should allow scrolling with min-h-screen
   const containerClassNames = "relative w-screen min-h-screen bg-black overflow-y-auto";
