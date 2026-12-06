@@ -80,4 +80,23 @@ for (const p of PROBES) {
   assert.equal(typeof p.build, 'function'); assert.equal(typeof p.parse, 'function');
 }
 
+// ── breach lookup ──
+import { lookupBreaches } from '../src/utils/emailFootprint.js';
+const bj = (list) => ok({ ExposedBreaches: list ? { breaches_details: list } : null });
+let b = await lookupBreaches('me@example.com', { request: fake({ 'xposedornot.com': bj([
+  { breach: 'Zed', domain: 'zed.com', xposed_date: '2019', xposed_data: 'Email addresses;Passwords;' },
+  { breach: 'OkCupid', domain: 'okcupid.com', xposed_date: '2016', xposed_data: 'Email addresses' },
+]) }) });
+assert.equal(b.state, 'found');
+assert.equal(b.items[0].name, 'OkCupid'); assert.equal(b.items[0].dating, true);
+assert.deepEqual(b.items[1].data, ['Email addresses', 'Passwords']);
+b = await lookupBreaches('me@example.com', { request: fake({ 'xposedornot.com': bj(null) }) });
+assert.equal(b.state, 'none');
+b = await lookupBreaches('me@example.com', { request: fake({ 'xposedornot.com': ok('', 500) }) });
+assert.equal(b.state, 'unknown');
+b = await lookupBreaches('me@example.com', { request: async () => { throw new Error('net'); } });
+assert.equal(b.state, 'unknown');
+await assert.rejects(() => lookupBreaches('bad', { request: fake({}) }));
+console.log('breach lookup: ok');
 console.log('email-footprint: all checks passed');
+
