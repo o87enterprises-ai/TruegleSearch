@@ -3302,6 +3302,15 @@
         "status": "open",
         "ts": "2026-12-05",
         "created": "2026-12-05"
+      },
+      "osint-email-footprint": {
+        "Id": "osint-email-footprint",
+        "Type": "thread",
+        "Label": "OSINT email footprint tool: test holehe on laptop first",
+        "body": "Branch osint-email-footprint. Owner wants email->services lookup on /osint, wants to try free OSS tools (holehe etc.) before ruling out. Cloud sandbox cannot test (network allowlist). Next: run holehe on owner's OWN email on the laptop, pick reliable checks, then build data-driven Node probes (repo MIT, holehe GPL-3: no code copy; no server-side Python: Vercel standby). Open decisions: own-email-only vs any, server vs phone-side, free vs HIBP. See docs/HANDOFF-osint-email-footprint.md.",
+        "status": "open",
+        "ts": "2026-12-06",
+        "created": "2026-12-06"
       }
     },
     "entity": {
@@ -4991,5 +5000,5 @@
       }
     }
   },
-  "updated": "2026-12-05"
+  "updated": "2026-12-06"
 }
