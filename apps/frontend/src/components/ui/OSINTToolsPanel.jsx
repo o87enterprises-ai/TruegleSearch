@@ -13,6 +13,7 @@ import { canInvestigate, consumeInvestigation, investigationsRemaining } from '.
 import LETTERHEAD_LOGO from '../../assets/osintLetterheadLogo';
 import { nameLookups, phoneLookups, knownUnframeable } from '../../utils/peopleSearch';
 import { copyText } from '../../utils/clipboard';
+import EmailFootprintCard from './EmailFootprintCard';
 
 const BACKEND = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
 
@@ -731,6 +732,8 @@ export default function OSINTToolsPanel({ initialQuery = '', initialTool = '' })
           </motion.div>
         )}
       </AnimatePresence>
+
+      <EmailFootprintCard />
     </div>
   );
 }
