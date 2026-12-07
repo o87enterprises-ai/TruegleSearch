@@ -3331,8 +3331,8 @@
       "video-index-verify": {
         "Id": "video-index-verify",
         "Type": "thread",
-        "Label": "Video index: verify SQL on real Postgres, merge PR",
-        "body": "Branch claude/video-index. Owner to confirm cap and degraded-or-thin; after merge check Render boot log for Auto-migration 030 warnings.",
+        "Label": "Video index: merge PR #249",
+        "body": "SQL verified on PGlite. Owner to confirm cap and degraded-or-thin; after merge check Render boot log for Auto-migration 030 warnings.",
         "status": "open",
         "ts": "2026-12-07",
         "created": "2026-12-07"
