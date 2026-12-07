@@ -93,6 +93,12 @@ export function getVideoEmbed(url) {
   }
 }
 
+// Players that refuse to be framed. Dailymotion answers 403 "Forbidden" to any
+// embed without a Player ID, and only its paid business tier can create one
+// (checked 2026-12-07), so these get a link out instead of a frame. An embed
+// code that carries an ID (/player/<id>.html) still plays.
+export const isLinkOnly = (src) => /\bdailymotion\.com\/(?:embed\/video\/|player\.html)/i.test(src || '');
+
 // ── Identity ────────────────────────────────────────────────────────────────
 // The SAME video reaches us as half a dozen different strings: a watch URL, a
 // youtu.be short link, an /embed/ URL with a ?si= tracking suffix, a nocookie

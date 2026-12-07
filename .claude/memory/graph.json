@@ -2672,6 +2672,14 @@
         "body": "Added lakes/reserves/hunting categories with climate-band field notes (general, not surveyed), tile download into truegle-tiles-v1 (450-tile cap; OSM policy discourages bulk), My range GPS rings (offline). Own tile hosting = future $0 item.",
         "ts": "2026-12-07",
         "created": "2026-12-07"
+      },
+      "dailymotion-link-only": {
+        "Id": "dailymotion-link-only",
+        "Type": "decision",
+        "Label": "Dailymotion is link-only",
+        "body": "2026-12-07: embeds without a Player ID return 403, and only the paid Edge business tier can create one. The player shows Open on Dailymotion / Skip (isLinkOnly in utils/videoEmbed.js). Do not retry free-account players.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
       }
     },
     "thread": {

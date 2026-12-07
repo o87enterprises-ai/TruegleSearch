@@ -4,7 +4,7 @@ import TruegleWatermark from '../ui/TruegleWatermark';
 import PlayerStarters from './PlayerStarters';
 import PlayerBrowse from './PlayerBrowse';
 import { PLAYER_SANDBOX, sandboxFor } from './playerSandbox';
-import { upgradeTikTokSrc, tiktokCardSrc } from '../../utils/videoEmbed';
+import { upgradeTikTokSrc, tiktokCardSrc, isLinkOnly, mediaKey, urlFromKey } from '../../utils/videoEmbed';
 import { tiktokNeedsRelay, tiktokRelaySrc } from '../../utils/tiktokRelay';
 import { IS_IOS } from '../../utils/isIOS';
 import { useRumbleSrc } from '../../utils/rumbleEmbed';
@@ -276,6 +276,10 @@ const PlayerScreen = forwardRef(function PlayerScreen({
     width: TIKTOK_MIN_WIDTH, height: `${100 / ttScale}%`, transform: `scale(${ttScale})`, transformOrigin: '0 0',
   } : undefined;
 
+  // No frame means no load event, so say "loaded" ourselves or the spinner stays.
+  const linkOnly = isLinkOnly(src);
+  useEffect(() => { if (linkOnly) onFrameLoad?.(); }, [linkOnly, src]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <div
       ref={ref}
@@ -287,7 +291,20 @@ const PlayerScreen = forwardRef(function PlayerScreen({
       className={`relative w-full bg-black ${fill ? `flex-1 min-h-0${portrait ? ' flex justify-center' : ' flex items-center justify-center'}` : ''}`}
       style={fill && !portrait ? { containerType: 'size' } : undefined}
     >
-      {isSoundcloud ? (
+      {linkOnly ? (
+        <div data-link-only="" className="flex flex-col items-center justify-center gap-3 px-4 py-8 text-center">
+          <p className="text-sm text-white/80 line-clamp-2">{title || 'This video'}</p>
+          <p className="text-xs text-white/50">Dailymotion doesn’t let Truegle play its videos here.</p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <a href={urlFromKey(mediaKey(source)) || source.pageUrl || src} target="_blank" rel="noopener noreferrer nofollow"
+              className="rounded-lg bg-cyan-500/20 border border-cyan-400/40 px-4 py-2 text-sm text-cyan-100 hover:bg-cyan-500/30">
+              Open on Dailymotion
+            </a>
+            <button type="button" onClick={onEnded}
+              className="rounded-lg border border-white/25 px-4 py-2 text-sm text-white hover:bg-white/10">Skip</button>
+          </div>
+        </div>
+      ) : isSoundcloud ? (
         <iframe
           // key and ref both matter: the ref is what lets pause, play and the
           // volume control reach this widget at all. It had none, so for

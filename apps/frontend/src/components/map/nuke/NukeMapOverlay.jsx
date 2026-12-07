@@ -26,7 +26,7 @@ export default function NukeMapOverlay({ onClose }) {
       <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center text-white/50 text-sm">Opening the map…</div>}>
         {/* The map card is a fixed 600 px by design; here it should fill the screen. */}
         <MapViewWrapper
-          isOpen onClose={onClose} popOutStorageKey="truegle_nuke_map_popped"
+          isOpen onClose={onClose} canPopOut={false}
           className="h-full [&>div:first-child]:!h-full [&>div:first-child]:!rounded-none [&>div:first-child]:!border-0"
         />
       </Suspense>
