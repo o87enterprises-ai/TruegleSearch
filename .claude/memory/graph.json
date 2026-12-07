@@ -2680,6 +2680,14 @@
         "body": "2026-12-07: embeds without a Player ID return 403, and only the paid Edge business tier can create one. The player shows Open on Dailymotion / Skip (isLinkOnly in utils/videoEmbed.js). Do not retry free-account players.",
         "ts": "2026-12-07",
         "created": "2026-12-07"
+      },
+      "apk-0-3-0": {
+        "Id": "apk-0-3-0",
+        "Type": "decision",
+        "Label": "APK 0.3.0 released",
+        "body": "2026-12-07: android-v0.3.0 published as latest, built from main 0e4a23c on the owner's laptop with the same debug key.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
       }
     },
     "thread": {

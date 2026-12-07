@@ -5,12 +5,12 @@ _Last updated: 2026-09-25. Supersedes all prior handoff docs._
 
 - **(d)** Shelter pins also on the 3D globe and azimuthal map (`shelters/ShelterWorldPins.jsx`): show SAVED places only (`loadAllCached`, thinned to 2500), no network.
 
-**▶ NEXT (owner's laptop): build + release APK 0.3.0 — follow `apps/android/APK-0.3.0-BUILD-HANDOFF.md`.**
+**✅ APK 0.3.0 released 2026-12-07** (`android-v0.3.0`, built from `0e4a23c`, includes the blast map and Dailymotion fixes).
 
 ## 🗓️ 2026-12-07 (e) — Blast map black screen + Dailymotion "Forbidden"
 - **Blast map:** "Pop out" inside the full-screen map drew the floating frame (z 9990) behind the overlay and saved that choice. Overlay now passes `canPopOut={false}`. The owner saw a failure on phone and laptop; **not confirmed this is the same one** (it loaded fine in a fresh browser).
 - **Dailymotion:** link-only (`isLinkOnly` in `utils/videoEmbed.js`). Player IDs need the paid Edge tier; a free account was tried.
-- **APK 0.3.0:** built on the laptop and installed on the owner's phone, **not released**, and predates these two fixes. Rebuild after merge.
+- **APK 0.3.0:** rebuilt after the merge, installed over the old app on the owner's phone, released. In-app features were not checked by the agent.
 - iPhone has no Nearby (Bluetooth): web install only, Android-only feature.
 
 ## 🗓️ 2026-12-07 (c) — Shelters v2 (lakes/reserves/hunting + field notes), tile download, "My range"
