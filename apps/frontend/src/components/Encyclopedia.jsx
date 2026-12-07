@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BOOK, search, blocks, toPlainText, printAsPdf, download } from '../utils/encyclopedia';
+import { Radiation } from 'lucide-react';
+import { BOOK, search, blocks, toPlainText, printAsPdf, download, NUKE_MAP_ENTRY } from '../utils/encyclopedia';
 import TruegleLogo from './ui/TruegleLogo';
 import TruegleSearchField from './ui/TruegleSearchField';
 
@@ -14,6 +15,9 @@ import TruegleSearchField from './ui/TruegleSearchField';
 // SAVE A COPY is the most important control on the page, which is why it is
 // not hidden behind a menu. Reading it here needs Truegle to be reachable;
 // the file does not.
+
+// Part IX's full-screen map: loaded only when somebody asks for it.
+const NukeMapOverlay = lazy(() => import('./map/nuke/NukeMapOverlay'));
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -33,14 +37,18 @@ function Body({ md }) {
 const Encyclopedia = ({ onClose }) => {
   const [query, setQuery] = useState('');
   const [saved, setSaved] = useState('');
+  const [nukeMap, setNukeMap] = useState(false);
   const scroller = useRef(null);
+  // Escape closes the blast map first; only a second press leaves the guide.
+  const nukeOpen = useRef(false);
+  nukeOpen.current = nukeMap;
 
   const results = useMemo(() => (query.trim().length > 1 ? search(query) : null), [query]);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
+    const onKey = (e) => { if (e.key === 'Escape' && !nukeOpen.current) onClose?.(); };
     window.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = prev;
@@ -73,6 +81,14 @@ const Encyclopedia = ({ onClose }) => {
       ) : (
         <Body md={e.body} />
       )}
+      {e.id === NUKE_MAP_ENTRY && (
+        <button
+          type="button" data-open-nuke-map="" onClick={() => setNukeMap(true)}
+          className="mt-3 flex items-center gap-2 rounded-lg bg-red-500/20 border border-red-400/50 px-3.5 py-2.5 text-sm font-semibold text-red-100 hover:bg-red-500/30"
+        >
+          <Radiation size={16} className="text-red-300" /> Open the blast map at my location
+        </button>
+      )}
     </article>
   );
 
@@ -90,6 +106,9 @@ const Encyclopedia = ({ onClose }) => {
         .prose-vault table { border-collapse: collapse; font-size: 13px; min-width: 100%; }
         .prose-vault th, .prose-vault td { border: 1px solid rgba(255,255,255,.12); padding: .3rem .5rem; text-align: left; vertical-align: top; }
         .prose-vault th { background: rgba(255,255,255,.06); color: #fff; font-weight: 600; }
+        .prose-vault figure { margin: .8rem 0; }
+        .prose-vault figure svg { color: rgba(255,255,255,.85); }
+        .prose-vault figcaption { margin-top: .3rem; }
       `}</style>
 
       <header className="flex-none border-b border-white/10 px-4 pt-4 pb-3 sm:px-6">
@@ -126,7 +145,7 @@ const Encyclopedia = ({ onClose }) => {
             <div className="mt-2 flex flex-wrap gap-0.5">
               {BOOK.letters.map((l) => (
                 <button
-                  key={l.letter}
+                  key={`${l.letter}|${l.title}`}
                   type="button"
                   onClick={() => jump(l.letter)}
                   className="min-w-[1.5rem] px-1 py-0.5 font-mono text-xs font-bold
@@ -160,7 +179,7 @@ const Encyclopedia = ({ onClose }) => {
                 {BOOK.intro.replace(/\*/g, '').split('\n').filter(Boolean).slice(-1)[0]}
               </p>
               {BOOK.letters.map((l) => (
-                <section key={l.letter} id={`vault-L${l.letter}`}>
+                <section key={`${l.letter}|${l.title}`} id={`vault-L${l.letter}`}>
                   <h2 className="font-mono text-emerald-300 text-xl font-bold pt-7 pb-1">
                     {l.letter}{l.title ? <span className="text-emerald-300/70 text-base font-semibold"> — {l.title}</span> : null}
                   </h2>
@@ -202,6 +221,11 @@ const Encyclopedia = ({ onClose }) => {
           </span>
         </div>
       </footer>
+      {nukeMap && (
+        <Suspense fallback={null}>
+          <NukeMapOverlay onClose={() => setNukeMap(false)} />
+        </Suspense>
+      )}
     </div>,
     document.body,
   );

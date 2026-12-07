@@ -1276,6 +1276,186 @@ For a gasoline vehicle likely to be used in a survival scenario, prioritize:
 | Is this clean? | ¿Esto está limpio? |
 | Boiled water | Agua hervida |
 
+### IX | Surviving a Nuclear Detonation
+
+#### The Blast Map: See It Where You Are
+This part answers one question: **if a nuclear weapon went off near me, what happens at my distance, and what do I do in the first minute, the first day and the first two weeks?** Read it now, while failure is reversible. Nothing here needs a connection.
+
+**The map.** Truegle's map has a **Nuke radius** layer (open the map, press **Layers**, switch on **Nuke radius**; the offline hub also has a **Nuclear blast map** card). It draws every zone below as true-to-scale circles on the real map, for any bomb from 1 kiloton to 100 megatons, as an air burst or a ground burst. Drag the red marker onto your own street and read which ring you are standing in. The rings are drawn on the map, not downloaded, so they work with no signal.
+
+{{nuke:diagram}}
+
+**How to read it.** Distances are measured from **ground zero**: the point on the ground directly under an air burst, or at a ground burst. The picture and tables use a **one-megaton air burst**, about 65 times the Hiroshima bomb and the upper end of a modern strategic warhead. Danger distance grows with the **cube root** of the energy: ten times the explosive power reaches only about **2.2 times** as far.
+
+**Honest limits.** These are planning numbers from the public, declassified *Effects of Nuclear Weapons* (Glasstone & Dolan, 1977). Real rings are not perfect circles: hills shield, rivers and flat ground channel the blast, tall buildings shadow and reflect it, and weather changes how far the heat carries. Treat each ring edge as a soft band several hundred metres wide.
+
+#### The First Minute: From Flash to Shelter
+This is the part to memorise. **Get inside, stay inside, stay tuned.**
+
+1. **The flash (second 0).** A light brighter than the sun, or sudden shadows. **Do not look at it and do not go to a window to see.** The flash blinds for seconds to minutes; staring burns the retina for good. Heat arrives at the speed of light and lasts several seconds, so **anything between you and the light is protection**: a wall, a car, a desk, even a coat.
+2. **Drop and cover, at once.** Get away from glass and below the level of a table, counter or sturdy furniture, or into an interior corner. In the open, lie flat and face down with your feet toward the flash, hands over your head, skin covered. In a car, stop, then get down below the window line.
+3. **Count: the blast comes later.** The shock wave travels about **1 km every 3 seconds** (1 mile every 5 seconds). At 5 miles you have roughly **25 seconds**; at 10 miles, about **50**. That gap is the whole reason to move the instant you see the light.
+4. **Stay down for at least a minute after the blast passes.** Debris keeps falling, a second pressure wave follows, and walls may still be failing.
+5. **Check yourself, then cover your nose and mouth with cloth.** Dust and ash fill the air. Stop any heavy bleeding (see *First Aid* and *Natural Health Care*).
+6. **Go inside and down.** Within about 10 minutes reach the strongest building you can: a basement, the middle of a large building away from outer walls and the top floor, a subway or tunnel. Fallout can start landing within 10 to 20 minutes close to a ground burst, and later farther downwind.
+7. **Do not go outside to look, film, or search for family.** The worst radiation is in the first hours. Phone networks jam within minutes; the radio keeps working.
+8. **Stay tuned.** A battery or hand-crank AM/FM radio is the only voice you can count on. Emergency authorities will say when it is safe to move and which way to go.
+
+**If your building is on fire or collapsing,** leave for the nearest sturdy, undamaged building. Do not stay in a burning one because fallout is outside: fire kills faster.
+
+#### Survival Zones: How Far Is Far Enough
+Each ring is named by the **overpressure** (pounds per square inch, psi) of the shock wave at its edge, because that is what knocks buildings down. For a one-megaton air burst:
+
+{{nuke:zones}}
+
+**What this means for you, plainly:**
+- **Inside the severe ring (about 1.5 miles):** nobody above ground survives. Only a deep, hardened shelter gives a chance. The fireball itself is about half a mile in radius and vaporises everything inside it.
+- **The collapse ring (out to about 4 miles):** about half the people die at once; those in a basement or reinforced interior have far better odds. Everything above ground burns; the streets are blocked by rubble.
+- **Out to about 7 miles:** most people survive the blast but anything exposed to the flash burns. Fires start across the area and can merge.
+- **Out to about 11 miles:** windows break and flying glass injures people at windows. Most people survive and can act.
+- **Beyond about 11 miles from a one-megaton air burst:** the blast is a loud bang and some broken glass. Your threats are **fallout, fire and the days afterward**, not the explosion.
+- **Realistic rule of thumb:** to be reasonably safe from the explosion itself you want to be **well beyond the 5 psi ring (about 4 miles per megaton) and, if you can, beyond the burn ring (about 7.5 miles)**. For fallout you want **mass between you and the sky**, whatever the distance.
+
+#### How Size Changes Everything
+The same ring names, for different bombs (air bursts at the best height; distances from ground zero):
+
+{{nuke:yields}}
+
+- **Hiroshima size (15 kt):** the whole destroyed area is about a mile across. People a few miles out walk away.
+- **A modern warhead (300 kt to 1 Mt):** the destroyed city is 6 to 8 miles across and windows break 10 to 15 miles out.
+- **A very large bomb (5 Mt and up):** damage reaches **tens of miles**. These are rare and mostly historical; the largest ever tested (50 Mt, 1961) was exploded far from anything.
+- **Air burst vs ground burst.** An air burst is detonated high so the blast reaches farthest and **little fallout comes down locally**. A ground burst digs a crater and throws tonnes of earth into the fireball, which returns as **heavy, deadly fallout downwind**, in a cigar-shaped plume. Ground bursts shrink the blast rings by roughly a fifth.
+- **Many small are worse than one big.** Because of the cube-root rule, twenty 50-kiloton weapons wreck nearly three times the area one 1-megaton weapon does.
+
+#### Heat, Light and Blast: What Each One Does to You
+**Light.** The flash can cause temporary blindness for seconds to minutes at distances of many miles; at night it is worse because pupils are wide. Looking toward the fireball burns the retina. **Defence: look away and shut your eyes the instant you see it.**
+
+**Heat.** Third-degree burns on bare skin out to **7.5 miles** for a megaton. The pulse is brief, so **cover beats distance**: clothing, glass-free walls and even a car body block it. Dark, thin cloth can ignite; dry paper, curtains and leaves catch fire, and fires merge into a firestorm in dense built-up areas.
+
+**Blast.** A shock wave is followed by a wind that can exceed hurricane strength for several seconds. Most deaths and injuries come from **collapsing buildings, flying debris and people being thrown**, not the pressure itself. Eardrums can rupture from about 3 psi. **Glass is the killer at the edge of the zone:** shards fly like bullets, so stay away from windows and turn your back to them.
+
+**What helps.** Be below ground level. Be behind something solid. Be small: lie down. Open your mouth slightly and cover your ears and eyes. Never stand in a doorway or beside a window.
+
+#### Fallout: The Rules That Save Lives
+**What it is.** Fallout is dirt and debris sucked into the fireball, made radioactive, and carried by the wind. It lands as a fine grey, sandy dust, sometimes **visible, sometimes not**. You cannot see, taste or feel the radiation. It is the main killer of people who survive the blast, and it **is survivable** with the right shelter.
+
+**The 7–10 rule.** Radiation from fallout fades fast. **For every sevenfold increase in time since the blast, the dose rate drops by tenfold.**
+
+| Time after the blast | Dose rate compared with 1 hour after |
+|---|---|
+| 1 hour | 100% |
+| 7 hours | 10% |
+| 2 days (49 hours) | 1% |
+| 2 weeks (343 hours) | 0.1% |
+
+**What that means.** Stay sheltered for **at least 24 hours**; for most people, two days to two weeks is better, and leave only on instruction. The first day is the dangerous one.
+
+**Where the plume goes.** Only ground bursts (and bombs that hit the earth at the edges of a city) make heavy local fallout. The plume stretches **downwind**; at one megaton it can run more than **70 miles long and 10 miles wide**, and its shape follows the wind at every altitude. People **upwind or crosswind** of ground zero see little. Use the map's **Ground burst** setting and the wind arrow to see it.
+
+**What to do.**
+1. Get into the best shelter available and **put as much dense material between you and the outside as you can** (see *Shelter Quality*).
+2. **Stay put.** Do not go out to check on the weather, a neighbour or the car.
+3. Close windows and doors; switch off fans, air conditioning and fireplaces that draw outside air. Do not seal yourself in so tightly that you suffocate.
+4. If you must go outside for a minute (toilet bucket, water), cover skin and hair and breathe through a cloth, then **take those clothes off and wash before coming back in**.
+5. Listen for instructions. They will say when to leave and in which direction.
+
+**Keep it off your body.** Dust is the hazard. It is only dangerous if it stays on skin or gets swallowed, inhaled or into wounds. See *Getting Fallout Off You*.
+
+#### Shelter Quality: Where to Be When the Fallout Arrives
+A **protection factor** (PF) says how many times weaker the radiation is inside than outside. A PF of 10 cuts your dose to one tenth. The numbers are approximate, but the order is reliable:
+
+| Where you are | Protection factor (roughly) |
+|---|---|
+| Outdoors | 1 (none) |
+| Car or truck | 1 to 2 |
+| Wood-frame house, main floor | 3 or so |
+| Brick or concrete house, upper floors | about 10 |
+| House basement, away from windows, in the corner with the most earth outside | 10 to 20 |
+| Middle floors of a large concrete or brick building (not the top, not ground level), inner room | 50 to 100+ |
+| Subway, tunnel, mine, deep bunker | hundreds to thousands |
+
+**Three things buy protection: distance, mass and time.** *Distance* means farther from the roof (where the dust piles up) and from outside walls. *Mass* means brick, concrete, earth, books, filled water tanks, stacked furniture: the denser and thicker, the better. *Time* is the 7–10 rule.
+
+**If you are home with no basement:** go to the centre of the middle of the building. Build a mass wall in a corner: books in boxes, bags of soil, filled bins, furniture stacked against outer walls. Keep the roof overhead as high above you as possible, and avoid the top floor.
+
+**If you are in a car:** a car is a poor shelter. Drive to the nearest sturdy building if you can reach it in a few minutes; otherwise stay low in the car with the windows shut and the ventilation turned off.
+
+#### Getting Fallout Off You
+**Removing your outer clothing and shoes can remove up to 90% of the radioactive dust** that has landed on you. It is the single most useful thing you can do after getting inside.
+
+1. **Before you walk in,** take off coat, shoes, hat and outer layer. Do not shake them. Fold the contaminated side inward, put them in a sealed bag or outside the door, and **away from where people sit or sleep**.
+2. **Wash.** A shower with soap and water, or a wet washcloth, from the top down: hair first, then face, then the body. **Wash your hair with shampoo only. No conditioner**: it binds the dust to hair.
+3. **Do not scrub hard or scratch.** Broken skin lets particles in.
+4. **Clean around the eyes, nose, ears and under the nails.** Blow your nose.
+5. **Put on clean clothes** from inside the shelter.
+6. **Keep wounds covered** with a clean dressing before and after washing.
+7. **Pets** carry dust on their coats; wipe or wash them before they come in.
+
+**Do not** use bleach on skin. **Do not** eat, drink or smoke until your hands and face are clean.
+
+**Potassium iodide (KI)** protects only the **thyroid** against radioactive iodine. It does nothing for any other organ or any other radiation and **is not an antidote to fallout.** Take it only on the advice of public health authorities, and at the dose on the package.
+
+#### Injuries: Burns, Blast and Radiation Sickness
+Triage is cold arithmetic here: the first hours are chaotic and help is far away. Do the most good first.
+
+**Bleeding:** firm pressure with clean cloth, tourniquet only for a limb that will not stop (see *First Aid*).
+
+**Burns:** cool the burn with clean running water for **20 minutes**, then cover it loosely with a clean, non-fluffy cloth. **No ice, butter or ointments.** Do not break blisters. Give small sips of clean water; large burns lose a lot of fluid and heat.
+
+**Blast injuries:** ringing or loss of hearing, chest pain or coughing blood, belly pain, and bleeding from the ears and nose can follow a shock wave that left no marks on the skin. Keep these people still, warm and watched.
+
+**Radiation sickness (acute radiation syndrome).** It follows a high dose in a short time, not low-level dust. **Vomiting is the clock:** the sooner it starts after exposure, the bigger the dose. Vomiting within an hour or two points to a very high dose; none for about four hours suggests a much lower one. Other signs: diarrhoea, headache, fever, then a "better" period of days, then hair loss, sores, infection and bleeding. **Treatment is care:** clean water, rest, warmth, clean bedding, protection from infection and keeping wounds clean. It **is not contagious**: someone with radiation sickness cannot pass it to you. Contaminated dust on their clothing can; remove it as above.
+
+**Fear is not a symptom.** Expect headaches, nausea and panic from stress alone. Do not read radiation sickness into every shudder.
+
+#### Water, Food and Leaving: The First Two Weeks
+**Water.** Fallout is mostly **particles**, so **settling and filtering remove most of it**. Boiling kills germs but does **not** remove radioactive dust. Priority order: sealed bottles; the water heater and the pipes' water; toilet tanks (not bowls); ice cubes; then rain, rivers and ponds **after** letting them settle and filtering through cloth, sand and soil (see *Water Filter*). Take the clear top water.
+
+**Food.** Sealed cans, jars, boxes and bags are safe: **wipe or wash the outside before opening.** Food in a closed fridge, freezer or cupboard is safe. Skip fresh garden produce, rainwater-washed leaves and fresh milk from grazing animals for the first weeks; peel and wash what you do eat. Powdered, canned and stored milk is fine.
+
+**Light, warmth, waste.** In a small shelter use flashlights rather than candles: flames burn the air you need. A bucket with a lid and a bag is a toilet. Keep clean to avoid the second wave of deaths: infection and diarrhoea.
+
+**Leaving.** Do not leave in the first 24 hours unless fire or collapse forces you to. After that, leave when **officials say so**, or after **2 days** if you must, **if** you have a safe place to go. When you do:
+1. Move **at right angles to the plume**, never along it. Pick a route out of the area, not through it.
+2. Cover **all skin**, wear a dust mask or a damp cloth over mouth and nose, hat and boots, and carry water and food.
+3. **Go fast** and avoid dusty ground.
+4. At the destination, **take off the outer clothes and wash** as above.
+
+**Radiation meters.** A real **dosimeter or survey meter** is the only way to know how it is outside. A few hundred dollars buys a simple one. Without it, rely on the clock and the radio.
+
+#### Far Away: Electronics, Weather and Supply Collapse
+**Electromagnetic pulse (EMP).** A burst high above the ground sends a pulse that can damage electronics across hundreds of miles without blast, heat or fallout at all. It does not hurt people. **Keep a battery or hand-crank radio, a flashlight and spare batteries, and a paper copy of important numbers and maps.** Storing spare electronics in a sealed metal box is a cheap precaution, though how much it protects is not guaranteed.
+
+**Downwind drift.** Fine fallout can fall hundreds of miles away at low concentrations. Far from the blast, the worry is days of **staying indoors** and avoiding contaminated food and water, not the doses of the first hours.
+
+**The days after.** A large attack would take out power, fuel, banking, hospitals and the roads. Expect **weeks of no supply**. Water, food, medication, heat and light are the real survival problem for anyone outside the blast zones. See *Water Filter*, *Food Production & Preservation*, *Energy & Communications* and *Natural Health Care*.
+
+**Climate.** A war that burned a hundred or more cities could put enough smoke high in the air to cool the planet and shorten growing seasons for years. A single weapon or a handful does not. This is why stored food, seeds and the skills in this book matter in the long run.
+
+#### Death Toll Expectancy: What a Megaton Does to a City
+The map's panel shows these for the bomb size and **population density** you pick. They count only **first-day blast and burn deaths** with no medical help, assuming the same number of people per square kilometre across the whole area. It is a **planning guide, not a prediction.** Cities are not uniform, and a downtown at midday holds many times more people than the suburbs.
+
+**The assumptions.** Inside the severe ring about **98%** of people die at once. In the collapse ring about **half** die and **four in ten** are injured. In the light-damage ring **5%** die and **25%** are injured, rising to **15%** and **45%** where the flash also burns. The estimate leaves out fallout, fires that spread, collapsed hospitals, and the weeks of deaths afterward.
+
+{{nuke:casualties}}
+
+**Reality checks.** Hiroshima (about 15 kt, a dense wooden city) had roughly **70,000 to 80,000 deaths on the first day** and about the same number again over the following months. The table's "Dense city" row for 15 kt lands in the same range.
+
+**What shifts the numbers.** Time of day (workday downtown vs 3 a.m.), building type (wood burns, reinforced concrete survives to a higher ring), warning (a minute of warning and a basement can halve the toll) and, above all, **how many people are in the shelter-poor middle rings**. The most important variable is the one you control: **where you are and whether you are ready.**
+
+#### Before It Happens: Your Plan
+You will not know the day. You can decide the answers now.
+
+1. **Know your ring.** Open the map, switch on **Nuke radius**, drag the marker over the nearest big city, military base, port or major rail hub, and see how far your home, school and work are from it at one megaton. Do the same for the ground-burst fallout plume with the wind from your usual direction.
+2. **Pick the shelter** for each place you spend time: home, work, school, route. Basement, middle of a big building, subway, parking garage. **Time the walk.** You will have seconds to minutes.
+3. **Stock for 14 days:** water (about a gallon per person per day), food that needs no cooking, a hand-crank or battery AM/FM radio, flashlight, batteries, first-aid kit, medicines, sturdy shoes, N95 or similar masks, plastic sheeting and tape, garbage bags, a bucket with a lid, soap, and a change of clothes in a bag. Keep a printed copy of this guide and local maps.
+4. **Agree on a plan with the people you love:** where each of you shelters, one out-of-area contact to check in with, and the rule **"stay put unless told otherwise."**
+5. **Practise the first minute.** Rehearse the flash, the drop, the count and the walk to shelter until it is automatic. Teach children as a game.
+6. **Learn the skills:** first aid, water treatment, food storage, cooking without power. See the rest of this book.
+7. **Scout places to go.** On the map, switch on **Shelters & supplies** and zoom in on your home, your route and the country around you. It shows publicly mapped bunkers, tunnels, caves, grain silos, food banks, water towers and springs, plus lakes and rivers, nature reserves and hunting areas, with a short note on the fish, game and plants typical of each kind of place. Tap **Save this area for offline** (or, in **My range**, **Save map + places within 20 km of me**) while you still have a signal: it keeps the map picture and the places on your device. **My range** also draws walking-distance rings around you from GPS, which works with no signal. Treat every pin as a *lead*: most are private, locked, unsafe or already gone, and the map can be wrong. Never trespass or force entry. Caves and tunnels can flood, collapse or hold bad air; silos and tanks can kill in minutes from dust or gas. Ask the owner or the authorities first, and never rely on a place you have not visited.
+
+**The odds favour the prepared.** Almost everyone who dies beyond the severe ring is killed by something avoidable: glass, burns, a building, or fallout they could have sheltered from. Distance helps. Cover and a clear plan help more.
+
 ### Notes | Final Notes
 
 #### Making the Document

@@ -1,4 +1,7 @@
 import source from '../content/survival-encyclopedia.md?raw';
+import {
+  zonesFor, YIELD_PRESETS, DENSITIES, estimateCasualties, formatDistance, formatYield, roundPeople,
+} from '../components/map/nuke/nukeModel';
 
 // The Survivor's Encyclopedia, parsed once at module load.
 //
@@ -12,6 +15,74 @@ import source from '../content/survival-encyclopedia.md?raw';
 // eviction, "clear browsing data", a flat battery on the router, and this site
 // going away entirely. A service-worker cache survives none of those.
 
+// ── THE NUCLEAR PART'S NUMBERS COME FROM THE MAP'S OWN MODEL ───────────────
+//
+// Part IX (Surviving a Nuclear Detonation) holds tables of distances and casualty estimates.
+// They are written in the markdown as {{nuke:...}} markers and expanded HERE from
+// components/map/nuke/nukeModel.js — the same module that draws the rings on every Truegle
+// map. A ring and the book therefore cannot disagree, and a correction to the model
+// corrects the guide, the PDF and the saved offline copy in one place.
+//
+// The expansion happens in strip(), before parsing, so BOOK, RAW, the saved HTML file, the
+// plain-text export and the PDF all see ordinary markdown tables. Only the diagram stays a
+// marker (it becomes an inline SVG in blocks(), and is dropped from the plain-text copy).
+export const NUKE_MAP_ENTRY = 'the-blast-map-see-it-where-you-are';
+const NUKE_DIAGRAM = '{{nuke:diagram}}';
+
+const both = (km) => `${formatDistance(km, 'km')} (${formatDistance(km, 'mi')})`;
+const row = (cells) => `| ${cells.join(' | ')} |`;
+const table = (head, rows) => [row(head), row(head.map(() => '---')), ...rows.map(row)].join('\n');
+
+const NUKE_TABLES = {
+  // One-megaton air burst, nearest zone first.
+  zones: () => table(
+    ['Zone', 'Overpressure', 'Distance from ground zero', 'What happens', 'Odds of living through the blast'],
+    [...zonesFor({ kt: 1000, burst: 'air' })].reverse().map((z) => [z.name, z.gauge, both(z.radiusKm), z.summary, z.odds]),
+  ),
+  yields: () => table(
+    ['Bomb', 'Fireball', 'Severe (20 psi)', 'Collapse (5 psi)', 'Windows (1 psi)', 'Flash burns'],
+    YIELD_PRESETS.map((p) => {
+      const z = Object.fromEntries(zonesFor({ kt: p.kt, burst: 'air' }).map((x) => [x.id, x.radiusKm]));
+      return [`${formatYield(p.kt)}: ${p.name}`, both(z.fireball), both(z.heavy), both(z.moderate), both(z.light), both(z.burn)];
+    }),
+  ),
+  casualties: () => table(
+    ['Place', 'People per km²', '15 kt killed', '300 kt killed', '1 Mt killed', '1 Mt injured', '1 Mt in the zones'],
+    DENSITIES.map((d) => {
+      const at = (kt) => estimateCasualties({ kt, burst: 'air', perKm2: d.perKm2 });
+      return [`${d.label} (${d.note})`, d.perKm2.toLocaleString('en-US'), roundPeople(at(15).killed), roundPeople(at(300).killed), roundPeople(at(1000).killed), roundPeople(at(1000).injured), roundPeople(at(1000).exposed)];
+    }),
+  ),
+};
+
+const expandNuke = (md) => md.replace(/^\{\{nuke:(zones|yields|casualties)\}\}\s*$/gm, (_, k) => NUKE_TABLES[k]());
+
+/** The zones of a one-megaton air burst, to scale, as inline SVG: no script, no font file,
+ *  no link — it must survive in the saved offline copy exactly as it appears on screen. */
+function nukeDiagramHtml() {
+  const zones = zonesFor({ kt: 1000, burst: 'air' });
+  const by = Object.fromEntries(zones.map((z) => [z.id, z]));
+  const R = 112; // px for the outermost ring
+  const k = R / by.light.radiusKm;
+  const cx = 125; const cy = 125;
+  const drawn = ['light', 'burn', 'moderate', 'heavy', 'fireball'];
+  const circles = drawn.map((id) => {
+    const z = by[id];
+    return `<circle cx="${cx}" cy="${cy}" r="${(z.radiusKm * k).toFixed(1)}" fill="${z.fill ? z.colour : 'none'}" fill-opacity="${Math.min(1, z.fill * 1.6 + 0.04)}" stroke="${z.colour}" stroke-width="2"${z.dashed ? ' stroke-dasharray="5 4"' : ''}/>`;
+  }).join('');
+  const rows = [...drawn].reverse().map((id, i) => {
+    const z = by[id];
+    const y = 40 + i * 38;
+    return `<rect x="262" y="${y - 11}" width="14" height="14" rx="3" fill="${z.fill ? z.colour : 'none'}" fill-opacity="${Math.min(1, z.fill * 1.6 + 0.1)}" stroke="${z.colour}" stroke-width="2"${z.dashed ? ' stroke-dasharray="3 2"' : ''}/>`
+      + `<text x="284" y="${y}" font-size="13" font-weight="700" fill="currentColor">${esc(z.name)}</text>`
+      + `<text x="284" y="${y + 15}" font-size="11" fill="currentColor" fill-opacity="0.7">${esc(z.gauge)} · ${esc(both(z.radiusKm))}</text>`;
+  }).join('');
+  return `<figure class="nuke-fig"><svg viewBox="0 0 470 250" role="img" aria-labelledby="nukeT" style="width:100%;max-width:34rem;height:auto;display:block">`
+    + '<title id="nukeT">Damage zones of a one-megaton air burst, drawn to scale around ground zero</title>'
+    + `${circles}<circle cx="${cx}" cy="${cy}" r="2.5" fill="currentColor"/>${rows}</svg>`
+    + '<figcaption style="font-size:.85em;opacity:.7">A one-megaton air burst, drawn to scale. The centre is ground zero. The dashed ring (flash burns) overlaps the others. On the Truegle map, switch on Layers → Nuke radius to put these rings on your own street.</figcaption></figure>';
+}
+
 const LETTER = /^### (.+)$/;
 const ENTRY = /^#### (.+)$/;
 
@@ -20,7 +91,7 @@ const ENTRY = /^#### (.+)$/;
 // copy the reader saves.
 // Line endings are normalised first: with Windows (CRLF) endings the heading patterns below
 // never match ("." does not match "\r"), which parses the whole book to 0 entries.
-const strip = (md) => md.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->\n*/g, '');
+const strip = (md) => expandNuke(md.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->\n*/g, ''));
 
 function parse(md) {
   const letters = [];
@@ -145,6 +216,7 @@ export function blocks(md) {
   };
   for (const raw of md.split('\n')) {
     const line = raw.trim();
+    if (line === NUKE_DIAGRAM) { closeList(); closeTable(); out.push(nukeDiagramHtml()); continue; }
     if (line.startsWith('|')) {
       closeList();
       // The |---|---| line only marks the header; it is not a row.
@@ -234,6 +306,7 @@ ${body}
 /** The whole book as plain text: no markup characters, opens in any notes app. */
 export function toPlainText() {
   return RAW
+    .replace(/^\{\{nuke:diagram\}\}\s*$/gm, '')                         // the drawing has no text form
     .replace(/^\|[\s:|-]+\|\s*$/gm, '')                       // table header rules
     .replace(/^\|(.*)\|\s*$/gm, (_, row) => row.split('|').map((c) => c.trim()).join('  |  '))
     .replace(/^#{1,6}\s*/gm, '')

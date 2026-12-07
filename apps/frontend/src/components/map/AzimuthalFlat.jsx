@@ -6,6 +6,8 @@ import { TRUEGLE_BRAND_COLORS } from './config/truegleTheme';
 import { AZIMUTHAL_FLAT_CONFIG, MAP_VIEW_MODES } from './config/constants';
 import { getMarkerColor } from './utils/helpers';
 import { onMapZoomRequest } from './utils/mapZoomBus';
+import NukeSvgRings from './nuke/NukeSvgRings';
+import { ShelterSvgPins } from './shelters/ShelterWorldPins';
 import './styles/AzimuthalGlobe.css';
 
 // ── THE AZIMUTHAL VIEW, DRAWN FOR REAL ──────────────────────────────────────
@@ -240,6 +242,8 @@ export default function AzimuthalFlat({
         {graticule && <path d={graticule} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={0.6} />}
         {world && <path d={path(world.land)} fill="#2f5d3a" stroke="none" />}
         {world && <path d={path(world.borders)} fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth={0.5} />}
+        <ShelterSvgPins projection={projection} />
+        <NukeSvgRings projection={projection} path={path} />
         {routePaths.map((r) => <path key={r.id} d={r.d} fill="none" stroke="#38bdf8" strokeWidth={3} strokeLinecap="round" />)}
         {projectedMarkers.map((m) => (
           <g

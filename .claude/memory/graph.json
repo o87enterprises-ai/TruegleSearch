@@ -2648,6 +2648,30 @@
         "body": "AppOffer.jsx is now platform-aware: Android = APK button, iOS (showIosLink) = Add-to-Home-Screen steps via IosDownload bare. TrailGuideOffer also skips iOS so two popups never race. Same 6s delay, 3-week dismiss memory (shared DISMISS_KEY). Owner approved 2026-12-07.",
         "ts": "2026-12-07",
         "created": "2026-12-07"
+      },
+      "nuke-layer-shared-store": {
+        "Id": "nuke-layer-shared-store",
+        "Type": "decision",
+        "Label": "Nuke radius layer: one shared store, four renderers",
+        "body": "components/map/nuke/nukeStore.js is the single setting read by TruegleMap (MapLibre, Globe3D, AzimuthalFlat) and LocalPackMap (Leaflet). Layers->Nuke radius; NOT part of God's-eye-all. on/ground-zero memory-only, prefs in localStorage truegle_nuke_prefs. Never persist ground zero (it is a location).",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "shelters-layer": {
+        "Id": "shelters-layer",
+        "Type": "decision",
+        "Label": "Shelters & supplies map layer",
+        "body": "OSM/Overpass layer (bunkers, tunnels, caves, silos/food banks, water towers/springs) on the street map only; per-0.5deg IndexedDB cache for offline; memory-only toggle; pins are leads not permission. Files in components/map/shelters/.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "shelters-v2": {
+        "Id": "shelters-v2",
+        "Type": "decision",
+        "Label": "Shelters v2 + My range",
+        "body": "Added lakes/reserves/hunting categories with climate-band field notes (general, not surveyed), tile download into truegle-tiles-v1 (450-tile cap; OSM policy discourages bulk), My range GPS rings (offline). Own tile hosting = future $0 item.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
       }
     },
     "thread": {
@@ -3349,6 +3373,15 @@
         "Type": "thread",
         "Label": "Video index: merge PR #249",
         "body": "SQL verified on PGlite; defaults confirmed. After merge check Render boot log for Auto-migration 030 warnings.",
+        "status": "open",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "apk-0-3-0-release": {
+        "Id": "apk-0-3-0-release",
+        "Type": "thread",
+        "Label": "Build + release android-v0.3.0 on the owner's laptop",
+        "body": "build.gradle already 0.3.0/300 (0.2.9 never shipped). Cloud container has no Android SDK and no release key, so APK must be built on the owner laptop AFTER merge to main + Cloudflare deploy (TikTok relay must be live). Commands in HANDOFF 2026-12-07. Release tag android-v0.3.0, asset truegle.apk, marked latest.",
         "status": "open",
         "ts": "2026-12-07",
         "created": "2026-12-07"
@@ -5012,6 +5045,22 @@
         "body": "2026-12-05: TikTok player/v1 and embed/v2 both return onPlayerError 2001 'Unable to load player' when the framing page is https://localhost (the APK origin); they play from a real domain. Fix = relay page public/embed/tiktok/ on truegle.info, enabled only in the app by utils/tiktokRelay.js; _headers uses '!' to detach site-wide CSP/XFO for it. Android 0.2.9 carries it; merge+deploy to main BEFORE releasing the APK. Unverified on a real phone.",
         "ts": "2026-12-05",
         "created": "2026-12-05"
+      },
+      "nuke-numbers-source": {
+        "Id": "nuke-numbers-source",
+        "Type": "fact",
+        "Label": "Nuke ranges come from Glasstone&Dolan table via nukeModel.js",
+        "body": "Blast/thermal radii anchored at 1kt/20kt/1Mt/20Mt (1Mt: 20psi 2.4km, 5psi 6.2, 1psi 17, burns 12; fireball 0.87km), log-log interpolated. Ground-burst factors, 500rem radius and fallout plume are planning-grade fits. Guide Part IX tables expand from this model via {{nuke:...}} markers in utils/encyclopedia.js - edit the model, not the markdown numbers.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "r3f-no-dashed-props": {
+        "Id": "r3f-no-dashed-props",
+        "Type": "fact",
+        "Label": "react-three-fiber objects must not get data-* props",
+        "body": "A dashed prop like data-x on a <group>/<mesh> is parsed as a nested path (data.x) and throws 'Cannot read properties of undefined' inside Canvas. Use name= or none.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
       }
     }
   },

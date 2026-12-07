@@ -3,6 +3,38 @@ _Last updated: 2026-09-25. Supersedes all prior handoff docs._
 
 ---
 
+- **(d)** Shelter pins also on the 3D globe and azimuthal map (`shelters/ShelterWorldPins.jsx`): show SAVED places only (`loadAllCached`, thinned to 2500), no network.
+
+## 🗓️ 2026-12-07 (c) — Shelters v2 (lakes/reserves/hunting + field notes), tile download, "My range"
+- **New categories** in `shelters/sheltersData.js`: Lakes & rivers (named `natural=water`, `waterway=river`; rivers de-duplicated), Reserves & parks, Hunting areas (WMA/game-land titles, `hunting=yes`, hunting stands). Cache key bumped to `v2_` (old cells ignored).
+- **Field notes** (`shelters/fieldGuide.js`): popup shows typical fish/game/forage by *latitude climate band* + place kind. It is GENERAL knowledge, labelled as such — OSM has no species data. Do not present it as a survey.
+- **Offline map picture** (`shelters/tilePack.js`, `saveOffline.js`): "Save this area" now saves places AND OSM raster tiles into the existing `truegle-tiles-v1` Cache API store (same one `public/sw.js` serves; `TILE_MAX` raised 1500→3000). Hard cap **450 tiles/press**, 4 parallel, user-initiated only. **OSM tile policy discourages bulk download — keep it small; for real offline packs host our own tiles (needs a $0 plan; not done).**
+- **My range** (`range/`): GPS watch (`useLivePosition`, memory-only, no persistence) + rings at 1/5/10/25 km with on-foot times, accuracy disc, "Nearest saved places" from IndexedDB only (works with no signal), "Save map + places within 20 km of me". GPS needs no internet; indoor/cold-start fixes can be slow.
+- Panels now live in one left dock (`data-left-dock`) with minimise buttons; dock moves above/aside the nuke panel when that is on.
+- Popup uses `truegle-popup-shell`; note global CSS sets `<p>` to 16px — set sizes explicitly inside popups.
+- Verified in headless Chromium (mocked Overpass + tiles): rings, 181 tiles cached, popup note, offline list recomputes after position moves with network off. NOT verified on a real phone / real Overpass.
+- Ships in APK 0.3.0.
+
+## 🗓️ 2026-12-07 (b) — "Shelters & supplies" map layer (OSM, offline-cacheable)
+- `components/map/shelters/` — `sheltersData.js` (OSM tag rules → 4 categories: bunkers/tunnels, caves, food stores/silos/food banks, water towers/springs; Overpass fetch; IndexedDB cache `truegle_shelters`, 0.5° cells), `sheltersStore.js` (memory-only on/off + hidden cats), `useSheltersInView.js`, `SheltersUI.jsx` (MapLibre layer, popup, panel). Switch: map **Layers → Shelters & supplies**; wired in `TruegleMap.jsx` + `MapLayersSheet.jsx`. Street map only (not globe/azimuthal/Leaflet).
+- Zoom ≥ 9; ≤ 12 cells per view; "Save this area for offline" caches the viewed cells; stale cache kept if network fails (30-day freshness).
+- Privacy: Overpass only sees the viewed box (already in CSP, `credentials:'omit'`, no referrer). Nothing persisted but the cached places.
+- Honesty built in: popups show the mapped `access` tag (red if private/no/customers/permit) + per-category hazard warning; "a pin is a lead, not permission". Coverage = OpenStreetMap; many bunkers/silos are unmapped. Not a government database.
+- Guide: Part IX "Before It Happens" step 7 points to the layer. Tests: `sheltersData.test.js`; browser-checked with mocked Overpass.
+- Ships in APK 0.3.0 (same release as the nuke layer).
+
+## 🗓️ 2026-12-07 — Nuclear detonation survival module + "Nuke radius" layer on every map (Android 0.3.0, NOT yet built/released)
+
+- **Guide:** new **Part IX — Surviving a Nuclear Detonation** (13 entries) in `content/survival-encyclopedia.md`: first-minute actions, survival zones, size table, heat/light/blast, fallout + 7–10 rule, shelter protection factors, decontamination, injuries, first two weeks, EMP/far-away, death-toll expectancy, personal plan. Its tables (`{{nuke:zones|yields|casualties}}`) and the zones diagram (`{{nuke:diagram}}`, inline SVG) are **expanded from the map's own model** in `utils/encyclopedia.js`, so the book, PDF, text copy, saved HTML and map rings can never disagree. `npm run vault:test` checks it (49 pass).
+- **Map layer:** `components/map/nuke/` — `nukeModel.js` (pure maths), `nukeStore.js` (one shared setting for every map), `NukePanel.jsx` (controls/legend/people/"how far am I?"), `NukeMapLayer.jsx` (MapLibre), `NukeGlobeRings.jsx` (3D globe), `NukeSvgRings.jsx` (azimuthal), plus the Leaflet local-results map (`search/LocalPackMap.jsx`, own toggle). Switch: map **Layers → Nuke radius** (deliberately NOT part of "God's eye"). Guide button "Open the blast map at my location" (`NukeMapOverlay.jsx`) and an offline-hub card open the offline map with it on; closing turns it off.
+- **Numbers:** blast/thermal ranges are Glasstone & Dolan 1977 air-burst values at 1 kt/20 kt/1 Mt/20 Mt (as tabulated on Wikipedia "Effects of nuclear explosions"), log-log interpolated, so at those yields they ARE the published figures (1 Mt: 20 psi 2.4 km, 5 psi 6.2, 1 psi 17, burns 12; fireball 0.87). Ground-burst factors, ~500 rem radiation and the fallout plume (1 Mt: 120×18 km) are **planning-grade fits**, labelled so. Casualty rates (98/50/15/5% killed) are assumptions shown in the UI; 15 kt "dense city" gives ~74k, close to Hiroshima's first-day toll. `nukeModel.test.js` (29 tests) pins the published values.
+- **Privacy:** no network, nothing sent; yield/burst/wind/density/unit saved in localStorage (`truegle_nuke_prefs`); on/off and ground zero are memory-only.
+- **Verified (headless Chromium, dev server):** guide → button → full-screen map, rings + draggable marker, ground-burst plume, tap-to-place, Layers switch, globe + azimuthal render, Leaflet map, phone and desktop. Full frontend vitest 136/136, eslint clean on touched files. NOT verified: a real phone/WebView, GPU WebGL (headless used SwiftShader), or the APK itself.
+- **Found + fixed on the way:** r3f crashed on a `data-*` prop on a `<group>` (never put dashed props on r3f objects); the guide's nav had a duplicate React key (letter V vs Part V).
+- **APK:** `apps/android/.../build.gradle` bumped to **0.3.0 / 300** (0.2.9 never shipped; its TikTok relay rides in 0.3.0). **Not built here:** the container has no Android SDK and the release (debug) key lives on the owner's laptop, so a build here would not install over the existing app. **Order:** merge to `main` → let Cloudflare deploy (TikTok relay `/embed/tiktok` must be live) → on the laptop: `npm ci && npm --prefix apps/frontend run build && (cd apps/android && npx cap sync android) && (cd apps/android/android && ./gradlew assembleDebug)` → release the APK as tag `android-v0.3.0`, asset `truegle.apk`, marked latest.
+
+---
+
 ## 🗓️ 2026-12-06 — Anonymous video index (PR #249)
 
 - New `video_index` table (migration 030, applies itself at server boot; no manual Neon step, no new env vars) + `services/VideoIndex.js`. Written from search results and plays; read only to top up Videos/Tube page one when YouTube is degraded or under 5 results.
