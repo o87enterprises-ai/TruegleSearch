@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, Gamepad2, Joystick, Map as MapIcon, ListMusic, WifiOff, ArrowLeft, X, Paperclip, Radio, Swords } from 'lucide-react';
+import { BookOpen, Gamepad2, Joystick, Map as MapIcon, ListMusic, WifiOff, ArrowLeft, X, Paperclip, Radio, Swords, Radiation } from 'lucide-react';
+import { nuke } from '../components/map/nuke/nukeStore';
 import { meshAvailable } from '../mesh/native';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { usePlaylists } from '../utils/playlists';
@@ -42,6 +43,8 @@ export default function OfflineHub() {
     </button>
   );
   const fallback = <div className="rounded-lg border border-white/10 aspect-[16/9]" />;
+  // Closing the map also switches the nuke-radius layer off, so it never lingers on the next one.
+  const closeMap = () => { nuke.turnOff(); setView(null); };
 
   return (
     <div className="min-h-screen bg-black text-white px-4 pt-16 pb-12">
@@ -74,6 +77,9 @@ export default function OfflineHub() {
                 text="Freedoom, a free Doom-style shooter." onClick={() => navigate('/arcade')} />
               <Card icon={MapIcon} tone="text-sky-300" title="Map"
                 text="Places you’ve already looked at, and a world overview." onClick={() => setView('map')} />
+              <Card icon={Radiation} tone="text-red-300" title="Nuclear blast map"
+                text="See the blast, burn and fallout zones on the map, and what to do."
+                onClick={() => { nuke.startFresh(); setView('map'); }} />
               <Card icon={Paperclip} tone="text-lime-300" title="My files"
                 text="Offline music player: audio and video you added or saved. Plays with no connection."
                 onClick={() => setView('files')} />
@@ -100,8 +106,8 @@ export default function OfflineHub() {
             // Full screen, above the clock + Lite mode chip (z-9997) so they don't sit on
             // the map, with a close button that always sits on top of everything.
             <div className="fixed inset-0 z-[9999] bg-black">
-              <MapViewWrapper isOpen onClose={() => setView(null)} popOutStorageKey="truegle_offline_map_popped" />
-              <button type="button" onClick={() => setView(null)} aria-label="Close the map"
+              <MapViewWrapper isOpen onClose={closeMap} popOutStorageKey="truegle_offline_map_popped" />
+              <button type="button" onClick={closeMap} aria-label="Close the map"
                 className="fixed top-3 left-16 z-[100001] flex items-center gap-1.5 rounded-full bg-black/80 border border-white/20 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10">
                 <X size={16} /> Close
               </button>

@@ -9,6 +9,7 @@ import { GlobeRoute } from './globe/GlobeRoute';
 import { getNASAEarthTextureUrl, GIBS_ATTRIBUTION } from './utils/nasaGibsHelper';
 import { buildEquirectangularEarth, EARTH_ATTRIBUTION } from './utils/earthTexture';
 import { onMapZoomRequest } from './utils/mapZoomBus';
+import NukeGlobeRings from './nuke/NukeGlobeRings';
 import { MAP_VIEW_MODES } from './config/constants';
 import './styles/AzimuthalGlobe.css';
 
@@ -379,6 +380,8 @@ export default function Globe3D({
                 onClick={(e) => handleMarkerClick(marker, e)}
               />
             ))}
+
+            <NukeGlobeRings globeRadius={globeRadius} />
 
             {routes.map((route) => (
               <GlobeRoute

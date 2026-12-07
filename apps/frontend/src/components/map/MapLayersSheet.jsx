@@ -1,4 +1,4 @@
-import { X, Camera, TrafficCone, Eye, Loader2, AlertTriangle, LayoutGrid } from 'lucide-react';
+import { X, Camera, TrafficCone, Eye, Loader2, AlertTriangle, LayoutGrid, Radiation } from 'lucide-react';
 
 // ── LIVE LAYERS, EACH ONE NAMED AND SWITCHABLE — OR ALL OF THEM AT ONCE ──────
 //
@@ -53,6 +53,7 @@ export default function MapLayersSheet({
   catalogue, active, layers, onToggle,
   cameras, traffic,
   allOn, onAll,
+  nuke,
   onClose,
 }) {
   return (
@@ -106,6 +107,15 @@ export default function MapLayersSheet({
       {traffic.available && (
         <Row swatch="#f97316" icon={<TrafficCone size={14} />} title="Traffic" note="Live congestion on roads">
           <Switch on={traffic.on} label="Traffic" onClick={traffic.onToggle} colour="#f97316" testId="traffic" />
+        </Row>
+      )}
+
+      {/* Deliberately NOT part of "God's eye — everything": a blast zone should only ever
+          appear on a map because somebody switched it on. */}
+      {nuke && (
+        <Row swatch="#ef4444" icon={<Radiation size={14} />} title="Nuke radius"
+          note={nuke.on ? 'Blast, burn and fallout zones — panel at the bottom left' : 'How far a nuclear blast would reach, and what to do'}>
+          <Switch on={nuke.on} label="Nuke radius" onClick={nuke.onToggle} colour="#ef4444" testId="nuke" />
         </Row>
       )}
 
