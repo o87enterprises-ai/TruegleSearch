@@ -2688,6 +2688,14 @@
         "body": "2026-12-07: android-v0.3.0 published as latest, built from main 0e4a23c on the owner's laptop with the same debug key.",
         "ts": "2026-12-07",
         "created": "2026-12-07"
+      },
+      "play-any-embed": {
+        "Id": "play-any-embed",
+        "Type": "decision",
+        "Label": "If a page has an embed, our player plays it",
+        "body": "Owner 2026-12-07. Unread video results are kind:'page' cards resolved on tap (hooks/usePageSource -> /api/media/resolve).",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
       }
     },
     "thread": {

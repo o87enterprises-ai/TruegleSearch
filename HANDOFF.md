@@ -13,6 +13,11 @@ _Last updated: 2026-09-25. Supersedes all prior handoff docs._
 - **APK 0.3.0:** rebuilt after the merge, installed over the old app on the owner's phone, released. In-app features were not checked by the agent.
 - iPhone has no Nearby (Bluetooth): web install only, Android-only feature.
 
+## 🗓️ 2026-12-07 (f) — Unread video results play from their page's embed
+- A `videos` result with no readable player is now a `kind: 'page'` row (`usePlayerSearch.asPage`), listed last. On play, `hooks/usePageSource.js` asks `/api/media/resolve`; no embed → "Open on site" / Skip.
+- `EmbedDiscovery` also accepts an iframe that asks for full screen or autoplay.
+- Small effect in practice: 6 of 268 results in three test searches were hidden before. Not in APK 0.3.0.
+
 ## 🗓️ 2026-12-07 (c) — Shelters v2 (lakes/reserves/hunting + field notes), tile download, "My range"
 - **New categories** in `shelters/sheltersData.js`: Lakes & rivers (named `natural=water`, `waterway=river`; rivers de-duplicated), Reserves & parks, Hunting areas (WMA/game-land titles, `hunting=yes`, hunting stands). Cache key bumped to `v2_` (old cells ignored).
 - **Field notes** (`shelters/fieldGuide.js`): popup shows typical fish/game/forage by *latitude climate band* + place kind. It is GENERAL knowledge, labelled as such — OSM has no species data. Do not present it as a survey.

@@ -23,6 +23,16 @@ describe('what a page offers', () => {
     expect(r).toMatchObject({ kind: 'embed', src: 'https://player.example.org/e/42', title: 'A story', via: 'oEmbed' });
   });
 
+  it('a copy-this-embed-code box whose address says nothing about video', async () => {
+    const box = '<textarea>&lt;iframe src="https://tv.example.net/e/42" allowfullscreen&gt;&lt;/iframe&gt;</textarea>';
+    const r = await discoverEmbed(PAGE, { fetch: web({ [PAGE]: page(box) }), classify });
+    expect(r).toMatchObject({ kind: 'embed', src: 'https://tv.example.net/e/42' });
+  });
+
+  it('a plain iframe widget is still not taken for a player', () => {
+    expect(extractCandidates('<iframe src="https://w.example.net/weather"></iframe>', PAGE).candidates).toEqual([]);
+  });
+
   it('Open Graph video player', async () => {
     const r = await discoverEmbed(PAGE, { fetch: web({ [PAGE]: page('<meta property="og:video:secure_url" content="https://cdn.example.org/player/9"><meta property="og:video:type" content="text/html"><meta property="og:image" content="/p.jpg">') }), classify });
     expect(r).toMatchObject({ kind: 'embed', src: 'https://cdn.example.org/player/9', poster: 'https://news.example.org/p.jpg' });
