@@ -48,7 +48,7 @@ function Preview({ row }) {
   // because the cell is not the player, playsinline so iOS does not take the
   // video fullscreen out from under the grid.
   const src = useMemo(() => {
-    if (!row?.src || isLinkOnly(row.src)) return null;
+    if (!row?.src || row.kind === 'page' || isLinkOnly(row.src)) return null;
     const join = row.src.includes('?') ? '&' : '?';
     return `${row.src}${join}autoplay=1&mute=1&muted=1&controls=0&playsinline=1&modestbranding=1`;
   }, [row?.src]);

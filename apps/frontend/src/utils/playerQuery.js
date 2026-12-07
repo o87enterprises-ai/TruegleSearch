@@ -328,6 +328,7 @@ export const sourceColour = (source) => providerMeta(sourceProvider(source)).col
 
 /** The provider's display name for a row — 'Direct link' when it has none. */
 export const sourceProviderLabel = (source) => {
+  if (source?.kind === 'page') return 'Web page';
   const id = sourceProvider(source);
   return id === 'all' ? 'Direct link' : providerMeta(id).label;
 };

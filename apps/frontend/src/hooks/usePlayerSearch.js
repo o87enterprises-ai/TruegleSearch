@@ -48,6 +48,22 @@ function asShortSource(row) {
   return promoted.url === link ? row : { ...row, pageUrl: promoted.url };
 }
 
+// A video result nothing above could read is kept as its page, and the player looks
+// for an embed on it when it is played (hooks/usePageSource). Not for the big
+// platforms: no player from one of their addresses means it is not a video, and
+// Meta posts are deliberately never played here (utils/videoEmbed.js).
+const NOT_A_PAGE_CARD = /(^|\.)(youtube\.com|tiktok\.com|facebook\.com|instagram\.com|threads\.net|reddit\.com|x\.com|twitter\.com)$/i;
+function asPage(r) {
+  if (r.category !== 'videos') return null;
+  try {
+    const u = new URL(r.url);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    return NOT_A_PAGE_CARD.test(u.hostname) ? null : { kind: 'page', src: u.toString() };
+  } catch { return null; }
+}
+// Sure things first: a page may turn out to have no player.
+const pagesLast = (rows) => [...rows.filter((r) => r.kind !== 'page'), ...rows.filter((r) => r.kind === 'page')];
+
 // One search result → a player source, or null if there's no way to play it.
 //
 // `allowReddit` is a quality gate, not a capability one. A `site:reddit.com`
@@ -58,7 +74,7 @@ function asShortSource(row) {
 // for Reddit (!reddit / !r). Pasting a Reddit link still always works: that
 // path never comes through here.
 function toSource(r, allowReddit = false) {
-  const base = getPlayable(r.url) || embedFromIframeSrc(r.iframeSrc) || fromThumbnail(r.image);
+  const base = getPlayable(r.url) || embedFromIframeSrc(r.iframeSrc) || fromThumbnail(r.image) || asPage(r);
   if (!base) return null;
   if (base.kind === 'reddit' && !allowReddit) return null;
   return {
@@ -320,6 +336,7 @@ export function usePlayerSearch(query, scope = 'all', provider = 'all') {
     // is exactly the "took three tries" symptom. One retry, and a ceiling so a
     // hung request can't leave the spinner running forever.
     const steps = [];
+    const pages = []; // held aside so they never stop the fallback ladder early
     const once = (category, query, page = 1) => fetch(`${BACKEND}/api/search`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeader() },
@@ -332,7 +349,9 @@ export function usePlayerSearch(query, scope = 'all', provider = 'all') {
         // recordTrace, not trace: this hook has its own `trace` state (null), and
         // calling that threw on every degraded answer, emptying every Tube search.
         if (d.degraded?.length) recordTrace('upstream', { out: d.degraded.join('.').slice(0, 24), n: raw });
-        const rows = (d.results || []).map((r) => toSource(r, allowReddit)).filter(Boolean);
+        const all = (d.results || []).map((r) => toSource(r, allowReddit)).filter(Boolean);
+        const rows = all.filter((r) => r.kind !== 'page');
+        pages.push(...all.filter((r) => r.kind === 'page'));
         // raw vs playable is the whole diagnosis: 0/0 means the backend found
         // nothing, 12/0 means it found plenty and none of it can be played.
         steps.push(`${category} ${raw}→${rows.length}`);
@@ -527,7 +546,7 @@ export function usePlayerSearch(query, scope = 'all', provider = 'all') {
         // and the pool is shuffled in behind them — still reachable, no longer
         // the fixed front page of a feed that is supposed to feel endless.
         const tail = shortsScope ? shuffled(reelRows) : [];
-        const merged = [...communityRows, ...webRows, ...tail].filter((row) => {
+        const merged = [...communityRows, ...webRows, ...tail, ...(shortsScope ? [] : pages)].filter((row) => {
           const key = row && (mediaKey(row) || row.src);
           if (!key || seen.has(key)) return false;
           seen.add(key);
@@ -575,7 +594,7 @@ export function usePlayerSearch(query, scope = 'all', provider = 'all') {
         // spinner after the results were already in hand. The rows appear at once; Local/Global
         // (see applyLanguage) then filters or reorders them if/when the verdicts come back. A
         // newer search may start meanwhile; then that answer is stale and dropped.
-        setResults(rankPlayable(scoped, intent));
+        setResults(pagesLast(rankPlayable(scoped, intent)));
         setTrace({
           steps,
           community: communityRows.length,
@@ -585,7 +604,7 @@ export function usePlayerSearch(query, scope = 'all', provider = 'all') {
         applyLanguage(scoped, controller.signal)
           .then((langed) => {
             if (controller.signal.aborted || langed === scoped) return;
-            setResults(rankPlayable(langed, intent));
+            setResults(pagesLast(rankPlayable(langed, intent)));
           })
           .catch(() => { /* aborted by a newer search, or the rows stand as shown */ });
       })
@@ -625,7 +644,7 @@ export function usePlayerSearch(query, scope = 'all', provider = 'all') {
       .then(async (d) => {
         const raw = d.results || [];
         const rows = raw.map((r) => toSource(r, won.category === 'social')).filter(Boolean);
-        const fresh = withoutBroken(rows).filter((row) => {
+        const fresh = pagesLast(withoutBroken(rows)).filter((row) => {
           const k = mediaKey(row) || row.src;
           if (!k || seenRef.current.has(k)) return false;
           seenRef.current.add(k);
