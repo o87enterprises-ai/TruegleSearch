@@ -2681,6 +2681,14 @@
         "ts": "2026-12-07",
         "created": "2026-12-07"
       },
+      "apk-0-3-0": {
+        "Id": "apk-0-3-0",
+        "Type": "decision",
+        "Label": "APK 0.3.0 released",
+        "body": "2026-12-07: android-v0.3.0 published as latest, built from main 0e4a23c on the owner's laptop with the same debug key.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
       "play-any-embed": {
         "Id": "play-any-embed",
         "Type": "decision",
@@ -3398,7 +3406,7 @@
         "Type": "thread",
         "Label": "Build + release android-v0.3.0 on the owner's laptop",
         "body": "build.gradle already 0.3.0/300 (0.2.9 never shipped). Cloud container has no Android SDK and no release key, so APK must be built on the owner laptop AFTER merge to main + Cloudflare deploy (TikTok relay must be live). Commands in HANDOFF 2026-12-07. Release tag android-v0.3.0, asset truegle.apk, marked latest.",
-        "status": "open",
+        "status": "done",
         "ts": "2026-12-07",
         "created": "2026-12-07"
       }
