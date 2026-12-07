@@ -3,7 +3,7 @@ _Last updated: 2026-09-25. Supersedes all prior handoff docs._
 
 ---
 
-## 🗓️ 2026-12-06 — Anonymous video index (branch `claude/video-index`, draft PR, not merged)
+## 🗓️ 2026-12-06 — Anonymous video index (PR #249)
 
 - New `video_index` table (migration 030, applies itself at server boot; no manual Neon step, no new env vars) + `services/VideoIndex.js`. Written from search results and plays; read only to top up Videos/Tube page one when YouTube is degraded or under 5 results.
 - Not in `media_signals`: that is the "Up next" pool every visitor is offered.
