@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Play, Loader2 } from 'lucide-react';
 import { PLAYER_SANDBOX } from '../player/playerSandbox';
+import { isLinkOnly } from '../../utils/videoEmbed';
 
 /* ── The four-quarter reel feed ─────────────────────────────────────────────
  *
@@ -126,7 +127,7 @@ export default function ReelsQuadFeed({
                 {/* The preview, one at a time. `active` gates the whole iframe
                     rather than just its visibility — an idle hidden embed is
                     still downloading. */}
-                {active && playable[i]?.src ? (
+                {active && playable[i]?.src && !isLinkOnly(r.src) ? (
                   <iframe
                     src={`${r.src}${r.src.includes('?') ? '&' : '?'}autoplay=1&mute=1&controls=0&playsinline=1`}
                     title={r.title || 'Reel preview'}
