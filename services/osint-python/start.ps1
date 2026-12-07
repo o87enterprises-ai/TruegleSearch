@@ -1,7 +1,7 @@
 # Starts the OSINT service and its Cloudflare tunnel. Keep this window open; Ctrl+C stops both.
-# Named tunnel (fixed address):  .\start.ps1 -Tunnel truegle-osint
-# Without -Tunnel a quick tunnel is used and its https://*.trycloudflare.com address changes every run.
-param([string]$Tunnel = '')
+# Fixed address https://osint.truegle.info (tunnel truegle-osint):  .\start.ps1
+# With -Tunnel '' a quick tunnel is used and its https://*.trycloudflare.com address changes every run.
+param([string]$Tunnel = 'truegle-osint')
 
 Set-Location $PSScriptRoot
 if (-not (Test-Path .token)) {
