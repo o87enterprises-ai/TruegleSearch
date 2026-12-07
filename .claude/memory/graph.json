@@ -2616,6 +2616,14 @@
         "body": "2026-12-04: full page from <2 SearXNG engines now asks Tavily only (FREE_SEARCH_DAILY_TAVILY, default 30/day). Built on branch fix/one-engine-backup; check git log for merge state.",
         "ts": "2026-12-04",
         "created": "2026-12-04"
+      },
+      "osint-deep-scan": {
+        "Id": "osint-deep-scan",
+        "Type": "decision",
+        "Label": "OSINT deep scan runs on owner's machine",
+        "body": "services/osint-python/start.ps1 runs the Python tools behind a Cloudflare tunnel; Render needs OSINT_SERVICE_URL + OSINT_SERVICE_TOKEN. Page shows a Deep scan online/offline light. Do NOT mention the owner's laptop in public UI. Recovery email/phone fragments are deliberately stripped.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
       }
     },
     "thread": {
@@ -5000,5 +5008,5 @@
       }
     }
   },
-  "updated": "2026-12-06"
+  "updated": "2026-12-07"
 }
