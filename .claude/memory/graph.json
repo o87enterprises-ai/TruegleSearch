@@ -2656,6 +2656,14 @@
         "body": "components/map/nuke/nukeStore.js is the single setting read by TruegleMap (MapLibre, Globe3D, AzimuthalFlat) and LocalPackMap (Leaflet). Layers->Nuke radius; NOT part of God's-eye-all. on/ground-zero memory-only, prefs in localStorage truegle_nuke_prefs. Never persist ground zero (it is a location).",
         "ts": "2026-12-07",
         "created": "2026-12-07"
+      },
+      "shelters-layer": {
+        "Id": "shelters-layer",
+        "Type": "decision",
+        "Label": "Shelters & supplies map layer",
+        "body": "OSM/Overpass layer (bunkers, tunnels, caves, silos/food banks, water towers/springs) on the street map only; per-0.5deg IndexedDB cache for offline; memory-only toggle; pins are leads not permission. Files in components/map/shelters/.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
       }
     },
     "thread": {

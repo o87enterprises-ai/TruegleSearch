@@ -1,4 +1,4 @@
-import { X, Camera, TrafficCone, Eye, Loader2, AlertTriangle, LayoutGrid, Radiation } from 'lucide-react';
+import { X, Camera, TrafficCone, Eye, Loader2, AlertTriangle, LayoutGrid, Radiation, Tent } from 'lucide-react';
 
 // ── LIVE LAYERS, EACH ONE NAMED AND SWITCHABLE — OR ALL OF THEM AT ONCE ──────
 //
@@ -53,7 +53,7 @@ export default function MapLayersSheet({
   catalogue, active, layers, onToggle,
   cameras, traffic,
   allOn, onAll,
-  nuke,
+  nuke, shelters,
   onClose,
 }) {
   return (
@@ -107,6 +107,13 @@ export default function MapLayersSheet({
       {traffic.available && (
         <Row swatch="#f97316" icon={<TrafficCone size={14} />} title="Traffic" note="Live congestion on roads">
           <Switch on={traffic.on} label="Traffic" onClick={traffic.onToggle} colour="#f97316" testId="traffic" />
+        </Row>
+      )}
+
+      {shelters && (
+        <Row swatch="#c084fc" icon={<Tent size={14} />} title="Shelters & supplies"
+          note={shelters.on ? 'Bunkers, tunnels, caves, silos, water towers' : 'Mapped bunkers, caves, silos and water towers; save an area for offline'}>
+          <Switch on={shelters.on} label="Shelters and supplies" onClick={shelters.onToggle} colour="#c084fc" testId="shelters" />
         </Row>
       )}
 

@@ -3,6 +3,14 @@ _Last updated: 2026-09-25. Supersedes all prior handoff docs._
 
 ---
 
+## 🗓️ 2026-12-07 (b) — "Shelters & supplies" map layer (OSM, offline-cacheable)
+- `components/map/shelters/` — `sheltersData.js` (OSM tag rules → 4 categories: bunkers/tunnels, caves, food stores/silos/food banks, water towers/springs; Overpass fetch; IndexedDB cache `truegle_shelters`, 0.5° cells), `sheltersStore.js` (memory-only on/off + hidden cats), `useSheltersInView.js`, `SheltersUI.jsx` (MapLibre layer, popup, panel). Switch: map **Layers → Shelters & supplies**; wired in `TruegleMap.jsx` + `MapLayersSheet.jsx`. Street map only (not globe/azimuthal/Leaflet).
+- Zoom ≥ 9; ≤ 12 cells per view; "Save this area for offline" caches the viewed cells; stale cache kept if network fails (30-day freshness).
+- Privacy: Overpass only sees the viewed box (already in CSP, `credentials:'omit'`, no referrer). Nothing persisted but the cached places.
+- Honesty built in: popups show the mapped `access` tag (red if private/no/customers/permit) + per-category hazard warning; "a pin is a lead, not permission". Coverage = OpenStreetMap; many bunkers/silos are unmapped. Not a government database.
+- Guide: Part IX "Before It Happens" step 7 points to the layer. Tests: `sheltersData.test.js`; browser-checked with mocked Overpass.
+- Ships in APK 0.3.0 (same release as the nuke layer).
+
 ## 🗓️ 2026-12-07 — Nuclear detonation survival module + "Nuke radius" layer on every map (Android 0.3.0, NOT yet built/released)
 
 - **Guide:** new **Part IX — Surviving a Nuclear Detonation** (13 entries) in `content/survival-encyclopedia.md`: first-minute actions, survival zones, size table, heat/light/blast, fallout + 7–10 rule, shelter protection factors, decontamination, injuries, first two weeks, EMP/far-away, death-toll expectancy, personal plan. Its tables (`{{nuke:zones|yields|casualties}}`) and the zones diagram (`{{nuke:diagram}}`, inline SVG) are **expanded from the map's own model** in `utils/encyclopedia.js`, so the book, PDF, text copy, saved HTML and map rings can never disagree. `npm run vault:test` checks it (49 pass).

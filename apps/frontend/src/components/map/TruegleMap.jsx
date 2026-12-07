@@ -33,6 +33,9 @@ import NukeMapLayer from './nuke/NukeMapLayer';
 import NukePanel from './nuke/NukePanel';
 import { useNuke, nuke } from './nuke/nukeStore';
 import { zonesFor as nukeZones } from './nuke/nukeModel';
+import { ShelterMapLayer, ShelterPopup, ShelterPanel, SHELTER_LAYER_ID } from './shelters/SheltersUI';
+import { useShelters, shelters } from './shelters/sheltersStore';
+import useSheltersInView from './shelters/useSheltersInView';
 import CameraWall from './CameraWall';
 import useCamerasInView from './hooks/useCamerasInView';
 import { requestMapZoom } from './utils/mapZoomBus';
@@ -134,6 +137,13 @@ export default function TruegleMap({
   const [wallOpen, setWallOpen] = useState(false);
   // What is on screen, [west, south, east, north] — for the camera overlay.
   const [viewBbox, setViewBbox] = useState(null);
+  // Shelters & supplies (bunkers, caves, silos, water towers) — see map/shelters/sheltersData.js.
+  const shelterState = useShelters();
+  const [shelterSel, setShelterSel] = useState(null);
+  const shelterData = useSheltersInView({
+    enabled: shelterState.on && state.mapViewMode === MAP_VIEW_MODES.STANDARD,
+    bbox: viewBbox, zoom: viewState.zoom,
+  });
   // Which camera pin the pointer is over, and which one is open full size.
   // Hover state lives HERE rather than inside each marker because only one
   // preview may be mounted at a time — see the CAMERA branch of MarkerElement.
@@ -488,6 +498,9 @@ export default function TruegleMap({
     // feature was found in, which on a layer of ten thousand aircraft is the
     // whole context of the click. Only ours are claimed — anything else is
     // still empty map and still behaves exactly as it did.
+    const shelterHit = (e.features || []).find((f) => f.layer?.id === SHELTER_LAYER_ID);
+    if (shelterHit) { setShelterSel({ geometry: shelterHit.geometry, properties: shelterHit.properties }); return; }
+    setShelterSel(null);
     const hit = (e.features || []).find(isOsirisFeature);
     if (hit) {
       setOsirisFeature({ geometry: hit.geometry, properties: hit.properties });
@@ -1201,7 +1214,7 @@ export default function TruegleMap({
   });
   const dotLayers = osiris.catalogue.filter((l) => l.id !== CCTV);
   const dotLayersOn = dotLayers.filter((l) => osiris.active.has(l.id)).length;
-  const layersOn = dotLayersOn + (camerasOn ? 1 : 0) + (trafficOn ? 1 : 0) + (nukeState.on ? 1 : 0);
+  const layersOn = dotLayersOn + (camerasOn ? 1 : 0) + (trafficOn ? 1 : 0) + (nukeState.on ? 1 : 0) + (shelterState.on ? 1 : 0);
   const allLayersOn = dotLayers.length > 0 && dotLayersOn === dotLayers.length && camerasOn && (!TRAFFIC_AVAILABLE || trafficOn);
   const setAllLayers = useCallback((on) => {
     for (const l of dotLayers) if (osiris.active.has(l.id) !== on) osiris.toggle(l.id);
@@ -1312,7 +1325,7 @@ export default function TruegleMap({
           // Only OUR layers are interactive. Handing maplibre every layer id
           // would make the basemap's own labels and roads swallow clicks that
           // are meant to place a pin.
-          interactiveLayerIds={osirisLayerIds([...osiris.active].filter((id) => id !== 'cctv'))}
+          interactiveLayerIds={[...osirisLayerIds([...osiris.active].filter((id) => id !== 'cctv')), ...(shelterState.on ? [SHELTER_LAYER_ID] : [])]}
           // Right-click on a desktop; press-and-hold on a touch screen. Both
           // open the same menu — see openLocationMenu.
           onContextMenu={handleContextMenu}
@@ -1345,6 +1358,8 @@ export default function TruegleMap({
         <OsirisSources layers={Object.fromEntries(Object.entries(osiris.layers).filter(([id]) => id !== 'cctv'))} />
         <OsirisFeaturePopup feature={osirisFeature} onClose={() => setOsirisFeature(null)} />
         <NukeMapLayer />
+        <ShelterMapLayer features={shelterData.features} />
+        <ShelterPopup feature={shelterSel} onClose={() => setShelterSel(null)} />
 
         {/* Calculated route lines (from DirectionsPanel via MapContext) */}
         {(state.routes || []).map(route => (
@@ -1643,9 +1658,12 @@ export default function TruegleMap({
               if (turningOn) setLayersOpen(false); // the panel takes over; both would crowd a phone
             },
           }}
+          shelters={{ on: shelterState.on, onToggle: () => { shelters.toggle(); announce(shelterState.on ? 'Shelters and supplies off' : 'Shelters and supplies on'); } }}
           onClose={() => setLayersOpen(false)}
         />
       )}
+
+      <ShelterPanel features={shelterData.features} status={shelterData.status} saving={shelterData.saving} onSave={shelterData.saveArea} />
 
       {/* The nuke-radius layer's controls: size, burst, ground zero, what is where, people. */}
       <NukePanel
