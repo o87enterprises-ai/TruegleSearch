@@ -132,6 +132,22 @@ const envVarsSchema = Joi.object({
   // Hunter.io API (OSINT)
   HUNTER_IO_API_KEY: Joi.string().optional().description('Hunter.io API Key'),
 
+  // Extended OSINT microservice & optional native CLI tools (PhoneInfoga, Sherlock, Maigret, Holehe, GHunt, Mosint)
+  OSINT_SERVICE_URL: Joi.string().uri().optional().description('URL of the services/osint-python microservice (e.g. Cloudflare Tunnel, HF Space, or http://localhost:7860)'),
+  OSINT_SERVICE_TOKEN: Joi.string().optional().description('Bearer token for OSINT_SERVICE_URL'),
+  OSINT_SERVICE_TIMEOUT: Joi.number().integer().min(1000).max(120000).default(25000).description('Timeout in ms for extended OSINT service calls'),
+  OSINT_CLI_ENABLED: Joi.boolean().default(false).description('Enable local/VM native OSINT CLI execution via execFile (disabled by default for serverless/Render safety)'),
+  OSINT_PYTHON_BIN: Joi.string().optional().description('Path to Python binary in OSINT venv (used when OSINT_CLI_ENABLED=true)'),
+  PHONEINFOGA_URL: Joi.string().uri().optional().description('Optional PhoneInfoga REST API URL (e.g. http://localhost:5000)'),
+  PHONEINFOGA_BIN: Joi.string().optional().description('Optional PhoneInfoga binary path (when OSINT_CLI_ENABLED=true)'),
+  MOSINT_BIN: Joi.string().optional().description('Optional Mosint binary path (when OSINT_CLI_ENABLED=true)'),
+  SHERLOCK_BIN: Joi.string().optional().description('Optional Sherlock binary path (when OSINT_CLI_ENABLED=true)'),
+  MAIGRET_BIN: Joi.string().optional().description('Optional Maigret binary path (when OSINT_CLI_ENABLED=true)'),
+  HOLEHE_BIN: Joi.string().optional().description('Optional Holehe binary path (when OSINT_CLI_ENABLED=true)'),
+  GHUNT_BIN: Joi.string().optional().description('Optional GHunt binary path (when OSINT_CLI_ENABLED=true)'),
+  NUMVERIFY_API_KEY: Joi.string().optional().description('Optional NumVerify API key for PhoneInfoga'),
+  GOOGLE_CSE_CX: Joi.string().optional().description('Optional Google Custom Search CX for PhoneInfoga'),
+
   // Shodan API
   SHODAN_API_KEY: Joi.string().optional().description('Shodan API Key'),
 
@@ -494,6 +510,24 @@ const config = {
     apiKey: envVars.HUNTER_IO_API_KEY,
   },
 
+  // Extended OSINT Microservice & Optional Native CLI
+  osintService: {
+    url: envVars.OSINT_SERVICE_URL ? envVars.OSINT_SERVICE_URL.replace(/\/+$/, '') : '',
+    token: envVars.OSINT_SERVICE_TOKEN || '',
+    timeout: envVars.OSINT_SERVICE_TIMEOUT,
+    cliEnabled: !!envVars.OSINT_CLI_ENABLED,
+    pythonBin: envVars.OSINT_PYTHON_BIN || '',
+    phoneinfogaUrl: envVars.PHONEINFOGA_URL ? envVars.PHONEINFOGA_URL.replace(/\/+$/, '') : '',
+    phoneinfogaBin: envVars.PHONEINFOGA_BIN || '',
+    mosintBin: envVars.MOSINT_BIN || '',
+    sherlockBin: envVars.SHERLOCK_BIN || '',
+    maigretBin: envVars.MAIGRET_BIN || '',
+    holeheBin: envVars.HOLEHE_BIN || '',
+    ghuntBin: envVars.GHUNT_BIN || '',
+    numverifyApiKey: envVars.NUMVERIFY_API_KEY || '',
+    googleCseCx: envVars.GOOGLE_CSE_CX || '',
+  },
+
   // Shodan API
   shodan: {
     apiKey: envVars.SHODAN_API_KEY,
@@ -639,6 +673,12 @@ config.getSafeConfig = () => {
     if (safeConfig.hunterIo.apiKey) {
       safeConfig.hunterIo.apiKey = '***MASKED***';
     }
+  }
+
+  if (safeConfig.osintService) {
+    safeConfig.osintService = { ...safeConfig.osintService };
+    if (safeConfig.osintService.token) safeConfig.osintService.token = '***MASKED***';
+    if (safeConfig.osintService.numverifyApiKey) safeConfig.osintService.numverifyApiKey = '***MASKED***';
   }
 
   if (safeConfig.shodan) {

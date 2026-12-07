@@ -80,11 +80,13 @@ function itemsFor(toolId, res, query) {
   if (!res || res.error) return [];
   const val = res._value || query; // the value this tool was actually run on
   if (toolId === 'username') {
-    return (res.platforms || []).map((p) => ({
-      id: `u:${p.name}`,
+    const sorted = [...(res.platforms || [])].sort((a, b) => (b.exists === true ? 1 : 0) - (a.exists === true ? 1 : 0));
+    return sorted.map((p) => ({
+      id: `u:${p.name}:${p.url}`,
       tool: 'username',
       title: p.name,
-      detail: p.exists === true ? 'Confirmed account exists'
+      source: p.source || null,
+      detail: p.exists === true ? `Confirmed account exists${p.source ? ` (${p.source})` : ''}`
         : p.exists === false ? 'No account found'
         : 'Candidate — verify manually',
       url: p.url,
@@ -94,8 +96,50 @@ function itemsFor(toolId, res, query) {
   }
   const d = res.data || {};
   if (toolId === 'ip') return [{ id: 'ip', tool: 'ip', title: `IP ${d.ip || val}`, detail: [d.city, d.region, d.country, d.org].filter(Boolean).join(', '), url: d.loc ? `https://www.google.com/maps?q=${d.loc}` : null }];
-  if (toolId === 'phone') return [{ id: 'phone', tool: 'phone', title: `Phone ${d.formats?.international || d.input || val}`, detail: d.valid ? `${(d.type || 'unknown').replace(/_/g, ' ')} · ${d.countryName || d.country || ''}` : 'Not a valid number' }];
-  if (toolId === 'email') return [{ id: 'email', tool: 'email', title: d.email || val, detail: `${d.mxFound ? 'Domain accepts mail' : 'No MX'}${d.disposable ? ' · disposable' : ''}${d.role ? ' · role address' : ''}${d.gravatarExists ? ' · Gravatar found' : ''}`, url: d.gravatarUrl || null }];
+  if (toolId === 'phone') {
+    const parts = d.valid
+      ? [(d.type || 'unknown').replace(/_/g, ' '), d.carrier, d.location, d.countryName || d.country].filter(Boolean)
+      : ['Not a valid number'];
+    return [{ id: 'phone', tool: 'phone', title: `Phone ${d.formats?.international || d.input || val}`, detail: parts.join(' · ') }];
+  }
+  if (toolId === 'email') {
+    const ext = d.extended || {};
+    const holeheSites = (ext.holehe?.ok && Array.isArray(ext.holehe.found))
+      ? ext.holehe.found.map((s) => s.site).filter(Boolean)
+      : [];
+    const items = [{
+      id: 'email',
+      tool: 'email',
+      title: d.email || val,
+      detail: `${d.mxFound ? 'Domain accepts mail' : 'No MX'}${d.disposable ? ' · disposable' : ''}${d.role ? ' · role address' : ''}${d.gravatarExists ? ' · Gravatar found' : ''}${holeheSites.length ? ` · Holehe: ${holeheSites.length} registered site(s)` : ''}`,
+      url: d.gravatarUrl || null,
+    }];
+    if (holeheSites.length) {
+      items.push({
+        id: 'email:holehe',
+        tool: 'email',
+        title: `Holehe (${holeheSites.length} registered)`,
+        detail: holeheSites.join(', '),
+      });
+    }
+    if (ext.ghunt?.ok) {
+      items.push({
+        id: 'email:ghunt',
+        tool: 'email',
+        title: 'GHunt Google Intel',
+        detail: typeof ext.ghunt.data === 'object' ? JSON.stringify(ext.ghunt.data).slice(0, 220) : (ext.ghunt.raw || 'Google account details found'),
+      });
+    }
+    if (ext.mosint?.ok && ext.mosint.raw) {
+      items.push({
+        id: 'email:mosint',
+        tool: 'email',
+        title: 'Mosint Email Intel',
+        detail: ext.mosint.raw.replace(/\s+/g, ' ').slice(0, 220),
+      });
+    }
+    return items;
+  }
   if (toolId === 'whois') return [{ id: 'whois', tool: 'whois', title: `WHOIS ${d.domain || val}`, detail: [d.registrar, d.registeredOn && new Date(d.registeredOn).toLocaleDateString()].filter(Boolean).join(' · ') }];
   if (toolId === 'dns') return [{ id: 'dns', tool: 'dns', title: `DNS ${val}`, detail: (d.Answer || []).map((a) => a.data).join(', ') || 'No records' }];
   return [];
@@ -250,6 +294,19 @@ export default function OSINTToolsPanel({ initialQuery = '', initialTool = '' })
   const [splitUrl, setSplitUrl] = useState(null);          // below-debrief split view
   const [splitBlocked, setSplitBlocked] = useState(false);
   const [gated, setGated] = useState(false);               // free investigation spent
+  const [capabilities, setCapabilities] = useState(null);  // active extended OSINT packages
+
+  useEffect(() => {
+    let alive = true;
+    // Re-checked every minute so the status light follows the service up and down.
+    const check = () => fetch(`${BACKEND}/api/osint/capabilities`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (alive) setCapabilities(j?.success ? j : { offline: true }); })
+      .catch(() => { if (alive) setCapabilities({ offline: true }); });
+    check();
+    const timer = setInterval(check, 60000);
+    return () => { alive = false; clearInterval(timer); };
+  }, []);
 
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -440,6 +497,10 @@ export default function OSINTToolsPanel({ initialQuery = '', initialTool = '' })
               ? `${freeLeft} free investigation${freeLeft === 1 ? '' : 's'} left · a free account lifts the limit`
               : 'Free investigation used · a free account lifts the limit'}
           </p>
+        )}
+        {capabilities && <DeepScanLight online={capabilities.microserviceReachable === true} />}
+        {capabilities?.microserviceReachable && (
+          <ExtendedPackagesBar tools={capabilities.tools} configured={capabilities.configured} />
         )}
       </div>
 
@@ -849,6 +910,9 @@ function FindingCard({ toolId, res, query, gathered, onToggleGather, onPreview, 
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm text-white/90 truncate">{it.title}</span>
                     <StatusBadge status={it.status} checkable={it.checkable} />
+                    {it.source && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300/80 uppercase">{it.source}</span>
+                    )}
                   </div>
                   <div className="text-[11px] text-white/30 truncate">{it.url}</div>
                 </div>
@@ -1093,6 +1157,10 @@ function Flag({ label, on, goodWhenOff }) {
 
 function EmailResult({ data }) {
   if (!data) return null;
+  const ext = data.extended || null;
+  const holehe = ext?.holehe || null;
+  const ghunt = ext?.ghunt || null;
+  const mosint = ext?.mosint || null;
   return (
     <div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
@@ -1108,9 +1176,49 @@ function EmailResult({ data }) {
         <Flag label="Gravatar profile found" on={data.gravatarExists} />
       </div>
       {data.gravatarUrl && (
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 mb-3">
           <img src={data.gravatarUrl} alt="Gravatar" className="w-12 h-12 rounded-lg border border-white/10" />
           <a href={data.gravatarUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-cyan-400 hover:text-cyan-300 flex items-center gap-1"><ExternalLink size={12} /> View Gravatar</a>
+        </div>
+      )}
+      {holehe && (
+        <div className="mt-3 pt-3 border-t border-white/10">
+          <div className="text-[11px] uppercase tracking-wide text-cyan-300/60 mb-1.5">
+            Holehe · {holehe.ok ? `${holehe.found?.length || 0} registered (${holehe.checked || 0} checked${holehe.partial ? ', partial' : ''})` : (holehe.error || 'unavailable')}
+          </div>
+          {holehe.ok && Array.isArray(holehe.found) && holehe.found.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {holehe.found.map((f, i) => (
+                <span key={`${f.site}-${i}`} className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-200">
+                  {f.site}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {ghunt && (
+        <div className="mt-3 pt-3 border-t border-white/10">
+          <div className="text-[11px] uppercase tracking-wide text-cyan-300/60 mb-1">GHunt · Google account intel</div>
+          {ghunt.ok ? (
+            <pre className="text-xs font-mono text-white/80 bg-black/40 border border-white/10 rounded-lg p-2 max-h-44 overflow-auto whitespace-pre-wrap break-all">
+              {ghunt.data ? JSON.stringify(ghunt.data, null, 2) : ghunt.raw}
+            </pre>
+          ) : (
+            <p className="text-xs text-white/40">{ghunt.error || 'Not configured'}</p>
+          )}
+        </div>
+      )}
+      {mosint && (
+        <div className="mt-3 pt-3 border-t border-white/10">
+          <div className="text-[11px] uppercase tracking-wide text-cyan-300/60 mb-1">Mosint · breach & leak intel</div>
+          {mosint.ok && mosint.raw ? (
+            <pre className="text-xs font-mono text-white/80 bg-black/40 border border-white/10 rounded-lg p-2 max-h-44 overflow-auto whitespace-pre-wrap break-all">
+              {mosint.raw}
+            </pre>
+          ) : (
+            <p className="text-xs text-white/40">{mosint.error || 'Unavailable'}</p>
+          )}
         </div>
       )}
     </div>
@@ -1128,6 +1236,8 @@ function PhoneResult({ data }) {
     );
   }
   const f = data.formats || {};
+  const ext = data.extended || null;
+  const pi = ext?.phoneinfoga || null;
   return (
     <div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-3">
@@ -1135,13 +1245,64 @@ function PhoneResult({ data }) {
         <Field label="Calling code" value={data.callingCode} />
         <Field label="Line type" value={(data.type || 'unknown').replace(/_/g, ' ')} />
         <Field label="National number" value={data.nationalNumber} />
+        <Field label="Carrier" value={data.carrier || ext?.carrier} />
+        <Field label="Location" value={data.location || ext?.location} />
       </div>
       <div className="space-y-1.5">
         <Field label="International" value={f.international} />
         <Field label="National" value={f.national} />
         <Field label="E.164" value={f.e164} />
       </div>
+      {pi && (
+        <div className="mt-3 pt-3 border-t border-white/10">
+          <div className="text-[11px] uppercase tracking-wide text-cyan-300/60 mb-1">PhoneInfoga</div>
+          {pi.ok ? (
+            <pre className="text-xs font-mono text-white/80 bg-black/40 border border-white/10 rounded-lg p-2 max-h-44 overflow-auto whitespace-pre-wrap break-all">
+              {pi.raw || JSON.stringify(pi.scanners || pi.validation || pi, null, 2)}
+            </pre>
+          ) : (
+            <p className="text-xs text-white/40">{pi.error || 'Unavailable'}</p>
+          )}
+        </div>
+      )}
       {f.uri && <a href={f.uri} className="inline-flex items-center gap-1 mt-3 text-xs text-cyan-400 hover:text-cyan-300"><Phone size={12} /> Call</a>}
+    </div>
+  );
+}
+
+function DeepScanLight({ online }) {
+  return (
+    <div role="status" data-deepscan={online ? 'online' : 'offline'} className="mt-2 flex items-center justify-center gap-1.5 text-[11px]">
+      <span className={`h-2 w-2 rounded-full ${online ? 'bg-emerald-400 shadow-[0_0_8px_2px_rgba(52,211,153,0.7)] animate-pulse' : 'bg-white/25'}`} />
+      <span className={online ? 'text-emerald-300' : 'text-white/40'}>{online ? 'Deep scan online' : 'Deep scan offline'}</span>
+    </div>
+  );
+}
+
+function ExtendedPackagesBar({ tools, configured }) {
+  const list = [
+    ['PhoneInfoga', tools.phoneinfoga],
+    ['Sherlock', tools.sherlock],
+    ['Maigret', tools.maigret],
+    ['Holehe', tools.holehe],
+    ['GHunt', tools.ghunt && tools.ghuntConfigured !== false],
+    ['Mosint', tools.mosint],
+  ];
+  const anyActive = list.some(([, on]) => on);
+  if (!configured && !anyActive) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+      <span className="text-[10px] uppercase tracking-wider text-cyan-300/40">Extended OSINT:</span>
+      {list.map(([label, on]) => (
+        <span
+          key={label}
+          className={`text-[10px] px-1.5 py-0.5 rounded border ${
+            on ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-white/5 border-white/10 text-white/35'
+          }`}
+        >
+          {label}
+        </span>
+      ))}
     </div>
   );
 }

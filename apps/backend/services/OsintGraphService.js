@@ -125,6 +125,14 @@ function artifactsFor(entityId, data, add) {
   // username
   (data.usernameCheck?.results || []).filter((r) => r.found && r.profile).forEach((r) =>
     add(entityId, r.profile, `${r.platform}`, 'profile', 'profile_on'));
+  (data.extendedUsername?.found || []).slice(0, 25).forEach((r) =>
+    add(entityId, r.url, `${r.site}${r.tool ? ` (${r.tool})` : ''}`, 'profile', 'profile_on'));
+  // extended email (holehe registered sites)
+  (data.extendedEmail?.holehe?.found || []).slice(0, 25).forEach((h) =>
+    add(entityId, `service:${h.site}`, h.site, 'service', 'registered_on'));
+  // extended domain (dnstwist lookalikes)
+  (data.extendedDomain?.registered || []).slice(0, 15).forEach((d) =>
+    add(entityId, `https://${d.domain}`, d.domain, 'lookalike_domain', 'lookalike_of'));
   // person / phone — public directory deep links
   // Gravatar is a person's own profile, so its linked accounts are asserted by
   // the subject rather than guessed by us — worth their own edge label.

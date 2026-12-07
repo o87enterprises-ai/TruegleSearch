@@ -19,3 +19,8 @@ services:
         sync: false
       - key: DATABASE_URL
         sync: false
+      # Optional: services/osint-python. Unset = deep scan shows offline.
+      - key: OSINT_SERVICE_URL
+        sync: false
+      - key: OSINT_SERVICE_TOKEN
+        sync: false

@@ -28,6 +28,20 @@ export const osintAPI = {
   // Get account information
   getAccountInfo: () => 
     api.get('/osint/account-info'),
+
+  // Extended OSINT package capabilities (PhoneInfoga, Sherlock, Maigret, Holehe, GHunt, Mosint)
+  getCapabilities: () =>
+    api.get('/osint/capabilities'),
+
+  // Extended OSINT lookups
+  lookupPhone: (number, country) =>
+    api.post('/osint/phone', { number, ...(country ? { country } : {}) }),
+
+  lookupUsername: (username) =>
+    api.post('/osint/username', { username }),
+
+  lookupEmail: (email) =>
+    api.post('/osint/email', { email }),
 };
 
 // Shodan API

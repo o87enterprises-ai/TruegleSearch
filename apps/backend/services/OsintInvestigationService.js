@@ -12,6 +12,7 @@
  */
 
 const L = require('./OsintLookups');
+const OsintServiceClient = require('./OsintServiceClient');
 const OsintGraph = require('./OsintGraphService');
 const UnifiedAIService = require('./UnifiedAIService');
 const attribution = require('../utils/nepheshAttribution');
@@ -201,10 +202,11 @@ async function gather(entities) {
       const f = { entity: ent, data: {} };
       try {
         if (ent.type === 'domain') {
-          const [whois, dns, ct, wb] = await Promise.all([
+          const [whois, dns, ct, wb, extDomain] = await Promise.all([
             L.whois(ent.value), L.dns(ent.value), L.certTransparency(ent.value), L.wayback(ent.value),
+            OsintServiceClient.isConfigured() ? OsintServiceClient.lookupDomain(ent.value) : Promise.resolve(null),
           ]);
-          f.data = { whois, dns, certTransparency: ct, wayback: wb };
+          f.data = { whois, dns, certTransparency: ct, wayback: wb, extendedDomain: extDomain };
         } else if (ent.type === 'ip') {
           f.data = { ipGeo: await L.ipGeo(ent.value) };
         } else if (ent.type === 'email') {
@@ -219,11 +221,12 @@ async function gather(entities) {
           // two that a server can genuinely ask. Everything settles
           // independently so one rate-limit cannot empty the section.
           const localPart = String(ent.value).split('@')[0];
-          const [intel, grav, gh, handles] = await Promise.all([
+          const [intel, grav, gh, handles, extEmail] = await Promise.all([
             L.emailIntel(ent.value),
             L.gravatarProfile(ent.value),
             L.githubByEmail(ent.value),
             L.RE.username.test(localPart) ? L.usernameCheck(localPart) : Promise.resolve(null),
+            OsintServiceClient.isConfigured() ? OsintServiceClient.lookupEmail(ent.value) : Promise.resolve(null),
           ]);
           f.data = {
             emailIntel: intel,
@@ -232,11 +235,20 @@ async function gather(entities) {
             // Labelled as DERIVED so a report never implies the user told us
             // this handle — it was inferred from the address.
             usernameCheck: handles ? { ...handles, derivedFrom: 'email local-part', username: localPart } : null,
+            extendedEmail: extEmail,
           };
         } else if (ent.type === 'phone') {
-          f.data = { phoneIntel: L.phoneIntel(ent.value), phoneSearch: L.phoneSearchLinks(ent.value) };
+          const [phoneIntel, extPhone] = await Promise.all([
+            Promise.resolve(L.phoneIntel(ent.value)),
+            OsintServiceClient.isConfigured() ? OsintServiceClient.lookupPhone(ent.value) : Promise.resolve(null),
+          ]);
+          f.data = { phoneIntel, phoneSearch: L.phoneSearchLinks(ent.value), extendedPhone: extPhone };
         } else if (ent.type === 'username') {
-          f.data = { usernameCheck: await L.usernameCheck(ent.value) };
+          const [usernameCheck, extUsername] = await Promise.all([
+            L.usernameCheck(ent.value),
+            OsintServiceClient.isConfigured() ? OsintServiceClient.lookupUsername(ent.value) : Promise.resolve(null),
+          ]);
+          f.data = { usernameCheck, extendedUsername: extUsername };
         } else if (ent.type === 'person') {
           f.data = { peopleSearch: L.peopleSearchLinks({ name: ent.value, city: ent.city, state: ent.state }) };
         }
@@ -259,6 +271,7 @@ function extractArtifacts(findings) {
     (d.certTransparency?.subdomains || []).slice(0, 10).forEach((s) => push(`subdomain: ${s}`, `https://${s}`));
     if (d.wayback?.archived) push('Wayback snapshot', d.wayback.snapshot);
     (d.usernameCheck?.results || []).filter((r) => r.found && r.profile).forEach((r) => push(`${r.platform} profile`, r.profile));
+    (d.extendedUsername?.found || []).slice(0, 25).forEach((r) => push(`${r.site} (${r.tool || 'osint'})`, r.url));
     if (d.emailIntel?.gravatarUrl) push('Gravatar avatar', d.emailIntel.gravatarUrl);
     // Self-published profile + the accounts its owner linked to it.
     if (d.gravatar?.found) push('Gravatar profile', d.gravatar.profileUrl);
