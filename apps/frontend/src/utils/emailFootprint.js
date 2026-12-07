@@ -139,3 +139,35 @@ export function defaultRequest() {
     return { status: r.status, data: await r.text() };
   };
 }
+
+// ── Breach history (XposedOrNot, free, no key). Shows which sites leaked this address, which
+// is the best free signal for accounts made years ago. The address is sent to XposedOrNot only.
+// "Dating" flags are matched on name/domain; deletion help is a Truegle search, never an invented URL.
+export const DATING_RE = /match\.com|okcupid|plentyoffish|\bpof\b|tinder|bumble|hinge|badoo|grindr|zoosk|eharmony|ashley|adultfriend|friendfinder|fling|meetme|skout|happn|lovoo|coffeemeetsbagel|christianmingle|jdate|elitesingles|tagged|hornet|scruff|feeld|mingle2|datehookup|fetlife|seeking|silversingles|ourtime|chemistry|spark\.?networks|datingdirect|cupid|lovescout|zoosk|hily|badoo|waplog|loveagain/i;
+
+export const DATING_APPS = ['Tinder', 'Bumble', 'Hinge', 'Match', 'OkCupid', 'Plenty of Fish', 'Badoo', 'Grindr', 'Zoosk', 'eHarmony', 'Coffee Meets Bagel', 'Happn', 'Feeld', 'MeetMe', 'Ashley Madison', 'AdultFriendFinder', 'Facebook Dating', 'Raya', 'The League', 'Her'];
+
+export async function lookupBreaches(rawEmail, { request, timeoutMs = 15000 } = {}) {
+  const email = normalizeEmail(rawEmail);
+  if (!email) throw new Error('Enter a valid email address.');
+  try {
+    const res = await Promise.race([
+      request({ url: `https://api.xposedornot.com/v1/breach-analytics?email=${encodeURIComponent(email)}`, method: 'GET', headers: { Accept: 'application/json' } }),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), timeoutMs)),
+    ]);
+    const j = asJson(res || {});
+    if (!res || res.status !== 200 || !j) return { state: 'unknown', items: [] };
+    const list = j.ExposedBreaches?.breaches_details;
+    if (!list) return { state: 'none', items: [] }; // service returns nulls when the address is in no breach
+    const items = list.map((b) => ({
+      name: String(b.breach || ''),
+      domain: String(b.domain || ''),
+      year: String(b.xposed_date || ''),
+      data: String(b.xposed_data || '').split(';').map((s) => s.trim()).filter(Boolean),
+      dating: DATING_RE.test(`${b.breach} ${b.domain}`),
+    })).sort((a, b) => (b.dating - a.dating) || a.name.localeCompare(b.name));
+    return { state: 'found', items };
+  } catch {
+    return { state: 'unknown', items: [] };
+  }
+}
