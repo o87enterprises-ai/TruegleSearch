@@ -2624,6 +2624,14 @@
         "body": "services/osint-python/start.ps1 runs the Python tools behind a Cloudflare tunnel; Render needs OSINT_SERVICE_URL + OSINT_SERVICE_TOKEN. Page shows a Deep scan online/offline light. Do NOT mention the owner's laptop in public UI. Recovery email/phone fragments are deliberately stripped.",
         "ts": "2026-12-07",
         "created": "2026-12-07"
+      },
+      "video-index": {
+        "Id": "video-index",
+        "Type": "decision",
+        "Label": "Anonymous video index (migration 030)",
+        "body": "services/VideoIndex.js + video_index table, separate from media_signals (the Up-next pool). Read only on Videos page 1 when YouTube degraded or under 5 results. YouTube API data expires after 30 days. Cap 500k rows (owner has not confirmed).",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
       }
     },
     "thread": {
@@ -3319,6 +3327,15 @@
         "status": "open",
         "ts": "2026-12-06",
         "created": "2026-12-06"
+      },
+      "video-index-verify": {
+        "Id": "video-index-verify",
+        "Type": "thread",
+        "Label": "Video index: verify SQL on real Postgres, merge PR",
+        "body": "Branch claude/video-index. Owner to confirm cap and degraded-or-thin; after merge check Render boot log for Auto-migration 030 warnings.",
+        "status": "open",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
       }
     },
     "entity": {
