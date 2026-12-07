@@ -10,6 +10,7 @@ import { getNASAEarthTextureUrl, GIBS_ATTRIBUTION } from './utils/nasaGibsHelper
 import { buildEquirectangularEarth, EARTH_ATTRIBUTION } from './utils/earthTexture';
 import { onMapZoomRequest } from './utils/mapZoomBus';
 import NukeGlobeRings from './nuke/NukeGlobeRings';
+import { ShelterGlobePins } from './shelters/ShelterWorldPins';
 import { MAP_VIEW_MODES } from './config/constants';
 import './styles/AzimuthalGlobe.css';
 
@@ -381,6 +382,7 @@ export default function Globe3D({
               />
             ))}
 
+            <ShelterGlobePins globeRadius={globeRadius} />
             <NukeGlobeRings globeRadius={globeRadius} />
 
             {routes.map((route) => (

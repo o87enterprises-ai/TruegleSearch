@@ -212,3 +212,21 @@ export async function nearbyCached(lat, lng, km = 25, limit = 8) {
 
 export const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 export const compass = (deg) => COMPASS[Math.round(deg / 45) % 8];
+
+/** Every place saved on this device (all cells), for the world views. Device only, no network. */
+export async function loadAllCached(max = 2500) {
+  const d = await db();
+  const lists = [];
+  if (!d) mem.forEach((v, k) => { if (k.startsWith('v2_')) lists.push(v.features || []); });
+  else {
+    await new Promise((res) => {
+      const r = d.transaction('cells').objectStore('cells').openCursor();
+      r.onsuccess = () => { const c = r.result; if (c) { if (String(c.key).startsWith('v2_')) lists.push(c.value?.features || []); c.continue(); } else res(); };
+      r.onerror = res;
+    });
+  }
+  const all = dedupe(lists.flat());
+  if (all.length <= max) return all;
+  const step = all.length / max; // thin evenly rather than cut a region off
+  return Array.from({ length: max }, (_, i) => all[Math.floor(i * step)]);
+}
