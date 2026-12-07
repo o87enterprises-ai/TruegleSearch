@@ -3319,6 +3319,15 @@
         "status": "open",
         "ts": "2026-12-06",
         "created": "2026-12-06"
+      },
+      "video-index": {
+        "Id": "video-index",
+        "Type": "thread",
+        "Label": "Persistent plain-text video index (cut YouTube quota)",
+        "body": "Plan + measured sizes in docs/HANDOFF-video-index.md. Neon free=1GB, live DB ~13MB. Slim row 359B -> ~500k rows in 300MB. Leave search_queries alone (owner-made API-call cache). Anonymous catalogue only. Verify YouTube API retention terms before expiry rule. Migration 030 must be applied to prod Neon.",
+        "status": "open",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
       }
     },
     "entity": {
