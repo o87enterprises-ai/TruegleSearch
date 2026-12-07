@@ -35,3 +35,19 @@ describe('iOS download', () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe('iOS landing offer', () => {
+  it('swaps in the Home Screen steps for the APK button', async () => {
+    const { MemoryRouter } = await import('react-router-dom');
+    const { default: AppOffer } = await import('./AppOffer');
+    const { vi } = await import('vitest');
+    vi.useFakeTimers();
+    setUa(IPHONE);
+    render(<MemoryRouter initialEntries={['/']}><AppOffer /></MemoryRouter>);
+    await vi.advanceTimersByTimeAsync(6100);
+    expect(screen.getByText('Get Truegle on your iPhone')).toBeInTheDocument();
+    expect(screen.getByText(/Tap “Add to Home Screen”/)).toBeInTheDocument();
+    expect(document.querySelector('[data-app-offer-download]')).toBeNull();
+    vi.useRealTimers();
+  });
+});
