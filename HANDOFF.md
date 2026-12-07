@@ -3,6 +3,15 @@ _Last updated: 2026-09-25. Supersedes all prior handoff docs._
 
 ---
 
+## 🗓️ 2026-12-06 — Anonymous video index (PR #249)
+
+- New `video_index` table (migration 030, applies itself at server boot; no manual Neon step, no new env vars) + `services/VideoIndex.js`. Written from search results and plays; read only to top up Videos/Tube page one when YouTube is degraded or under 5 results.
+- Not in `media_signals`: that is the "Up next" pool every visitor is offered.
+- YouTube/Vimeo/Dailymotion only. Safe-Search-off searches are not indexed. YouTube API data expires after 30 days (developer policy III.E.4). Cap 500k rows. Owner confirmed both the cap and backup-only reading (2026-12-06).
+- **SQL verified** 2026-12-06 on PGlite (Postgres 19): migrations, insert/upsert, full-text search, expiry, cap. Not verified on Neon or live. 
+
+---
+
 ## 🗓️ 2026-12-06 — Extended OSINT package integration (PhoneInfoga, Sherlock, Maigret, Holehe, GHunt, Mosint)
 
 - **Architecture ($0, Render + Vercel compatible):** Replaced the pasted plan's Docker/`/home/ubuntu/osint-venv` assumptions (Oracle always-free is used up; Vercel standby and Render free 512 MB cannot run Python/Go toolchains locally) with a unified `apps/backend/services/OsintServiceClient.js` that talks to `services/osint-python/` (`OSINT_SERVICE_URL` + Bearer `OSINT_SERVICE_TOKEN` — e.g. run locally behind a free Cloudflare Tunnel or Docker container), optional standalone `PHONEINFOGA_URL`, or optional native CLI (`OSINT_CLI_ENABLED=true` via `execFile`, no shell). Inert when unconfigured.

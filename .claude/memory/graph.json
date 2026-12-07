@@ -2624,6 +2624,14 @@
         "body": "services/osint-python/start.ps1 runs the Python tools behind a Cloudflare tunnel; Render needs OSINT_SERVICE_URL + OSINT_SERVICE_TOKEN. Page shows a Deep scan online/offline light. Do NOT mention the owner's laptop in public UI. Recovery email/phone fragments are deliberately stripped.",
         "ts": "2026-12-07",
         "created": "2026-12-07"
+      },
+      "video-index": {
+        "Id": "video-index",
+        "Type": "decision",
+        "Label": "Anonymous video index (migration 030)",
+        "body": "services/VideoIndex.js + video_index table, separate from media_signals (the Up-next pool). Owner confirmed 2026-12-06: cap 500k rows; read only on Videos page 1 when YouTube degraded or under 5 results. YouTube API data expires after 30 days.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
       }
     },
     "thread": {
@@ -3320,11 +3328,11 @@
         "ts": "2026-12-06",
         "created": "2026-12-06"
       },
-      "video-index": {
-        "Id": "video-index",
+      "video-index-verify": {
+        "Id": "video-index-verify",
         "Type": "thread",
-        "Label": "Persistent plain-text video index (cut YouTube quota)",
-        "body": "Plan + measured sizes in docs/HANDOFF-video-index.md. Neon free=1GB, live DB ~13MB. Slim row 359B -> ~500k rows in 300MB. Leave search_queries alone (owner-made API-call cache). Anonymous catalogue only. Verify YouTube API retention terms before expiry rule. Migration 030 must be applied to prod Neon.",
+        "Label": "Video index: merge PR #249",
+        "body": "SQL verified on PGlite; defaults confirmed. After merge check Render boot log for Auto-migration 030 warnings.",
         "status": "open",
         "ts": "2026-12-07",
         "created": "2026-12-07"
