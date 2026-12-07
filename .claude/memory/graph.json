@@ -2632,6 +2632,22 @@
         "body": "services/VideoIndex.js + video_index table, separate from media_signals (the Up-next pool). Owner confirmed 2026-12-06: cap 500k rows; read only on Videos page 1 when YouTube degraded or under 5 results. YouTube API data expires after 30 days.",
         "ts": "2026-12-07",
         "created": "2026-12-07"
+      },
+      "d-ios-download": {
+        "Id": "d-ios-download",
+        "Type": "decision",
+        "Label": "iOS 'download' = Add to Home Screen card (no App Store)",
+        "body": "Real iOS app needs Apple Developer Program $99/yr (violates $0 budget) and Apple has no APK-style direct download. So iOS 'download' is components/ui/IosDownload.jsx (3 illustrated steps: Share > Add to Home Screen > Add), gated by utils/ios.js showIosLink() (iOS, not standalone, not Capacitor). Shown in InstallTruegle dialog (own section) and /offline. If the owner ever approves the $99, a Capacitor iOS shell (apps/android is the template) + TestFlight is the upgrade path; Nearby stays Android-only.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "d-ios-landing-offer": {
+        "Id": "d-ios-landing-offer",
+        "Type": "decision",
+        "Label": "iOS gets the landing-page AppOffer popup too",
+        "body": "AppOffer.jsx is now platform-aware: Android = APK button, iOS (showIosLink) = Add-to-Home-Screen steps via IosDownload bare. TrailGuideOffer also skips iOS so two popups never race. Same 6s delay, 3-week dismiss memory (shared DISMISS_KEY). Owner approved 2026-12-07.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
       }
     },
     "thread": {
