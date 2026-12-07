@@ -9,6 +9,7 @@ import { tiktokNeedsRelay, tiktokRelaySrc } from '../../utils/tiktokRelay';
 import { IS_IOS } from '../../utils/isIOS';
 import { useRumbleSrc } from '../../utils/rumbleEmbed';
 import { useLocalSrc } from '../../hooks/useLocalSrc';
+import { usePageSource } from '../../hooks/usePageSource';
 
 export { PLAYER_SANDBOX };
 
@@ -78,7 +79,7 @@ function useWidth(ref, active) {
 }
 
 const PlayerScreen = forwardRef(function PlayerScreen({
-  source, mediaRef, frameRef, onEnded, onError, maxHeight, fill = false, compact = false,
+  source: given, mediaRef, frameRef, onEnded, onError, maxHeight, fill = false, compact = false,
   // TikTok's controllable player could not run (blank, errored) — show the
   // older card player, which draws the video but cannot be commanded.
   tiktokCard = false,
@@ -109,7 +110,7 @@ const PlayerScreen = forwardRef(function PlayerScreen({
   // apart, previewable by holding. Otherwise it's four Truegle creators and
   // their latest uploads: real things to press, and the roster in front of
   // people.
-  if (!source) {
+  if (!given) {
     const browsing = browseLoading || (browse && browse.length > 0);
     return (
       <div ref={ref} className={`w-full ${browsing ? '' : 'overflow-y-auto'} ${fill ? 'flex flex-col flex-1 min-h-0' : ''}`}>
@@ -121,6 +122,8 @@ const PlayerScreen = forwardRef(function PlayerScreen({
     );
   }
 
+  // A result that is only a web page: find its player first (hooks/usePageSource).
+  const { source, finding, none } = usePageSource(given);
   const { kind, title } = source;
   // Rumble: swap the guessed embed for the real one (utils/rumbleEmbed.js).
   // Below the idle return on purpose: the idle render calls no hooks at all,
@@ -277,8 +280,11 @@ const PlayerScreen = forwardRef(function PlayerScreen({
   } : undefined;
 
   // No frame means no load event, so say "loaded" ourselves or the spinner stays.
-  const linkOnly = isLinkOnly(src);
+  const linkOnly = none || isLinkOnly(src);
   useEffect(() => { if (linkOnly) onFrameLoad?.(); }, [linkOnly, src]); // eslint-disable-line react-hooks/exhaustive-deps
+  const outUrl = none ? source.src : urlFromKey(mediaKey(source)) || source.pageUrl || src;
+  let outName = 'the site';
+  if (linkOnly) { try { outName = none ? new URL(outUrl).hostname.replace(/^www\./, '') : 'Dailymotion'; } catch { /* keep "the site" */ } }
 
   return (
     <div
@@ -291,14 +297,18 @@ const PlayerScreen = forwardRef(function PlayerScreen({
       className={`relative w-full bg-black ${fill ? `flex-1 min-h-0${portrait ? ' flex justify-center' : ' flex items-center justify-center'}` : ''}`}
       style={fill && !portrait ? { containerType: 'size' } : undefined}
     >
-      {linkOnly ? (
+      {finding ? (
+        <div data-finding-player="" className="px-4 py-8 text-center text-xs text-white/50">Looking for a player…</div>
+      ) : linkOnly ? (
         <div data-link-only="" className="flex flex-col items-center justify-center gap-3 px-4 py-8 text-center">
           <p className="text-sm text-white/80 line-clamp-2">{title || 'This video'}</p>
-          <p className="text-xs text-white/50">Dailymotion doesn’t let Truegle play its videos here.</p>
+          <p className="text-xs text-white/50">
+            {none ? 'No player Truegle can use was found on this page.' : 'Dailymotion doesn’t let Truegle play its videos here.'}
+          </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <a href={urlFromKey(mediaKey(source)) || source.pageUrl || src} target="_blank" rel="noopener noreferrer nofollow"
+            <a href={outUrl} target="_blank" rel="noopener noreferrer nofollow"
               className="rounded-lg bg-cyan-500/20 border border-cyan-400/40 px-4 py-2 text-sm text-cyan-100 hover:bg-cyan-500/30">
-              Open on Dailymotion
+              Open on {outName}
             </a>
             <button type="button" onClick={onEnded}
               className="rounded-lg border border-white/25 px-4 py-2 text-sm text-white hover:bg-white/10">Skip</button>

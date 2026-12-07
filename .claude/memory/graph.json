@@ -2680,6 +2680,14 @@
         "body": "2026-12-07: embeds without a Player ID return 403, and only the paid Edge business tier can create one. The player shows Open on Dailymotion / Skip (isLinkOnly in utils/videoEmbed.js). Do not retry free-account players.",
         "ts": "2026-12-07",
         "created": "2026-12-07"
+      },
+      "play-any-embed": {
+        "Id": "play-any-embed",
+        "Type": "decision",
+        "Label": "If a page has an embed, our player plays it",
+        "body": "Owner 2026-12-07. Unread video results are kind:'page' cards resolved on tap (hooks/usePageSource -> /api/media/resolve).",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
       }
     },
     "thread": {
