@@ -57,28 +57,35 @@
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => b.addEventListener(t, () => send('keyup', key, code)));
   });
 
-  // Landscape thumb sticks: the stick centres wherever the thumb lands and reads one axis only.
+  // Landscape thumb sticks, console style. Each stick centres wherever the thumb lands.
+  //   Left  (#move): up/down = walk forward/back (W/S), left/right = strafe (A/D).
+  //   Right (#look): left/right = turn (arrows). Doom has no vertical look, so up/down does nothing.
   const DEAD = 14; // px of travel before a key is pressed
   const MAX = 40; // beyond this the centre follows the thumb, so reversing stays quick
+  const KEYS = {
+    move: { x: [['a', 65], ['d', 68]], y: [['w', 87], ['s', 83]] },
+    look: { x: [['ArrowLeft', 37], ['ArrowRight', 39]] },
+  };
   document.querySelectorAll('.zone').forEach((zone) => {
-    const d = zone.dataset;
-    const x = d.axis === 'x';
+    const map = KEYS[zone.id];
     const ring = zone.querySelector('.ring');
     const knob = zone.querySelector('.knob');
     let id = null;
-    let origin = 0;
-    let held = 0; // -1, 0 or 1
-    const key = (type, dir) => (dir < 0 ? send(type, d.neg, d.negCode) : send(type, d.pos, d.posCode));
-    const hold = (dir) => {
-      if (dir === held) return;
-      if (held) key('keyup', held);
-      if (dir) key('keydown', dir);
-      held = dir;
+    let ox = 0;
+    let oy = 0;
+    const held = { x: 0, y: 0 }; // -1, 0 or 1 per axis
+    const hold = (axis, dir) => {
+      const k = map[axis];
+      if (!k || dir === held[axis]) return;
+      if (held[axis]) send('keyup', ...k[held[axis] < 0 ? 0 : 1]);
+      if (dir) send('keydown', ...k[dir < 0 ? 0 : 1]);
+      held[axis] = dir;
     };
     const release = (e) => {
       if (e.pointerId !== id) return;
       id = null;
-      hold(0);
+      hold('x', 0);
+      hold('y', 0);
       ring.removeAttribute('style');
       knob.removeAttribute('style');
     };
@@ -87,18 +94,27 @@
       if (id !== null) return;
       id = e.pointerId;
       zone.setPointerCapture(id);
-      origin = x ? e.clientX : e.clientY;
+      ox = e.clientX;
+      oy = e.clientY;
       const r = zone.getBoundingClientRect();
       ring.style.left = `${e.clientX - r.left}px`;
       ring.style.top = `${e.clientY - r.top}px`;
     });
     zone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== id) return;
-      const at = x ? e.clientX : e.clientY;
-      if (Math.abs(at - origin) > MAX) origin = at - Math.sign(at - origin) * MAX;
-      const off = at - origin;
-      knob.style.transform = `translate${x ? 'X' : 'Y'}(${off}px)`;
-      hold(Math.abs(off) < DEAD ? 0 : Math.sign(off));
+      let dx = e.clientX - ox;
+      let dy = e.clientY - oy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > MAX) {
+        // drag the centre along so the stick never saturates far from the thumb
+        ox += (dx / dist) * (dist - MAX);
+        oy += (dy / dist) * (dist - MAX);
+        dx = e.clientX - ox;
+        dy = e.clientY - oy;
+      }
+      knob.style.transform = `translate(${map.x ? dx : 0}px, ${map.y ? dy : 0}px)`;
+      hold('x', Math.abs(dx) < DEAD ? 0 : Math.sign(dx));
+      hold('y', Math.abs(dy) < DEAD ? 0 : Math.sign(dy));
     });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => zone.addEventListener(t, release));
   });
