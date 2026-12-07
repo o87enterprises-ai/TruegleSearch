@@ -5,6 +5,8 @@ _Last updated: 2026-09-25. Supersedes all prior handoff docs._
 
 - **(d)** Shelter pins also on the 3D globe and azimuthal map (`shelters/ShelterWorldPins.jsx`): show SAVED places only (`loadAllCached`, thinned to 2500), no network.
 
+**▶ NEXT (owner's laptop): build + release APK 0.3.0 — follow `apps/android/APK-0.3.0-BUILD-HANDOFF.md`.**
+
 ## 🗓️ 2026-12-07 (c) — Shelters v2 (lakes/reserves/hunting + field notes), tile download, "My range"
 - **New categories** in `shelters/sheltersData.js`: Lakes & rivers (named `natural=water`, `waterway=river`; rivers de-duplicated), Reserves & parks, Hunting areas (WMA/game-land titles, `hunting=yes`, hunting stands). Cache key bumped to `v2_` (old cells ignored).
 - **Field notes** (`shelters/fieldGuide.js`): popup shows typical fish/game/forage by *latitude climate band* + place kind. It is GENERAL knowledge, labelled as such — OSM has no species data. Do not present it as a survey.
