@@ -1,5 +1,10 @@
 # Handoff — persistent plain-text video index (reduce YouTube API quota use)
 
+> **SUPERSEDED 2026-12-07:** another session already built this and merged it as PR #249 (migration `030_video_index.sql`,
+> `services/VideoIndex.js`, `openspec/changes/add-video-index/`; cap 500k rows, YouTube API rows expire after 30 days,
+> read only when YouTube is degraded or results are thin). Use `HANDOFF.md` (2026-12-06 entry) for current state.
+> Kept below for the measured sizing numbers only.
+
 _Written 2026-12-07 from a cloud session. No feature code exists yet: this doc is the plan and the measured facts._
 Read the top of `HANDOFF.md` and the memory digest first; this doc only adds what is NOT there.
 Owner prefers slow, thorough explanations and instructions given 2-3 at a time.
