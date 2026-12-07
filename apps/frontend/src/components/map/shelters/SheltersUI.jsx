@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 import { Source, Layer, Popup } from 'react-map-gl/maplibre';
-import { X, DownloadCloud, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { X, DownloadCloud, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import { useShelters, shelters } from './sheltersStore';
 import { CATEGORIES, SHELTER_MIN_ZOOM } from './sheltersData';
+import { fieldNote } from './fieldGuide';
 
 export const SHELTER_LAYER_ID = 'shelter-pts';
 const colourExpr = ['match', ['get', 'cat'], ...Object.entries(CATEGORIES).flatMap(([k, v]) => [k, v.colour]), '#ffffff'];
@@ -36,18 +38,26 @@ export function ShelterPopup({ feature, onClose }) {
   const cat = CATEGORIES[p.cat];
   const [lng, lat] = feature.geometry.coordinates;
   const closed = /^(private|no|customers|permit)$/.test(p.access);
+  const note = fieldNote({ ...p, lat, lng });
   return (
-    <Popup longitude={lng} latitude={lat} anchor="bottom" closeButton={false} onClose={onClose} maxWidth="300px" className="osiris-popup">
-      <div data-shelter-popup="" className="relative min-w-[220px] max-w-[280px] text-xs">
-        <button type="button" onClick={onClose} aria-label="Close" className="absolute -top-1 -right-1 p-1 rounded text-neutral-400 hover:text-white"><X size={13} /></button>
+    <Popup longitude={lng} latitude={lat} anchor="bottom" closeButton={false} onClose={onClose} maxWidth="300px" className="truegle-popup-shell" style={{ zIndex: 60 }}>
+      <div data-shelter-popup="" className="relative min-w-[220px] max-w-[280px] max-h-[250px] overflow-y-auto rounded-xl border border-white/10 bg-neutral-900/95 p-2.5 text-xs leading-snug text-white shadow-xl [&_p]:text-xs [&_p]:leading-snug">
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute top-1 right-1 p-1 rounded text-neutral-400 hover:text-white"><X size={13} /></button>
         <p className="font-semibold text-white pr-5 leading-snug">{p.name || p.kind}</p>
         <p className="text-neutral-400 mb-1.5"><span style={{ color: cat.colour }}>●</span> {p.kind} · {cat.label}</p>
         <p className={`mb-1.5 rounded px-1.5 py-1 ${closed ? 'bg-red-500/20 text-red-100' : 'bg-white/10 text-white/80'}`}>
           Access (as mapped): <strong>{p.access || 'not stated — assume you may not enter'}</strong>{p.operator ? ` · ${p.operator}` : ''}
         </p>
         {p.description && <p className="text-neutral-300 mb-1.5">{p.description}</p>}
+        {note && (
+          <div data-field-note="" className="mb-1.5 rounded bg-emerald-500/10 px-1.5 py-1">
+            <p className="font-semibold text-emerald-200 mb-0.5">{note.title}</p>
+            {note.lines.map(([k, v]) => <p key={k} className="text-neutral-200 leading-snug"><strong>{k}:</strong> {v}</p>)}
+            <p className="mt-0.5 !text-[10px] text-neutral-400">General knowledge for this kind of place, not a survey of this one. Seasons, licences and bans vary.</p>
+          </div>
+        )}
         <p className="text-neutral-300 leading-snug">{cat.warn}</p>
-        <p className="mt-2 pt-2 border-t border-white/10 text-neutral-500 tabular-nums">{lat.toFixed(4)}, {lng.toFixed(4)} · OpenStreetMap, may be wrong</p>
+        <p className="mt-2 pt-2 border-t border-white/10 !text-[10px] text-neutral-500 tabular-nums">{lat.toFixed(4)}, {lng.toFixed(4)} · OpenStreetMap, may be wrong</p>
       </div>
     </Popup>
   );
@@ -56,16 +66,19 @@ export function ShelterPopup({ feature, onClose }) {
 /** Switches, status and "Save this area". Sits top-left, under the search bar. */
 export function ShelterPanel({ features, status, saving, onSave }) {
   const s = useShelters();
+  const [min, setMin] = useState(false);
   if (!s.on) return null;
   const counts = Object.fromEntries(Object.keys(CATEGORIES).map((c) => [c, features.filter((f) => f.cat === c).length]));
   return (
     <section data-shelter-panel="" aria-label="Shelters and supplies"
-      className="absolute left-2 top-16 z-[46] w-[min(18rem,calc(100%-82px))] rounded-2xl border border-white/10 bg-neutral-900/95 backdrop-blur-xl shadow-2xl text-white p-2.5"
+      className="w-full shrink-0 rounded-2xl border border-white/10 bg-neutral-900/95 backdrop-blur-xl shadow-2xl text-white p-2.5"
       onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center gap-2">
         <h3 className="text-xs font-semibold flex-1">Shelters &amp; supplies</h3>
+        <button type="button" onClick={() => setMin(!min)} aria-label={min ? 'Expand the panel' : 'Minimise the panel'} aria-expanded={!min} className="p-1 rounded-lg hover:bg-white/10">{min ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button>
         <button type="button" onClick={() => shelters.turnOff()} aria-label="Turn shelters and supplies off" className="p-1 rounded-lg hover:bg-white/10"><X size={14} /></button>
       </div>
+      {!min && <>
       <div className="mt-1.5 flex flex-wrap gap-1">
         {Object.entries(CATEGORIES).map(([id, c]) => {
           const off = s.hidden.includes(id);
@@ -86,11 +99,12 @@ export function ShelterPanel({ features, status, saving, onSave }) {
       <button type="button" onClick={onSave} disabled={!!saving?.total || status.state === 'zoom'}
         className="mt-1.5 w-full flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold bg-sky-500/20 text-sky-100 hover:bg-sky-500/30 disabled:opacity-40">
         <DownloadCloud size={13} />
-        {saving?.total ? `Saving ${saving.done}/${saving.total}…` : saving?.result || 'Save this area for offline'}
+        {saving?.total ? (saving.what === 'map' ? `Saving map ${saving.done}/${saving.total}…` : 'Saving places…') : saving?.result || 'Save this area for offline (map + places)'}
       </button>
       <p className="mt-1.5 text-[9px] text-white/40 leading-snug">
         Public OpenStreetMap data. A pin is a lead, not permission: most of these are private, locked or unsafe. Tap one for its access and hazards.
       </p>
+      </>}
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { X, Camera, TrafficCone, Eye, Loader2, AlertTriangle, LayoutGrid, Radiation, Tent } from 'lucide-react';
+import { X, Camera, TrafficCone, Eye, Loader2, AlertTriangle, LayoutGrid, Radiation, Tent, Crosshair } from 'lucide-react';
 
 // ── LIVE LAYERS, EACH ONE NAMED AND SWITCHABLE — OR ALL OF THEM AT ONCE ──────
 //
@@ -53,7 +53,7 @@ export default function MapLayersSheet({
   catalogue, active, layers, onToggle,
   cameras, traffic,
   allOn, onAll,
-  nuke, shelters,
+  nuke, shelters, range,
   onClose,
 }) {
   return (
@@ -112,13 +112,19 @@ export default function MapLayersSheet({
 
       {shelters && (
         <Row swatch="#c084fc" icon={<Tent size={14} />} title="Shelters & supplies"
-          note={shelters.on ? 'Bunkers, tunnels, caves, silos, water towers' : 'Mapped bunkers, caves, silos and water towers; save an area for offline'}>
+          note={shelters.on ? 'Bunkers, caves, silos, water, lakes, reserves, hunting' : 'Mapped bunkers, caves, silos, lakes, reserves and hunting areas; save an area for offline'}>
           <Switch on={shelters.on} label="Shelters and supplies" onClick={shelters.onToggle} colour="#c084fc" testId="shelters" />
         </Row>
       )}
 
       {/* Deliberately NOT part of "God's eye — everything": a blast zone should only ever
           appear on a map because somebody switched it on. */}
+      {range && (
+        <Row swatch="#2563eb" icon={<Crosshair size={14} />} title="My range"
+          note={range.on ? 'Rings around you; works with no signal' : 'Distance and walking-time rings around your GPS position, offline'}>
+          <Switch on={range.on} label="My range" onClick={range.onToggle} colour="#2563eb" testId="range" />
+        </Row>
+      )}
       {nuke && (
         <Row swatch="#ef4444" icon={<Radiation size={14} />} title="Nuke radius"
           note={nuke.on ? 'Blast, burn and fallout zones — panel at the bottom left' : 'How far a nuclear blast would reach, and what to do'}>

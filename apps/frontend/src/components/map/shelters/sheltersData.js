@@ -1,7 +1,8 @@
 // SHELTERS & SUPPLIES — public places a person might head for, from OpenStreetMap.
 //
 // WHAT THIS IS: a read-only view of what OpenStreetMap volunteers have mapped (bunkers,
-// named tunnels, cave entrances, grain silos and food banks, water towers and springs).
+// named tunnels, cave entrances, grain silos and food banks, water towers and springs, named
+// lakes and rivers, nature reserves and parks, hunting / game-management areas and stands).
 // WHAT IT IS NOT: permission to be there. Most of these are private, military, utility or
 // farm property; many are locked, flooded or dangerous. Every popup says so and shows the
 // mapped `access` tag. OSM is also incomplete and sometimes wrong — treat a pin as a lead
@@ -36,6 +37,18 @@ export const CATEGORIES = {
     label: 'Water towers & springs', colour: '#38bdf8',
     warn: 'Towers belong to a utility and are not for entry or climbing. A spring or well may be contaminated; settle, filter and boil it before drinking.',
   },
+  fresh: {
+    label: 'Lakes & rivers', colour: '#22d3ee',
+    warn: 'A natural source of water and fish, but never drink it untreated: filter and boil. Shores may be private, flooded or unsafe, and cold water kills quickly.',
+  },
+  reserve: {
+    label: 'Reserves & parks', colour: '#4ade80',
+    warn: 'Public land with wildlife, water and shelter, but rules often forbid hunting, fires or camping. Boundaries are approximate: check signs and the managing agency.',
+  },
+  hunting: {
+    label: 'Hunting areas', colour: '#f87171',
+    warn: 'Hunting needs a licence, an open season and a safe backstop. Other hunters may be present: wear blaze orange in season. Boundaries and rules vary; ask the agency that manages it.',
+  },
 };
 
 // [tag test, category]. First match wins, in this order.
@@ -43,6 +56,9 @@ const RULES = [
   [(t) => t.emergency === 'fallout_shelter' || t.amenity === 'shelter' && t.shelter_type === 'fallout_shelter', 'underground'],
   [(t) => t.military === 'bunker' || t.building === 'bunker' || t.bunker_type, 'underground'],
   [(t) => t.tunnel === 'yes' && t.name || t.man_made === 'adit' || t.railway === 'abandoned' && t.tunnel, 'underground'],
+  [(t) => t.amenity === 'hunting_stand' || ((t.boundary || t.leisure) && /wildlife management|game (land|reserve|management|area)|hunting|state game/i.test(`${t.protection_title || ''} ${t.name || ''}`)) || (t.hunting === 'yes' && t.name), 'hunting'],
+  [(t) => t.name && (t.leisure === 'nature_reserve' || t.boundary === 'national_park' || t.boundary === 'protected_area'), 'reserve'],
+  [(t) => t.name && t.salt !== 'yes' && ((t.natural === 'water' && !/^(wastewater|basin|reflecting_pool|moat|fountain)$/.test(t.water || '')) || t.waterway === 'river'), 'fresh'],
   [(t) => t.natural === 'cave_entrance', 'cave'],
   [(t) => t.man_made === 'silo' || t.building === 'silo' || t.building === 'granary' || t.building === 'grain_bin' || t.amenity === 'food_bank' || (t.man_made === 'storage_tank' && /grain|food/.test(t.content || '')), 'food'],
   [(t) => t.man_made === 'water_tower' || t.natural === 'spring' || t.man_made === 'water_well', 'water'],
@@ -57,7 +73,10 @@ const NAMES = {
   fallout_shelter: 'Fallout shelter', bunker: 'Bunker', cave_entrance: 'Cave entrance', silo: 'Silo', granary: 'Granary',
   grain_bin: 'Grain bin', food_bank: 'Food bank', water_tower: 'Water tower', spring: 'Spring', water_well: 'Water well', adit: 'Mine adit',
 };
-function kind(t) {
+function kind(t, cat) {
+  if (cat === 'hunting') return t.amenity === 'hunting_stand' ? 'Hunting stand' : 'Hunting / game area';
+  if (cat === 'reserve') return t.boundary === 'national_park' ? 'National park' : t.leisure === 'nature_reserve' ? 'Nature reserve' : 'Protected area';
+  if (cat === 'fresh') return t.waterway ? 'River' : ({ lake: 'Lake', reservoir: 'Reservoir', pond: 'Pond', river: 'River', oxbow: 'Oxbow lake' })[t.water] || 'Water body';
   return NAMES[t.emergency] || (t.military === 'bunker' || t.building === 'bunker' ? NAMES.bunker : null) || NAMES[t.natural] || NAMES[t.man_made] || NAMES[t.building] || NAMES[t.amenity]
     || (t.tunnel ? 'Tunnel' : 'Place');
 }
@@ -69,8 +88,8 @@ export function normalise(el) {
   const lng = el.lon ?? el.center?.lon;
   if (!cat || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   return {
-    id: `${el.type}/${el.id}`, lat, lng, cat, kind: kind(t), name: t.name || '',
-    access: t.access || t['access:conditional'] || '', operator: t.operator || '', description: t.description || t.note || '',
+    id: `${el.type}/${el.id}`, lat, lng, cat, kind: kind(t, cat), name: t.name || '',
+    access: t.access || t['access:conditional'] || '', operator: t.operator || '', species: t.species || t['species:en'] || '', description: t.description || t.note || '',
   };
 }
 
@@ -82,7 +101,20 @@ const q = (s, w, n, e) => `[out:json][timeout:25];(`
   + `nwr["man_made"="silo"](${s},${w},${n},${e});nwr["building"~"^(silo|granary|grain_bin)$"](${s},${w},${n},${e});nwr["amenity"="food_bank"](${s},${w},${n},${e});`
   + `nwr["man_made"="storage_tank"]["content"~"grain|food"](${s},${w},${n},${e});`
   + `nwr["man_made"="water_tower"](${s},${w},${n},${e});nwr["natural"="spring"](${s},${w},${n},${e});nwr["man_made"="water_well"](${s},${w},${n},${e});`
-  + `);out center tags 1500;`;
+  + `nwr["natural"="water"]["name"](${s},${w},${n},${e});nwr["waterway"="river"]["name"](${s},${w},${n},${e});`
+  + `nwr["leisure"="nature_reserve"]["name"](${s},${w},${n},${e});nwr["boundary"="national_park"]["name"](${s},${w},${n},${e});nwr["boundary"="protected_area"]["name"](${s},${w},${n},${e});`
+  + `nwr["amenity"="hunting_stand"](${s},${w},${n},${e});nwr["hunting"="yes"]["name"](${s},${w},${n},${e});`
+  + `);out center tags 3000;`;
+
+/** A river is many mapped segments with one name: keep one pin per name per ~0.1°. */
+export function dedupe(list) {
+  const seen = new Map();
+  for (const f of list) {
+    const k = f.kind === 'River' ? `${f.name}|${Math.round(f.lat / 0.1)}|${Math.round(f.lng / 0.1)}` : f.id;
+    if (!seen.has(k)) seen.set(k, f);
+  }
+  return [...seen.values()];
+}
 
 /** The 0.5° cells covering [w, s, e, n], or null when that is too many (zoom in). */
 export function cellsFor(bbox) {
@@ -91,7 +123,7 @@ export function cellsFor(bbox) {
   const y0 = Math.floor(s / CELL); const y1 = Math.floor(n / CELL);
   if ((x1 - x0 + 1) * (y1 - y0 + 1) > MAX_CELLS) return null;
   const out = [];
-  for (let x = x0; x <= x1; x += 1) for (let y = y0; y <= y1; y += 1) out.push({ key: `${x}_${y}`, w: x * CELL, s: y * CELL, e: (x + 1) * CELL, n: (y + 1) * CELL });
+  for (let x = x0; x <= x1; x += 1) for (let y = y0; y <= y1; y += 1) out.push({ key: `v2_${x}_${y}`, w: x * CELL, s: y * CELL, e: (x + 1) * CELL, n: (y + 1) * CELL });
   return out;
 }
 
@@ -155,5 +187,28 @@ export async function loadArea(bbox, { force = false, onProgress } = {}) {
     for (const f of list || []) seen.set(f.id, f);
     done += 1; onProgress?.(done, cells.length);
   }
-  return { features: [...seen.values()], missing, tooBig: false };
+  return { features: dedupe([...seen.values()]), missing, tooBig: false };
 }
+
+/** Saved places within `km` of a point, nearest first. Reads ONLY the device — no network —
+ *  so it works with no signal. `cellsMissing` counts cells never saved. */
+export async function nearbyCached(lat, lng, km = 25, limit = 8) {
+  const dLat = km / 111.2; const dLng = km / (111.2 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
+  const cells = cellsFor([lng - dLng, lat - dLat, lng + dLng, lat + dLat]);
+  if (!cells) return { items: [], cellsMissing: 0 };
+  const all = new Map(); let cellsMissing = 0;
+  for (const c of cells) {
+    const hit = await idbGet(c.key);
+    if (!hit) cellsMissing += 1;
+    for (const f of hit?.features || []) all.set(f.id, f);
+  }
+  const rad = Math.PI / 180;
+  const items = dedupe([...all.values()]).map((f) => {
+    const dy = (f.lat - lat) * 111.2; const dx = (f.lng - lng) * 111.2 * Math.cos(lat * rad);
+    return { ...f, km: Math.hypot(dx, dy), bearing: (Math.atan2(dx, dy) / rad + 360) % 360 };
+  }).filter((f) => f.km <= km).sort((a, b) => a.km - b.km);
+  return { items: items.slice(0, limit), cellsMissing };
+}
+
+export const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+export const compass = (deg) => COMPASS[Math.round(deg / 45) % 8];

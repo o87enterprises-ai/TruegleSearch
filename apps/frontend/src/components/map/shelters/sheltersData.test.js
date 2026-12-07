@@ -27,3 +27,38 @@ describe('shelters data', () => {
     expect(cellsFor([-120, 30, -80, 45])).toBeNull();
   });
 });
+
+import { dedupe, compass } from './sheltersData';
+import { tilesFor } from './tilePack';
+import { fieldNote, bandFor } from './fieldGuide';
+
+describe('lakes, reserves, hunting, offline tiles', () => {
+  it('categorises the new kinds', () => {
+    expect(categorize({ natural: 'water', water: 'lake', name: 'Lake X' })).toBe('fresh');
+    expect(categorize({ natural: 'water', water: 'lake' })).toBeNull(); // unnamed
+    expect(categorize({ natural: 'water', name: 'Salt Pan', salt: 'yes' })).toBeNull();
+    expect(categorize({ waterway: 'river', name: 'Big River' })).toBe('fresh');
+    expect(categorize({ leisure: 'nature_reserve', name: 'Pine Reserve' })).toBe('reserve');
+    expect(categorize({ boundary: 'national_park', name: 'Some NP' })).toBe('reserve');
+    expect(categorize({ boundary: 'protected_area', name: 'Smith Wildlife Management Area' })).toBe('hunting');
+    expect(categorize({ amenity: 'hunting_stand' })).toBe('hunting');
+  });
+  it('keeps one pin per river name per area', () => {
+    const r = (id, lat) => ({ id, name: 'Big River', kind: 'River', lat, lng: 5 });
+    expect(dedupe([r('a', 1), r('b', 1.01), r('c', 1.5)])).toHaveLength(2);
+  });
+  it('gives climate-band notes and says it is general', () => {
+    expect(bandFor(5)).toBe('tropical'); expect(bandFor(-45)).toBe('cool'); expect(bandFor(70)).toBe('arctic');
+    const n = fieldNote({ cat: 'hunting', lat: 40, lng: 0 });
+    expect(n.lines.map((l) => l[0])).toContain('Game');
+    expect(fieldNote({ cat: 'cave', lat: 1, lng: 1 })).toBeNull();
+  });
+  it('plans a bounded tile list, adding whole zoom levels', () => {
+    const box = [-98.1, 38.4, -98.0, 38.5];
+    const { tiles, topZ } = tilesFor(box, 10, 17, 450);
+    expect(tiles.length).toBeLessThanOrEqual(450); expect(topZ).toBeGreaterThanOrEqual(10);
+    expect(tilesFor(box, 10, 17, 1).tiles).toHaveLength(0); // first level over the cap: nothing, not a partial level
+    expect(tilesFor(box, 10, 17, 1).topZ).toBeNull();
+    expect(compass(0)).toBe('N'); expect(compass(95)).toBe('E');
+  });
+});

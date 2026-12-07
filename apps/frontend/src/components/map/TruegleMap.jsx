@@ -36,6 +36,9 @@ import { zonesFor as nukeZones } from './nuke/nukeModel';
 import { ShelterMapLayer, ShelterPopup, ShelterPanel, SHELTER_LAYER_ID } from './shelters/SheltersUI';
 import { useShelters, shelters } from './shelters/sheltersStore';
 import useSheltersInView from './shelters/useSheltersInView';
+import { RangeMapLayer, RangePanel } from './range/RangeUI';
+import { useRange, range } from './range/rangeStore';
+import useLivePosition from './range/useLivePosition';
 import CameraWall from './CameraWall';
 import useCamerasInView from './hooks/useCamerasInView';
 import { requestMapZoom } from './utils/mapZoomBus';
@@ -140,6 +143,7 @@ export default function TruegleMap({
   // Shelters & supplies (bunkers, caves, silos, water towers) — see map/shelters/sheltersData.js.
   const shelterState = useShelters();
   const [shelterSel, setShelterSel] = useState(null);
+  const rangeState = useRange();
   const shelterData = useSheltersInView({
     enabled: shelterState.on && state.mapViewMode === MAP_VIEW_MODES.STANDARD,
     bbox: viewBbox, zoom: viewState.zoom,
@@ -170,6 +174,7 @@ export default function TruegleMap({
   const [directionsTo, setDirectionsTo] = useState(null);
   const [showLocationModalFS, setShowLocationModalFS] = useState(false);
   const [userLocation, setUserLocation] = useState(null);
+  const live = useLivePosition(useRange().on, userLocation);
   const [mapLoaded, setMapLoaded] = useState(false);
   const directionsSeededFor = useRef(null);
   useEffect(() => {
@@ -1214,7 +1219,7 @@ export default function TruegleMap({
   });
   const dotLayers = osiris.catalogue.filter((l) => l.id !== CCTV);
   const dotLayersOn = dotLayers.filter((l) => osiris.active.has(l.id)).length;
-  const layersOn = dotLayersOn + (camerasOn ? 1 : 0) + (trafficOn ? 1 : 0) + (nukeState.on ? 1 : 0) + (shelterState.on ? 1 : 0);
+  const layersOn = dotLayersOn + (camerasOn ? 1 : 0) + (trafficOn ? 1 : 0) + (nukeState.on ? 1 : 0) + (shelterState.on ? 1 : 0) + (rangeState.on ? 1 : 0);
   const allLayersOn = dotLayers.length > 0 && dotLayersOn === dotLayers.length && camerasOn && (!TRAFFIC_AVAILABLE || trafficOn);
   const setAllLayers = useCallback((on) => {
     for (const l of dotLayers) if (osiris.active.has(l.id) !== on) osiris.toggle(l.id);
@@ -1358,6 +1363,7 @@ export default function TruegleMap({
         <OsirisSources layers={Object.fromEntries(Object.entries(osiris.layers).filter(([id]) => id !== 'cctv'))} />
         <OsirisFeaturePopup feature={osirisFeature} onClose={() => setOsirisFeature(null)} />
         <NukeMapLayer />
+        <RangeMapLayer pos={live.pos} />
         <ShelterMapLayer features={shelterData.features} />
         <ShelterPopup feature={shelterSel} onClose={() => setShelterSel(null)} />
 
@@ -1658,12 +1664,18 @@ export default function TruegleMap({
               if (turningOn) setLayersOpen(false); // the panel takes over; both would crowd a phone
             },
           }}
+          range={{ on: rangeState.on, onToggle: () => { range.toggle(); announce(rangeState.on ? 'My range off' : 'My range on'); } }}
           shelters={{ on: shelterState.on, onToggle: () => { shelters.toggle(); announce(shelterState.on ? 'Shelters and supplies off' : 'Shelters and supplies on'); } }}
           onClose={() => setLayersOpen(false)}
         />
       )}
 
-      <ShelterPanel features={shelterData.features} status={shelterData.status} saving={shelterData.saving} onSave={shelterData.saveArea} />
+      {(rangeState.on || shelterState.on) && (
+        <div data-left-dock="" className={`absolute left-2 top-16 z-[46] w-[min(18rem,calc(100%-82px))] flex flex-col gap-2 overflow-y-auto overscroll-contain pointer-events-none [&>*]:pointer-events-auto ${nukeState.on ? 'bottom-[48%] sm:bottom-9 sm:left-[24.5rem]' : 'bottom-9'}`}>
+              <RangePanel pos={live.pos} err={live.err} onFly={(c) => { setViewState((prev) => ({ ...prev, longitude: c.lng, latitude: c.lat, zoom: Math.max(prev.zoom, 15) })); actions.flyTo(c, 15); }} />
+        <ShelterPanel features={shelterData.features} status={shelterData.status} saving={shelterData.saving} onSave={shelterData.saveArea} />
+        </div>
+      )}
 
       {/* The nuke-radius layer's controls: size, burst, ground zero, what is where, people. */}
       <NukePanel

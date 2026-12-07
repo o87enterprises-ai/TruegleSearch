@@ -46,7 +46,7 @@ const CACHE_NAME = `truegle-${CACHE_VERSION}`;
 // map's basemap tiles get their own cache (kept across versions, capped) so places already
 // looked at still draw with no network. Only these two tile hosts — nothing else cross-origin.
 const TILE_CACHE = 'truegle-tiles-v1';
-const TILE_MAX = 1500;
+const TILE_MAX = 3000;
 // The arcade's game files: large, so kept across versions. Keep in step with src/utils/arcadePack.js.
 const ARCADE_CACHE = 'truegle-arcade-v4';
 const TILE_HOST = /^(?:[a-d]\.basemaps\.cartocdn\.com|tile\.openstreetmap\.org)$/;

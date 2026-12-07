@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadArea, cellsFor, SHELTER_MIN_ZOOM } from './sheltersData';
+import { saveOffline, savedMessage } from './saveOffline';
 
 /** Features for what the map is showing; debounced, and quiet when too far out. */
 export default function useSheltersInView({ enabled, bbox, zoom }) {
@@ -26,11 +27,14 @@ export default function useSheltersInView({ enabled, bbox, zoom }) {
 
   const saveArea = async () => {
     if (!bbox) return;
-    setSaving({ done: 0, total: 1 });
-    const r = await loadArea(bbox, { force: true, onProgress: (done, total) => setSaving({ done, total }) });
-    setFeatures(r.features);
-    setSaving({ result: r.missing ? `Saved, but ${r.missing} part${r.missing === 1 ? '' : 's'} could not be reached` : `Saved ${r.features.length} places for offline` });
-    setTimeout(() => setSaving(null), 5000);
+    setSaving({ done: 0, total: 1, what: 'places' });
+    const r = await saveOffline(bbox, {
+      zmin: Math.max(9, Math.floor(zoom)),
+      onProgress: (what, done, total) => setSaving({ done: done || 0, total: total || 1, what }),
+    });
+    setFeatures(r.places.features);
+    setSaving({ result: savedMessage(r) });
+    setTimeout(() => setSaving(null), 6000);
   };
 
   return { features, status, saving, saveArea };

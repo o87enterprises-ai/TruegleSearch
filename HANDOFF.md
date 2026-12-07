@@ -3,6 +3,16 @@ _Last updated: 2026-09-25. Supersedes all prior handoff docs._
 
 ---
 
+## 🗓️ 2026-12-07 (c) — Shelters v2 (lakes/reserves/hunting + field notes), tile download, "My range"
+- **New categories** in `shelters/sheltersData.js`: Lakes & rivers (named `natural=water`, `waterway=river`; rivers de-duplicated), Reserves & parks, Hunting areas (WMA/game-land titles, `hunting=yes`, hunting stands). Cache key bumped to `v2_` (old cells ignored).
+- **Field notes** (`shelters/fieldGuide.js`): popup shows typical fish/game/forage by *latitude climate band* + place kind. It is GENERAL knowledge, labelled as such — OSM has no species data. Do not present it as a survey.
+- **Offline map picture** (`shelters/tilePack.js`, `saveOffline.js`): "Save this area" now saves places AND OSM raster tiles into the existing `truegle-tiles-v1` Cache API store (same one `public/sw.js` serves; `TILE_MAX` raised 1500→3000). Hard cap **450 tiles/press**, 4 parallel, user-initiated only. **OSM tile policy discourages bulk download — keep it small; for real offline packs host our own tiles (needs a $0 plan; not done).**
+- **My range** (`range/`): GPS watch (`useLivePosition`, memory-only, no persistence) + rings at 1/5/10/25 km with on-foot times, accuracy disc, "Nearest saved places" from IndexedDB only (works with no signal), "Save map + places within 20 km of me". GPS needs no internet; indoor/cold-start fixes can be slow.
+- Panels now live in one left dock (`data-left-dock`) with minimise buttons; dock moves above/aside the nuke panel when that is on.
+- Popup uses `truegle-popup-shell`; note global CSS sets `<p>` to 16px — set sizes explicitly inside popups.
+- Verified in headless Chromium (mocked Overpass + tiles): rings, 181 tiles cached, popup note, offline list recomputes after position moves with network off. NOT verified on a real phone / real Overpass.
+- Ships in APK 0.3.0.
+
 ## 🗓️ 2026-12-07 (b) — "Shelters & supplies" map layer (OSM, offline-cacheable)
 - `components/map/shelters/` — `sheltersData.js` (OSM tag rules → 4 categories: bunkers/tunnels, caves, food stores/silos/food banks, water towers/springs; Overpass fetch; IndexedDB cache `truegle_shelters`, 0.5° cells), `sheltersStore.js` (memory-only on/off + hidden cats), `useSheltersInView.js`, `SheltersUI.jsx` (MapLibre layer, popup, panel). Switch: map **Layers → Shelters & supplies**; wired in `TruegleMap.jsx` + `MapLayersSheet.jsx`. Street map only (not globe/azimuthal/Leaflet).
 - Zoom ≥ 9; ≤ 12 cells per view; "Save this area for offline" caches the viewed cells; stale cache kept if network fails (30-day freshness).

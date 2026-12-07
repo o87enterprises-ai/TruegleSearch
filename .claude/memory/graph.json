@@ -2664,6 +2664,14 @@
         "body": "OSM/Overpass layer (bunkers, tunnels, caves, silos/food banks, water towers/springs) on the street map only; per-0.5deg IndexedDB cache for offline; memory-only toggle; pins are leads not permission. Files in components/map/shelters/.",
         "ts": "2026-12-07",
         "created": "2026-12-07"
+      },
+      "shelters-v2": {
+        "Id": "shelters-v2",
+        "Type": "decision",
+        "Label": "Shelters v2 + My range",
+        "body": "Added lakes/reserves/hunting categories with climate-band field notes (general, not surveyed), tile download into truegle-tiles-v1 (450-tile cap; OSM policy discourages bulk), My range GPS rings (offline). Own tile hosting = future $0 item.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
       }
     },
     "thread": {
