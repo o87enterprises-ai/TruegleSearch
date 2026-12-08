@@ -1,22 +1,12 @@
 /**
- * Email footprint — "which services is THIS address registered on?"
+ * Email footprint: which accounts exist for THIS address, so its owner can delete them.
  *
- * Runs ON THE USER'S DEVICE, never on our servers: the address goes from the phone
- * straight to each service, so Truegle never sees it, logs it, or stores it. That is
- * also why it works at all — services block datacenter IPs but answer a home or
- * mobile connection (tested 2026-12-06: holehe got usable answers from 38 of 117
- * sites at home; the rest rate-limit or block).
+ * Gravatar and breach history are asked straight from the user's device. The account scan
+ * goes through our backend to the lookup service (POST, so the address is never in a URL
+ * or access log) and only works while that service is online.
+ * Anything unexpected is 'unknown', never a guess.
  *
- * Browsers can't do this (the services send no CORS headers), so every probe except
- * Gravatar needs the Android app's native HTTP. In a plain browser only Gravatar runs.
- *
- * A probe is DATA: { id, label, needsNative, build(email, ctx) -> request, parse(res) -> state }.
- * state is 'found' | 'notfound' | 'unknown'. Anything unexpected is 'unknown' — never a
- * guess, because "not found" on a throttled answer would be a lie.
- *
- * Pure functions + an injectable `request` so tests need no network.
- * NOTE: reimplemented from public endpoint behaviour. Do not paste holehe code here
- * (it is GPL-3.0; this repo is MIT).
+ * Pure functions + injectable `request` / `post` so tests need no network.
  */
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
@@ -38,83 +28,46 @@ const asJson = (res) => {
   try { return JSON.parse(res?.data); } catch { return null; }
 };
 
-export const PROBES = [
-  {
-    // Public avatar service. Only a SHA-256 hash of the address leaves the device.
-    id: 'gravatar',
-    label: 'Gravatar',
-    needsNative: false,
-    verified: true, // 200 for known accounts, 404 for unknown (2026-12-06)
-    build: async (email, ctx) => ({
-      url: `https://gravatar.com/avatar/${await ctx.sha256(email)}?d=404`,
-      method: 'GET',
-    }),
-    parse: (res) => (res.status === 200 ? 'found' : res.status === 404 ? 'notfound' : 'unknown'),
-  },
-  {
-    // Microsoft sign-in "does this account exist?" step. 0/5/6 = exists, 1 = doesn't.
-    id: 'microsoft',
-    label: 'Microsoft (Outlook / 365)',
-    needsNative: true,
-    verified: false, // not-found confirmed; found still to be confirmed on a real account
-    build: (email) => ({
-      url: 'https://login.microsoftonline.com/common/GetCredentialType',
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      data: { Username: email },
-    }),
-    parse: (res) => {
-      const j = asJson(res);
-      if (res.status !== 200 || !j) return 'unknown';
-      if (j.ThrottleStatus === 1) return 'unknown'; // throttled: result can't be trusted
-      if ([0, 5, 6].includes(j.IfExistsResult)) return 'found';
-      if (j.IfExistsResult === 1) return 'notfound';
-      return 'unknown';
-    },
-  },
-  {
-    // Spotify's sign-up form validates the email as you type. 20 = already registered, 1 = free.
-    id: 'spotify',
-    label: 'Spotify',
-    needsNative: true,
-    verified: false, // not-found confirmed; found still to be confirmed on a real account
-    build: (email) => ({
-      url: `https://spclient.wg.spotify.com/signup/public/v1/account?validate=1&email=${encodeURIComponent(email)}`,
-      method: 'GET',
-    }),
-    parse: (res) => {
-      const j = asJson(res);
-      if (res.status !== 200 || !j) return 'unknown';
-      if (j.status === 20 || j.errors?.email === 'already_registered') return 'found';
-      if (j.status === 1) return 'notfound';
-      return 'unknown';
-    },
-  },
-];
+const withTimeout = (promise, ms) => Promise.race([
+  promise,
+  new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms)),
+]);
 
-/**
- * Run every applicable probe. Never throws; a failed probe is 'unknown'.
- * @returns {Promise<Array<{id,label,state,verified,skipped?}>>}
- */
-export async function runFootprint(rawEmail, { request, native = false, sha256 = sha256Hex, probes = PROBES, timeoutMs = 10000 } = {}) {
+/** Public avatar profile. Only a SHA-256 hash of the address leaves the device. */
+export async function checkGravatar(rawEmail, { request, sha256 = sha256Hex, timeoutMs = 10000 } = {}) {
   const email = normalizeEmail(rawEmail);
   if (!email) throw new Error('Enter a valid email address.');
-  const ctx = { sha256 };
+  try {
+    const res = await withTimeout(request({ url: `https://gravatar.com/avatar/${await sha256(email)}?d=404`, method: 'GET' }), timeoutMs);
+    return res.status === 200 ? 'found' : res.status === 404 ? 'notfound' : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
 
-  return Promise.all(probes.map(async (p) => {
-    const base = { id: p.id, label: p.label, verified: !!p.verified };
-    if (p.needsNative && !native) return { ...base, state: 'unknown', skipped: 'needs-app' };
-    try {
-      const req = await p.build(email, ctx);
-      const res = await Promise.race([
-        request(req),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), timeoutMs)),
-      ]);
-      return { ...base, state: p.parse(res || {}) };
-    } catch {
-      return { ...base, state: 'unknown' };
-    }
-  }));
+/**
+ * Account scan through the backend. state: 'ok' | 'offline' | 'busy' | 'unknown'.
+ * `answered` sites gave a real answer; `blocked` ones refused or throttled.
+ */
+export async function scanAccounts(rawEmail, { post, timeoutMs = 45000 } = {}) {
+  const email = normalizeEmail(rawEmail);
+  if (!email) throw new Error('Enter a valid email address.');
+  const empty = { found: [], answered: 0, blocked: 0, partial: false };
+  try {
+    const res = await withTimeout(post({ email }), timeoutMs);
+    if (res.status === 429) return { ...empty, state: 'busy' };
+    const data = res.data?.data;
+    if (res.status !== 200 || !data) return { ...empty, state: 'unknown' };
+    const h = data.holehe;
+    if (!h?.ok) return { ...empty, state: 'offline' };
+    const blocked = h.blocked || 0;
+    const found = [...new Set((h.found || []).map((f) => f.site).filter(Boolean))]
+      .map((name) => ({ name, dating: DATING_RE.test(name) }))
+      .sort((a, b) => (b.dating - a.dating) || a.name.localeCompare(b.name));
+    return { state: 'ok', found, answered: Math.max(0, (h.checked || 0) - blocked), blocked, partial: !!h.partial };
+  } catch {
+    return { ...empty, state: 'unknown' };
+  }
 }
 
 /** True inside the Android app, where native HTTP bypasses CORS. */
@@ -151,10 +104,7 @@ export async function lookupBreaches(rawEmail, { request, timeoutMs = 15000 } = 
   const email = normalizeEmail(rawEmail);
   if (!email) throw new Error('Enter a valid email address.');
   try {
-    const res = await Promise.race([
-      request({ url: `https://api.xposedornot.com/v1/breach-analytics?email=${encodeURIComponent(email)}`, method: 'GET', headers: { Accept: 'application/json' } }),
-      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), timeoutMs)),
-    ]);
+    const res = await withTimeout(request({ url: `https://api.xposedornot.com/v1/breach-analytics?email=${encodeURIComponent(email)}`, method: 'GET', headers: { Accept: 'application/json' } }), timeoutMs);
     const j = asJson(res || {});
     if (!res || res.status !== 200 || !j) return { state: 'unknown', items: [] };
     const list = j.ExposedBreaches?.breaches_details;
