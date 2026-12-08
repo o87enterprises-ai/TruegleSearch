@@ -140,6 +140,7 @@
     "dompurify": "^3.4.5",
     "echarts-for-react": "^3.0.2",
     "framer-motion": "^11.18.2",
+    "geomagnetism": "^0.2.0",
     "hls.js": "^1.7.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.562.0",

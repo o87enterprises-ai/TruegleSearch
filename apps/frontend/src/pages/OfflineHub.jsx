@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, Gamepad2, Joystick, Map as MapIcon, ListMusic, WifiOff, ArrowLeft, X, Paperclip, Radio, Swords, Radiation } from 'lucide-react';
+import { BookOpen, Gamepad2, Joystick, Map as MapIcon, ListMusic, WifiOff, ArrowLeft, X, Paperclip, Radio, Swords, Radiation, Compass as CompassIcon } from 'lucide-react';
+import Compass from '../components/compass/Compass';
 import { nuke } from '../components/map/nuke/nukeStore';
 import { meshAvailable } from '../mesh/native';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -80,6 +81,8 @@ export default function OfflineHub() {
               <Card icon={Radiation} tone="text-red-300" title="Nuclear blast map"
                 text="See the blast, burn and fallout zones on the map, and what to do."
                 onClick={() => { nuke.startFresh(); setView('map'); }} />
+              <Card icon={CompassIcon} tone="text-cyan-300" title="Compass"
+                text="True (geographic) north, with no connection." onClick={() => setView('compass')} />
               <Card icon={Paperclip} tone="text-lime-300" title="My files"
                 text="Offline music player: audio and video you added or saved. Plays with no connection."
                 onClick={() => setView('files')} />
@@ -114,6 +117,8 @@ export default function OfflineHub() {
             </div>
           )}
         </Suspense>
+
+        {view === 'compass' && <Compass />}
 
         {view === 'files' && (
           <div className="space-y-3">
