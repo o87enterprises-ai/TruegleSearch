@@ -2704,6 +2704,14 @@
         "body": "2026-12-07, tag android-v0.3.1, adds tap-to-play page embeds (#256). Embed playback inside the app not verified.",
         "ts": "2026-12-08",
         "created": "2026-12-08"
+      },
+      "osint-footprint-card": {
+        "Id": "osint-footprint-card",
+        "Type": "decision",
+        "Label": "Footprint card = accounts the owner can delete",
+        "body": "Owner 2026-12-07: the email footprint tool is for helping users control their digital footprint, so no Microsoft/Spotify probes (mainstream accounts nobody wants removed). Card lists holehe accounts (backend POST /api/osint/email) with deletion links, plus XposedOrNot breaches and a dating checklist.",
+        "ts": "2026-12-08",
+        "created": "2026-12-08"
       }
     },
     "thread": {
