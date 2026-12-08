@@ -55,6 +55,9 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Approximate location, asked only when the map or compass wants it. The compass needs it
+         to correct magnetic north to true north. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Offline Mesh "Nearby" (BLE). Only requested at runtime when the user turns Nearby on. -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />

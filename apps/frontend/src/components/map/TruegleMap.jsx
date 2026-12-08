@@ -28,6 +28,8 @@ import {
   OsirisSources, OsirisFeaturePopup, osirisLayerIds, isOsirisFeature,
 } from './OsirisLayers';
 import MapControlRail from './MapControlRail';
+import { CompassButton } from '../compass/Compass';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import MapLayersSheet from './MapLayersSheet';
 import NukeMapLayer from './nuke/NukeMapLayer';
 import NukePanel from './nuke/NukePanel';
@@ -119,6 +121,7 @@ export default function TruegleMap({
   const osiris = useOsirisLayers();
   // The nuke-radius layer is shared by every map on the site (map/nuke/nukeStore.js).
   const nukeState = useNuke();
+  const online = useOnlineStatus();
   const [osirisFeature, setOsirisFeature] = useState(null);
   const [viewState, setViewState] = useState({
     longitude: center[0],
@@ -1633,6 +1636,11 @@ export default function TruegleMap({
         onTogglePopOut={onTogglePopOut ? () => { onTogglePopOut(); announce(poppedOut ? 'Map docked' : 'Map popped out'); } : null}
         onClose={onClose}
       />
+
+      {/* True-north compass: offline, in the offline hub, and on the blast map. */}
+      {!panelOpen && !layersOpen && (!online || nukeState.on || window.location.pathname === '/offline') && (
+        <CompassButton getCenter={nukeCentre} className="absolute top-16 right-[72px] z-[60] w-max" />
+      )}
 
       {layersOpen && (
         <MapLayersSheet
