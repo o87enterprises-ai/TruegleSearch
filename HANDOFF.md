@@ -5,6 +5,8 @@ _Last updated: 2026-09-25. Supersedes all prior handoff docs._
 
 - **(d)** Shelter pins also on the 3D globe and azimuthal map (`shelters/ShelterWorldPins.jsx`): show SAVED places only (`loadAllCached`, thinned to 2500), no network.
 
+**✅ APK 0.3.1 released 2026-12-07** (`android-v0.3.1`): adds tap-to-play of a page's embed (#256). Same signing key; installed over 0.3.0 on the owner's phone and the home screen loads. Embed playback inside the app (origin `https://localhost`) not checked.
+
 **✅ APK 0.3.0 released 2026-12-07** (`android-v0.3.0`, built from `0e4a23c`, includes the blast map and Dailymotion fixes).
 
 ## 🗓️ 2026-12-07 (e) — Blast map black screen + Dailymotion "Forbidden"

@@ -2696,6 +2696,14 @@
         "body": "Owner 2026-12-07. Unread video results are kind:'page' cards resolved on tap (hooks/usePageSource -> /api/media/resolve).",
         "ts": "2026-12-07",
         "created": "2026-12-07"
+      },
+      "apk-0-3-1": {
+        "Id": "apk-0-3-1",
+        "Type": "decision",
+        "Label": "APK 0.3.1 released",
+        "body": "2026-12-07, tag android-v0.3.1, adds tap-to-play page embeds (#256). Embed playback inside the app not verified.",
+        "ts": "2026-12-08",
+        "created": "2026-12-08"
       }
     },
     "thread": {
@@ -5114,5 +5122,5 @@
       }
     }
   },
-  "updated": "2026-12-07"
+  "updated": "2026-12-08"
 }
