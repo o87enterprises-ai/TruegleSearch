@@ -491,7 +491,7 @@ def domain(req: DomainReq, authorization: Optional[str] = Header(None)):
     try:
         fuzz = dnstwist.Fuzzer(name)
         fuzz.generate()
-        candidates = [d for d in fuzz.domains][: req.limit]
+        candidates = [d for d in fuzz.domains if d.get("fuzzer") != "*original"][: req.limit]
         registered = []
         for d in candidates:
             if (time.monotonic() - started) * 1000 > req.budget_ms:
@@ -506,8 +506,8 @@ def domain(req: DomainReq, authorization: Optional[str] = Header(None)):
             try:
                 import socket
 
-                addr = socket.gethostbyname(d["domain-name"])
-                registered.append({"domain": d["domain-name"], "dns_a": addr, "fuzzer": d.get("fuzzer")})
+                addr = socket.gethostbyname(d["domain"])
+                registered.append({"domain": d["domain"], "dns_a": addr, "fuzzer": d.get("fuzzer")})
             except Exception:
                 pass
     except Exception as e:

@@ -182,11 +182,12 @@ async function lookupUsername(username, { limit = 80, budgetMs } = {}) {
   if (!isConfigured()) return { ok: false, configured: false };
 
   const clean = String(username).trim();
-  const timeoutMs = budgetMs || s.timeoutMs;
+  // A username sweep takes ~35-45s; the 25s default cut it off and returned nothing.
+  const timeoutMs = budgetMs || Math.max(s.timeoutMs, 60000);
 
   if (s.serviceUrl) {
     try {
-      const data = await postMicroservice('/username', { username: clean, limit, budget_ms: serviceBudget(timeoutMs) }, timeoutMs);
+      const data = await postMicroservice('/username', { username: clean, limit, budget_ms: serviceBudget(timeoutMs - 20000) }, timeoutMs);
       if (data) {
         return {
           ok: !!data.ok,
