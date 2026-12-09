@@ -41,6 +41,13 @@
 
         </activity>
 
+        <!-- Keeps Nearby location sharing alive with the screen off (shows a "Truegle Nearby is on"
+             notification with a Stop button). Only started while the user is sharing. -->
+        <service
+            android:name=".TruegleKeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="location|connectedDevice" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -65,7 +72,16 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <!-- Precise location: Bluetooth scanning on Android 11 and older, and Nearby location sharing. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Screen-off location sharing: a foreground service (with its notification), a CPU wake lock
+         while it runs, and an optional battery-optimisation exemption the user is asked for. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- Voice notes in Nearby: the microphone is only used while you hold a recording. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

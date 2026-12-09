@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BookOpen, Gamepad2, Joystick, Map as MapIcon, ListMusic, WifiOff, ArrowLeft, X, Paperclip, Radio, Swords, Radiation, Compass as CompassIcon } from 'lucide-react';
 import Compass from '../components/compass/Compass';
 import { nuke } from '../components/map/nuke/nukeStore';
@@ -26,7 +26,9 @@ export default function OfflineHub() {
   const online = useOnlineStatus();
   const navigate = useNavigate();
   const lists = usePlaylists();
-  const [view, setView] = useState(null); // null | trail | games | map | lists
+  const [params] = useSearchParams();
+  // ?view=map is the "Open map" link on /nearby.
+  const [view, setView] = useState(params.get('view') === 'map' ? 'map' : null); // null | trail | games | map | lists
 
   const Card = ({ icon: Icon, title, text, onClick, tone = 'text-cyan-300' }) => (
     <button type="button" onClick={onClick}
