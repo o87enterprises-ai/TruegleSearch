@@ -20,6 +20,9 @@
 # target sidesteps both; _headers sets its Content-Type since Pages can't
 # infer one without an extension.
 
+# Donations. Paste the Stripe Payment Link here - the only place it lives.
+/donate           https://donate.stripe.com/6oU14n6F64H9bM54mi2go01  302
+
 /search           /_index  200
 /search/*         /_index  200
 /chat             /_index  200

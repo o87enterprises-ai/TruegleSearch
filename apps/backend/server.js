@@ -137,6 +137,7 @@ app.use(requestLogger(logger.stream));
 // Ngrok bypass header
 app.use((req, res, next) => {
   res.setHeader('ngrok-skip-browser-warning', 'true');
+  res.setHeader('Link', '<https://truegle.info/donate>; rel="payment"');
   next();
 });
 

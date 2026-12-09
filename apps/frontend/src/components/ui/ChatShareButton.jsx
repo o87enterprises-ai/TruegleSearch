@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Share2, X, Check, Copy } from 'lucide-react';
 import { PLATFORMS } from '../../config/sharePlatforms';
+import { DONATE_LINE } from '../../config/donate';
 
 const CHAT_URL = 'https://truegle.info/chat';
 
@@ -31,6 +32,7 @@ export function buildShareText(message, { full = true } = {}) {
     if (vids.length) parts.push(`\nVideos:\n${vids.join('\n')}`);
   }
   parts.push(`\nAsk your own question → ${CHAT_URL}`);
+  parts.push(DONATE_LINE);
   return parts.join('\n');
 }
 

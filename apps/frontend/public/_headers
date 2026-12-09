@@ -120,6 +120,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(self), camera=(self), microphone=(self), payment=(), usb=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin
+  Link: <https://truegle.info/donate>; rel="payment"
 
 # The TikTok relay (public/embed/tiktok/): the Android app frames it from https://localhost
 # because TikTok's player refuses that origin. It is the one page that may be framed by
