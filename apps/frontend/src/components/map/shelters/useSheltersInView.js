@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadArea, cellsFor, SHELTER_MIN_ZOOM } from './sheltersData';
+import { loadArea, loadOverview, saveAllStatic, cellsFor, SHELTER_MIN_ZOOM } from './sheltersData';
 import { saveOffline, savedMessage } from './saveOffline';
 
-/** Features for what the map is showing; debounced, and quiet when too far out. */
+/** Features for what the map is showing; debounced. Zoomed out it shows the prebuilt overview
+ *  (the most useful places), zoomed in it shows every place in the cells in view. */
 export default function useSheltersInView({ enabled, bbox, zoom }) {
   const [features, setFeatures] = useState([]);
   const [status, setStatus] = useState({ state: 'idle' });
@@ -13,15 +14,22 @@ export default function useSheltersInView({ enabled, bbox, zoom }) {
   useEffect(() => {
     clearTimeout(timer.current);
     if (!enabled || !bbox) { setFeatures([]); setStatus({ state: 'idle' }); return undefined; }
-    if (zoom < SHELTER_MIN_ZOOM || !cellsFor(bbox)) { setStatus({ state: 'zoom' }); return undefined; }
+    const far = zoom < SHELTER_MIN_ZOOM || !cellsFor(bbox);
     let cancelled = false;
     setStatus({ state: 'loading' });
     timer.current = setTimeout(async () => {
+      if (far) {
+        const r = await loadOverview(bbox, zoom);
+        if (cancelled) return;
+        setFeatures(r.features);
+        setStatus({ state: 'overview', source: r.source });
+        return;
+      }
       const r = await loadArea(bbox);
       if (cancelled) return;
       setFeatures(r.features);
       setStatus({ state: 'ready', missing: r.missing });
-    }, 500);
+    }, far ? 250 : 500);
     return () => { cancelled = true; clearTimeout(timer.current); };
   }, [enabled, key, zoom]);
 
@@ -37,5 +45,18 @@ export default function useSheltersInView({ enabled, bbox, zoom }) {
     setTimeout(() => setSaving(null), 6000);
   };
 
-  return { features, status, saving, saveArea };
+  // "Save all": the whole prebuilt set, for use with no signal anywhere.
+  const [savingAll, setSavingAll] = useState(null); // null | { done, total } | { result }
+  const saveAll = async () => {
+    setSavingAll({ done: 0, total: 1 });
+    const r = await saveAllStatic({ onProgress: (done, total) => setSavingAll({ done, total }) });
+    setSavingAll({
+      result: !r.ok ? 'Could not reach the places list. Try again with a connection.'
+        : r.failed ? `Saved most of it, but ${r.failed} parts failed. Tap again to finish.`
+          : `All ${r.count.toLocaleString()} places are now saved on this device.`,
+    });
+    setTimeout(() => setSavingAll(null), 8000);
+  };
+
+  return { features, status, saving, saveArea, savingAll, saveAll };
 }

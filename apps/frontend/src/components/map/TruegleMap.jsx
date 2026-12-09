@@ -1682,7 +1682,7 @@ export default function TruegleMap({
       {(rangeState.on || shelterState.on) && (
         <div data-left-dock="" className={`absolute left-2 top-16 z-[46] w-[min(18rem,calc(100%-82px))] flex flex-col gap-2 overflow-y-auto overscroll-contain pointer-events-none [&>*]:pointer-events-auto ${nukeState.on ? 'bottom-[48%] sm:bottom-9 sm:left-[24.5rem]' : 'bottom-9'}`}>
               <RangePanel pos={live.pos} err={live.err} onFly={(c) => { setViewState((prev) => ({ ...prev, longitude: c.lng, latitude: c.lat, zoom: Math.max(prev.zoom, 15) })); actions.flyTo(c, 15); }} />
-        <ShelterPanel features={shelterData.features} status={shelterData.status} saving={shelterData.saving} onSave={shelterData.saveArea} />
+        <ShelterPanel features={shelterData.features} status={shelterData.status} saving={shelterData.saving} onSave={shelterData.saveArea} savingAll={shelterData.savingAll} onSaveAll={shelterData.saveAll} />
         </div>
       )}
 

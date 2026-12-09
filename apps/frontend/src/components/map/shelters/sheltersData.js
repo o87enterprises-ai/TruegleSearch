@@ -14,6 +14,8 @@
 // search); it sees the box being viewed, nothing else, and nothing is stored server-side.
 // The copy on the device is the reader's own.
 
+import { getStatic, getManifest, unpackFeature, BLOCK_ZOOM } from './sheltersStatic.js'; // explicit .js: scripts/shelters/build.mjs imports this file under plain Node
+
 export const SHELTER_MIN_ZOOM = 9;
 export const CELL = 0.5;
 const MAX_CELLS = 12;
@@ -168,9 +170,23 @@ async function fetchCell(c) {
   throw last;
 }
 
+/** One cell from the prebuilt static set: the list, [] when the set says nothing is mapped
+ *  there, or null when the set does not cover it (so the caller asks Overpass instead). */
+async function fromStatic(c) {
+  const m = await getManifest();
+  if (!m) return null;
+  const x = Math.round(c.w / CELL); const y = Math.round(c.s / CELL);
+  if (m.cells.has(`${x}_${y}`)) {
+    const rows = await getStatic(`c/${x}_${y}.json`);
+    return Array.isArray(rows) ? rows.map(unpackFeature) : null;
+  }
+  return m.blocks.has(`${Math.floor(c.w / m.block)}_${Math.floor(c.s / m.block)}`) ? [] : null;
+}
+
 /**
  * Features for the cells in `bbox`: from the device when saved (and fresh, or we cannot reach
- * the network), else fetched and saved. `force` re-fetches (the "Save this area" button).
+ * the network), else the prebuilt static set, else Overpass; saved on the device either way.
+ * `force` re-fetches (the "Save this area" button).
  * Returns { features, missing } — `missing` counts cells with neither cache nor network.
  */
 export async function loadArea(bbox, { force = false, onProgress } = {}) {
@@ -181,8 +197,10 @@ export async function loadArea(bbox, { force = false, onProgress } = {}) {
     const hit = await idbGet(c.key);
     let list = hit?.features;
     if (force || !hit || Date.now() - hit.t > FRESH_MS) {
-      try { list = await fetchCell(c); await idbPut(c.key, { t: Date.now(), features: list }); }
-      catch { /* keep a stale copy if there is one */ if (!hit) missing += 1; }
+      try {
+        list = (await fromStatic(c)) ?? (await fetchCell(c));
+        await idbPut(c.key, { t: Date.now(), features: list });
+      } catch { /* keep a stale copy if there is one */ if (!hit) missing += 1; }
     }
     for (const f of list || []) seen.set(f.id, f);
     done += 1; onProgress?.(done, cells.length);
@@ -229,4 +247,76 @@ export async function loadAllCached(max = 2500) {
   if (all.length <= max) return all;
   const step = all.length / max; // thin evenly rather than cut a region off
   return Array.from({ length: max }, (_, i) => all[Math.floor(i * step)]);
+}
+
+const inBox = (f, [w, s, e, n]) => f.lat >= s && f.lat <= n && f.lng >= w && f.lng <= e;
+
+/** A static overview / block file, kept on the device; an old copy beats nothing when offline. */
+async function pickStatic(key, rel) {
+  const hit = await idbGet(key);
+  if (hit && Date.now() - hit.t < FRESH_MS) return hit.features;
+  const rows = await getStatic(rel);
+  if (Array.isArray(rows)) { const features = rows.map(unpackFeature); await idbPut(key, { t: Date.now(), features }); return features; }
+  return hit?.features ?? null;
+}
+
+/**
+ * Save the WHOLE prebuilt set on this device so every zoom works with no signal: the overview,
+ * every block and every cell. Already-saved (fresh) cells are skipped, so it resumes after an
+ * interruption. { ok, count, failed } — `ok` false means the set could not be reached at all.
+ */
+export async function saveAllStatic({ onProgress } = {}) {
+  const m = await getManifest();
+  if (!m) return { ok: false, count: 0, failed: 0 };
+  const jobs = [
+    () => pickStatic('ov1', 'overview.json'),
+    ...[...m.blocks].map((k) => () => pickStatic(`b1_${k}`, `b/${k}.json`)),
+    ...[...m.cells].map((k) => async () => {
+      const hit = await idbGet(`v2_${k}`);
+      if (hit && Date.now() - hit.t < FRESH_MS) return hit.features;
+      const rows = await getStatic(`c/${k}.json`);
+      if (!Array.isArray(rows)) return null;
+      const features = rows.map(unpackFeature);
+      await idbPut(`v2_${k}`, { t: Date.now(), features });
+      return features;
+    }),
+  ];
+  let next = 0; let done = 0; let failed = 0;
+  const worker = async () => {
+    while (next < jobs.length) {
+      const job = jobs[next]; next += 1;
+      try { if (!(await job())) failed += 1; } catch { failed += 1; }
+      done += 1;
+      if (done % 20 === 0 || done === jobs.length) onProgress?.(done, jobs.length);
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  return { ok: true, count: m.count || 0, failed };
+}
+
+/**
+ * The zoomed-out picture (below SHELTER_MIN_ZOOM): the most useful places across the view from
+ * the prebuilt static set, kept on the device after the first look so it works offline too.
+ * Falls back to whatever the person has saved. { features, source: 'static' | 'saved' }
+ */
+export async function loadOverview(bbox, zoom) {
+  const pick = pickStatic;
+  const [w, s, e, n] = bbox;
+  let list = null;
+  const bx0 = Math.floor(w / 2); const bx1 = Math.floor(e / 2); const by0 = Math.floor(s / 2); const by1 = Math.floor(n / 2);
+  if (zoom >= BLOCK_ZOOM && (bx1 - bx0 + 1) * (by1 - by0 + 1) <= 24) {
+    const m = await getManifest();
+    for (let x = bx0; x <= bx1; x += 1) {
+      for (let y = by0; y <= by1; y += 1) {
+        const k = `${x}_${y}`;
+        if (m && !m.blocks.has(k)) continue; // nothing mapped in that block
+        const got = await pick(`b1_${k}`, `b/${k}.json`);
+        if (got) list = (list || []).concat(got);
+      }
+    }
+  } else {
+    list = await pick('ov1', 'overview.json');
+  }
+  if (list) return { features: list.filter((f) => inBox(f, bbox)).slice(0, 6000), source: 'static' };
+  return { features: (await loadAllCached()).filter((f) => inBox(f, bbox)), source: 'saved' };
 }
