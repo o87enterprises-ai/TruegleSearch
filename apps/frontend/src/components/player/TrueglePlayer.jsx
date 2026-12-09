@@ -1,4 +1,5 @@
 import { useRef, useCallback, useState, useEffect } from 'react';
+import { DONATE_LINE } from '../../config/donate';
 import { createPortal } from 'react-dom';
 import { X, Bookmark, SkipBack, SkipForward, Play, Pause, ChevronUp, ChevronDown, VolumeX } from 'lucide-react';
 import { usePlayer } from '../../context/PlayerContext';
@@ -1137,7 +1138,7 @@ export default function TrueglePlayer({
     if (!link) return; // a device file has no shareable URL
     try {
       if (navigator.share) {
-        await navigator.share({ title: current?.title || 'Watch on Truegle', url: link });
+        await navigator.share({ title: current?.title || 'Watch on Truegle', text: DONATE_LINE, url: link });
       } else if (!(await copyText(link))) {
         // Say so rather than showing a tick over a clipboard that still holds
         // the last thing copied.

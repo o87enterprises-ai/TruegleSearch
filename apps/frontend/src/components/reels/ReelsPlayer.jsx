@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { DONATE_LINE } from '../../config/donate';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LayoutGrid, ThumbsUp, ThumbsDown, Share2, Check, ChevronUp, ChevronDown, VolumeX } from 'lucide-react';
 import { useWheelNav } from '../../hooks/useWheelNav';
@@ -107,7 +108,7 @@ export default function ReelsPlayer({
     if (!link) return;
     // The share sheet where there is one; the clipboard where there is not.
     if (navigator.share) {
-      try { await navigator.share({ url: link, title: reel?.title || 'A reel on Truegle' }); return; }
+      try { await navigator.share({ url: link, title: reel?.title || 'A reel on Truegle', text: DONATE_LINE }); return; }
       catch { /* dismissed — fall through to copying */ }
     }
     if (await copyText(link)) {

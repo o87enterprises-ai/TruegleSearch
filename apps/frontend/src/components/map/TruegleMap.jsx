@@ -56,6 +56,7 @@ import CameraView from './CameraView';
 import { searchMapQuery, formatDistance } from './utils/mapSearch';
 import MapApiService from './services/mapApi';
 import './styles/TruegleMap.css';
+import { DONATE_LINE } from '../../config/donate';
 
 // Which world view "zoom all the way out" goes to: the last one chosen.
 const PROJECTION_KEY = 'truegle_map_projection';
@@ -748,7 +749,7 @@ export default function TruegleMap({
       // The OS sheet where there is one — that is what "share" means on a
       // phone. The clipboard is the desktop fallback, not the first choice.
       if (navigator.share) {
-        await navigator.share({ title: 'Location on Truegle', text: title, url });
+        await navigator.share({ title: 'Location on Truegle', text: `${title}\n${DONATE_LINE}`, url });
         setShareState('done');
       } else {
         await navigator.clipboard.writeText(url);
