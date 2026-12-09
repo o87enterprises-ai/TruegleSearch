@@ -5,7 +5,7 @@
   "description": "Android shell for Truegle (Capacitor). Bundles the web build so it works offline.",
   "license": "MIT",
   "scripts": {
-    "build:web": "npm --prefix ../frontend run build",
+    "build:web": "npm --prefix ../frontend run build && node -e \"require('fs').rmSync('../frontend/dist/shelters',{recursive:true,force:true})\"",
     "sync": "npm run build:web && cap sync android",
     "apk": "npm run sync && cd android && gradlew.bat assembleDebug"
   },

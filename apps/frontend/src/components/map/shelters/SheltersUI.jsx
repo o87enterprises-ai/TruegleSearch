@@ -24,8 +24,8 @@ export function ShelterMapLayer({ features }) {
       <Layer
         id={SHELTER_LAYER_ID} type="circle"
         paint={{
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 13, 7, 17, 10],
-          'circle-color': colourExpr, 'circle-stroke-width': 2, 'circle-stroke-color': '#0b0b0b', 'circle-opacity': 0.95,
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 2, 2.5, 6, 3.5, 9, 4, 13, 7, 17, 10],
+          'circle-color': colourExpr, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 2, 0.75, 9, 2], 'circle-stroke-color': '#0b0b0b', 'circle-opacity': 0.95,
         }}
       />
     </Source>
@@ -64,7 +64,7 @@ export function ShelterPopup({ feature, onClose }) {
 }
 
 /** Switches, status and "Save this area". Sits top-left, under the search bar. */
-export function ShelterPanel({ features, status, saving, onSave }) {
+export function ShelterPanel({ features, status, saving, onSave, savingAll, onSaveAll }) {
   const s = useShelters();
   const [min, setMin] = useState(false);
   if (!s.on) return null;
@@ -91,16 +91,25 @@ export function ShelterPanel({ features, status, saving, onSave }) {
         })}
       </div>
       <p className="mt-1.5 text-[11px] text-white/60 leading-snug">
-        {status.state === 'zoom' && `Zoom in to about city size (zoom ${SHELTER_MIN_ZOOM}+) to load places.`}
+        {status.state === 'overview' && (features.length
+          ? `${features.length} of the most useful places shown. Zoom in to about city size (zoom ${SHELTER_MIN_ZOOM}+) for every place${status.source === 'saved' ? ' (showing only what you saved)' : ''}.`
+          : `Nothing in the prebuilt set here. Zoom in to about city size (zoom ${SHELTER_MIN_ZOOM}+) to look it up live.`)}
         {status.state === 'loading' && <span className="inline-flex items-center gap-1"><Loader2 size={11} className="animate-spin" /> Looking…</span>}
         {status.state === 'ready' && (features.length ? `${features.length} mapped places in view.` : 'Nothing mapped in view.')}
         {status.state === 'ready' && status.missing > 0 && ' Part of this view is not saved and you appear to be offline.'}
       </p>
-      <button type="button" onClick={onSave} disabled={!!saving?.total || status.state === 'zoom'}
+      <button type="button" onClick={onSave} disabled={!!saving?.total || status.state === 'overview'}
         className="mt-1.5 w-full flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold bg-sky-500/20 text-sky-100 hover:bg-sky-500/30 disabled:opacity-40">
         <DownloadCloud size={13} />
         {saving?.total ? (saving.what === 'map' ? `Saving map ${saving.done}/${saving.total}…` : 'Saving places…') : saving?.result || 'Save this area for offline (map + places)'}
       </button>
+      {onSaveAll && (
+        <button type="button" data-shelter-save-all="" onClick={onSaveAll} disabled={!!savingAll?.total}
+          className="mt-1 w-full flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-semibold bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30 disabled:opacity-60">
+          <DownloadCloud size={13} />
+          {savingAll?.total ? `Saving all places… ${Math.round((savingAll.done / savingAll.total) * 100)}%` : savingAll?.result || 'Save ALL places for offline (large, use Wi-Fi)'}
+        </button>
+      )}
       <p className="mt-1.5 text-[9px] text-white/40 leading-snug">
         Public OpenStreetMap data. A pin is a lead, not permission: most of these are private, locked or unsafe. Tap one for its access and hazards.
       </p>
