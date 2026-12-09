@@ -41,7 +41,8 @@ export function nativeGeo() {
 
   return {
     replay,
-    onStop(cb) { subStop?.remove(); plugin().addListener('stop', cb).then((h) => { subStop = h; }); },
+    // Promise.resolve: on a native plugin addListener can return a bare handle, not a Promise.
+    onStop(cb) { subStop?.remove(); Promise.resolve(plugin().addListener('stop', cb)).then((h) => { subStop = h; }).catch(() => {}); },
     watchPosition(ok, err) {
       const id = nextId;
       nextId += 1;

@@ -3425,6 +3425,15 @@
         "status": "done",
         "ts": "2026-12-07",
         "created": "2026-12-07"
+      },
+      "nearby-beacons": {
+        "Id": "nearby-beacons",
+        "Type": "thread",
+        "Label": "Nearby location beacons",
+        "body": "Foreground version built on branch nearby-beacons (openspec add-nearby-location-beacons). Needs two-phone test, then background foreground-service. Stripe /donate link still REPLACE_ME - do not merge it.",
+        "status": "open",
+        "ts": "2026-12-09",
+        "created": "2026-12-09"
       }
     },
     "entity": {
@@ -5130,5 +5139,5 @@
       }
     }
   },
-  "updated": "2026-12-08"
+  "updated": "2026-12-09"
 }

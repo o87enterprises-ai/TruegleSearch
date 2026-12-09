@@ -111,7 +111,7 @@ export default function OfflineHub() {
             // Full screen, above the clock + Lite mode chip (z-9997) so they don't sit on
             // the map, with a close button that always sits on top of everything.
             <div className="fixed inset-0 z-[9999] bg-black">
-              <MapViewWrapper isOpen onClose={closeMap} popOutStorageKey="truegle_offline_map_popped" />
+              <MapViewWrapper isOpen onClose={closeMap} canPopOut={false} popOutStorageKey="truegle_offline_map_popped" />
               <button type="button" onClick={closeMap} aria-label="Close the map"
                 className="fixed top-3 left-16 z-[100001] flex items-center gap-1.5 rounded-full bg-black/80 border border-white/20 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10">
                 <X size={16} /> Close
