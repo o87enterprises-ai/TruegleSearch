@@ -3381,6 +3381,15 @@
         "ts": "2026-11-27",
         "created": "2026-11-27"
       },
+      "two-word-brand-retrieval": {
+        "Id": "two-word-brand-retrieval",
+        "Type": "thread",
+        "Label": "'tom tom api key signup' finds NO tomtom-domain pages live",
+        "body": "2026-12-04, after PR #219 (ranking fix, verified live for the one-word 'tomtom api key signup': mapsmarker + developer.tomtom.com now rank 1-2, were 12-13). STILL BROKEN: the two-word 'tom tom api key signup' returns 0 tomtom-domain pages (top = 3 youtube clips + gov signup pages). SearchService.js ~L310 has a compoundVariant rescue (re-search 'tomtom api key signup' when no result URL holds the brand) but it evidently does not rescue here. Cause unknown: no server logs from sandbox; check Render logs for the '🔗 Joined-brand search' line, and whether the check at L311 (substring over full URL) or later dedupe/diversity drops the extra results. Fix idea: run the joined-brand search unconditionally for 2-word-brand shapes and merge ahead.",
+        "status": "open",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
       "open-items-2026-12-04": {
         "Id": "open-items-2026-12-04",
         "Type": "thread",
