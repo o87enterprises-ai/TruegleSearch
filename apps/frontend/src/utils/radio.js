@@ -127,6 +127,31 @@ export function artistOf(source) {
   return null;
 }
 
+/**
+ * Every artist the playing item names, primary first: "A - Song (feat. B)",
+ * "A x B - Song", "A & B - Song". Stream follows ALL of them (owner,
+ * 2026-12-11), so a feature is as good a lead as the headliner.
+ */
+export function artistsOf(source) {
+  const primary = artistOf(source);
+  if (!primary) return [];
+  const names = [primary];
+  const title = clean(source?.title);
+  if (SEP.test(title)) {
+    const [left, ...rest] = title.split(SEP);
+    const parts = clean(left).split(COLLAB).slice(1);
+    // "(feat. B & C)" / "[ft. B]" anywhere on the right-hand side.
+    const feat = rest.join(' - ').match(/[([](?:feat\.?|ft\.?|featuring|with)\s+([^)\]]+)[)\]]/i);
+    if (feat) parts.push(...feat[1].split(COLLAB));
+    for (const p of parts) {
+      const n = clean(p);
+      if (n && n.length <= 40 && !NOT_ARTIST.test(n)) names.push(n);
+    }
+  }
+  const seen = new Set();
+  return names.filter((n) => { const k = nameKey(n); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+}
+
 /** Loose name match: case, accents and punctuation don't matter. */
 export const nameKey = (s) => String(s || '')
   .normalize('NFKD').replace(/[̀-ͯ]/g, '')
