@@ -10,7 +10,7 @@ import { scoreCandidates, draw, dedupeScored, poolFor, POOL } from '../utils/fee
 import { shouldExplore, exploreOffset, exploreSeed, EXPLORE_RATE } from '../utils/explore';
 import { authHeader, storedSafeSearch } from '../utils/authHeader';
 import { isBroken } from '../utils/broken';
-import { isRadioOn, artistOf, nameKey, setRadioStatus, getRadioAnchor, setRadioAnchor, getRadioSeedQuery } from '../utils/radio';
+import { isRadioOn, artistOf, artistsOf, nameKey, setRadioStatus, getRadioAnchor, setRadioAnchor, getRadioSeedQuery } from '../utils/radio';
 
 // What plays next, and what fills an empty player.
 //
@@ -158,18 +158,18 @@ async function resolveRadioArtist(current) {
     const liked = likedArtists(8);
     return liked.length ? { artist: liked[Math.floor(Math.random() * liked.length)], carried: true } : { artist: null };
   }
-  const own = artistOf(current);
-  if (own) return { artist: own };
+  const own = artistsOf(current);
+  if (own.length) return { artist: own[0], artists: own };
   // The clip names nobody: the search it was picked from usually does.
   const query = getRadioSeedQuery(current);
   if (query) {
     const said = await identifyQuery(query);
-    if (said.artist) return { artist: said.artist };
+    if (said.artist) return { artist: said.artist, artists: [said.artist] };
   }
   const looked = await artistByTitle(current.title);
-  if (looked) return { artist: looked };
+  if (looked) return { artist: looked, artists: [looked] };
   const kept = getRadioAnchor();
-  return kept ? { artist: kept, carried: true } : { artist: null };
+  return kept ? { artist: kept, artists: [kept], carried: true } : { artist: null };
 }
 
 export function useUpNext() {
@@ -187,12 +187,14 @@ export function useUpNext() {
     // pool and how deep the next request pages — see poolFor.
     let offered = 0;
     let alreadySeen = 0;
-    const usable = (s) => {
+    // `ignoreSeen`: Stream picks by the playing song, not by what this browser
+    // has shown before — an old listen must not shrink the artist's catalogue.
+    const usable = (s, ignoreSeen = false) => {
       if (!s?.src) return false;
       const k = mediaKey(s);
       if (!k || k === currentKey) return false;
       offered += 1;
-      if (hasSeen(k)) { alreadySeen += 1; return false; }
+      if (!ignoreSeen && hasSeen(k)) { alreadySeen += 1; return false; }
       if (isDisliked(s)) return false;
       // Not embeddable (YouTube 101/150) or reported dead: never queue it.
       if (isBroken(s)) return false;
@@ -280,17 +282,26 @@ export function useUpNext() {
     // again. A result has to name the artist it was searched for (title or
     // channel), which is what keeps covers, reactions and lyric channels of
     // unrelated people out. Nothing usable → the ordinary path below.
-    const { artist, carried } = await resolveRadioArtist(current);
+    //
+    // STREAM FOLLOWS THE PLAYING SONG ONLY (owner, 2026-12-11). Seeds come from
+    // the artists on THIS song (headliner + features) and artists similar to
+    // them; candidates are scored flat, so thumbs/retention history does not
+    // bias the draw and the pick is a uniform random one among them.
+    const { artist, artists, carried } = await resolveRadioArtist(current);
     if (artist) {
-      const similar = await similarTo(artist);
-      // A queue fill (wide) wants range; a single swipe needs only a couple.
-      const seeds = [artist, ...shuffled(similar.slice(0, 12)).slice(0, wide ? 4 : 2)];
+      const names = artists?.length ? artists : [artist];
+      const similarLists = await Promise.all(names.slice(0, 3).map(similarTo));
+      const similar = [...new Map(similarLists.flat().map((n) => [nameKey(n), n])).values()];
+      // The headliner or a feature at random, plus a couple of similar artists.
+      const seeds = [shuffled(names)[0], ...shuffled(similar.slice(0, 16)).slice(0, wide ? 4 : 2)];
       const lists = await Promise.all(seeds.map(async (seed) => {
         const want = nameKey(seed);
         const found = await searchFor(`${seed} official audio`);
         return found.filter(({ s }) => nameKey(`${s.title} ${s.channel || ''}`).includes(want));
       }));
-      const radio = scoreCandidates(lists.flat(), usable, preference);
+      // Not repeating what Stream just played is still the rule.
+      const recent = new Set(recentSeen(40));
+      const radio = scoreCandidates(lists.flat(), (s) => usable(s, true) && !recent.has(mediaKey(s)), () => 0);
       if (radio.length) {
         setRadioAnchor(artist);
         setRadioStatus({ state: 'following', artist, carried: !!carried });

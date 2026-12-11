@@ -45,6 +45,7 @@ import { trace, installTapRecorder } from '../../utils/playerTrace';
 import PlayerTraceOverlay from './PlayerTraceOverlay';
 import { useDeliberateTap } from '../../hooks/useDeliberateTap';
 import { useRadioSession, startRadioFrom, useRadio, isRadioOn, asStreamPick, isStreamPick, claimSeed } from '../../utils/radio';
+import { themeFor, PlatformBadge } from './platformTheme';
 
 // THE player. There is only one, and this is it.
 //
@@ -62,7 +63,7 @@ import { useRadioSession, startRadioFrom, useRadio, isRadioOn, asStreamPick, isS
 // through docking, popping out and navigating between pages.
 export default function TrueglePlayer({
   presentation = 'expanded',
-  accent = '#f43f5e',
+  accent: hostAccent = '#f43f5e',
   query = '',
   scope = 'all',
   provider = 'all',
@@ -88,6 +89,9 @@ export default function TrueglePlayer({
     queueStandby, listStandby, currentStandby, resumeStandby, setPaused, jump: jumpToQueued, stopFeed,
     clearQueue, enqueueMany,
   } = usePlayer();
+  // Platform skin: same layout, the playing platform's colours + corner glyph.
+  const theme = themeFor(current?.kind);
+  const accent = theme?.accent || hostAccent;
   const pageMode = usePageMode();
   // ONE PLAYER, AND ON THE FEED PAGE IT NEVER AUTOPLAYS RANDOM LINKS. Feed
   // plays the feed's own timeline in order; Up Next (Tube's corpus of
@@ -439,11 +443,8 @@ export default function TrueglePlayer({
     if (justOn && !current?.src && !onFeedPage && likedArtists(1).length) {
       stopFeed(); clearQueue();
       trace('stream', { seed: 'liked' });
-      upNext.streamFill(null, 10).then((picks) => {
-        if (!isRadioOn() || !picks.length) return;
-        const [first, ...rest] = picks.map(asStreamPick);
-        play(first);
-        if (rest.length) enqueueMany(rest, undefined, { quiet: true });
+      upNext.pick(null).then((first) => {
+        if (first && isRadioOn()) play(asStreamPick(first));
       }).catch(() => {});
       return;
     }
@@ -455,16 +456,15 @@ export default function TrueglePlayer({
     // Stream already on when the page loaded: the restored song is not a pick.
     if (!justOn && key === streamRestored.current) { streamRestored.current = null; return; }
     if (!claimSeed(key)) return;
+    // No up-next list: Stream just takes over "next". Each time a song ends (or
+    // Next is pressed) ONE song is drawn at random from the artists/features of
+    // the song playing then — see advance()/goNext() and useUpNext.pick.
     stopFeed();
     clearQueue();
     startRadioFrom(current);
     streamPlayed.current = new Set([key]);
     trace('stream', { seed: true });
-    upNext.streamFill(current, 10).then((picks) => {
-      if (!isRadioOn() || !picks.length) return;
-      enqueueMany(picks.map(asStreamPick), undefined, { quiet: true });
-    }).catch(() => { /* nothing found: Up Next carries on when the clip ends */ });
-  }, [radioOn, current, onFeedPage, stopFeed, clearQueue, enqueueMany, upNext, play]);
+  }, [radioOn, current, onFeedPage, stopFeed, clearQueue, upNext, play]);
   // A feed run outranks the queue while it has clips left.
   const followFeed = feedActive && feedRest.length > 0;
   // A feed run that has played its last clip. The queue is still parked
@@ -1299,8 +1299,21 @@ export default function TrueglePlayer({
       className={pseudoFullscreen
         ? 'fixed inset-0 z-[2147483000] flex flex-col bg-black'
         : `relative ${fullscreen ? 'flex flex-col w-full h-full bg-black' : className}`}
+      data-platform={theme ? current.kind : undefined}
+      style={theme ? {
+        background: `linear-gradient(180deg, ${theme.bg}, #000 85%)`,
+        boxShadow: `inset 0 0 0 1px ${theme.accent}55`,
+      } : undefined}
     >
       <PlayerTraceOverlay />
+      {/* PLATFORM GLYPH, top-left, on every page and in full screen. */}
+      {current && !locked && (
+        <PlatformBadge
+          kind={current.kind}
+          size={fullscreen ? 36 : 28}
+          className={`absolute z-40 ${fullscreen ? 'top-3 left-3' : 'top-2 left-2'}`}
+        />
+      )}
       {/* THE WAY BACK TO THE FEED, one press, top corner. The feed player's
           full screen IS the feed card blown up, so leaving it has to feel
           like closing a card rather than exiting a video player — the
@@ -1335,7 +1348,7 @@ export default function TrueglePlayer({
           aria-label={savedState === 'already' ? 'Already in your feed saves' : 'Save to your feed playlist'}
           title={savedState === 'already' ? 'Already saved' : 'Save to Feed saves'}
           onClick={saveToFeedList}
-          className={`absolute ${fullscreen ? 'top-3 left-3 w-10 h-10' : 'top-2 left-2 w-8 h-8'} z-40 rounded-full
+          className={`absolute ${fullscreen ? (theme ? 'top-3 left-16 w-10 h-10' : 'top-3 left-3 w-10 h-10') : (theme ? 'top-2 left-12 w-8 h-8' : 'top-2 left-2 w-8 h-8')} z-40 rounded-full
                       bg-black/60 backdrop-blur-sm flex items-center justify-center transition-colors
                       hover:bg-black/80 ${savedState === 'idle' ? 'text-white/80 hover:text-white' : 'text-emerald-300'}`}
         >
@@ -1583,7 +1596,7 @@ export default function TrueglePlayer({
             aria-hidden={!hudVisible}
             className={`absolute inset-0 z-20 flex flex-col justify-between pointer-events-none transition-opacity duration-200 ${hudVisible ? 'opacity-100' : 'opacity-0'}`}
           >
-            <div className={`flex items-center gap-2 p-2 pr-14 bg-gradient-to-b from-black/75 to-transparent ${onFeedPage ? (fullscreen ? 'pl-16' : 'pl-12') : ''}`}>
+            <div className={`flex items-center gap-2 p-2 pr-14 bg-gradient-to-b from-black/75 to-transparent ${theme ? (onFeedPage ? (fullscreen ? 'pl-32' : 'pl-24') : (fullscreen ? 'pl-14' : 'pl-12')) : (onFeedPage ? (fullscreen ? 'pl-16' : 'pl-12') : '')}`}>
               {current.poster && (
                 <img src={current.poster} alt="" className="w-12 h-8 rounded object-cover shrink-0 border border-white/15" />
               )}
@@ -1720,7 +1733,8 @@ export default function TrueglePlayer({
           order, just pinned to the bottom of the screen instead of the card. */}
       {/* relative z-30 keeps the controls ABOVE the frame's move overlay (z-20).
           Without it, arming move mode covered the very button that disarms it. */}
-      <div className="relative z-30 shrink-0 px-1.5 py-1 border-t border-white/10 bg-black/20">{transport}</div>
+      <div className="relative z-30 shrink-0 px-1.5 py-1 border-t border-white/10 bg-black/20"
+        style={theme ? { borderTopColor: `${theme.accent}66`, background: `${theme.accent}14` } : undefined}>{transport}</div>
       {listVisible && (
         <div className={fullscreen ? 'shrink-0 max-h-[45vh] overflow-y-auto' : ''}>
           <PlayerListSlot
