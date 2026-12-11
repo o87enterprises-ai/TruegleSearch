@@ -9,6 +9,8 @@ import { initAnalytics } from './utils/analytics';
 import { initInstallPrompt } from './utils/installPrompt';
 import { applyLite } from './utils/liteMode';
 import { initPip } from './utils/pip';
+import { initBeacon } from './mesh/useBeacon';
+import { initRelay } from './mesh/useRelay';
 
 // Install the framework-agnostic crash safety net BEFORE we try to mount, so a
 // fatal error during bundle eval / mount still shows a friendly screen instead
@@ -17,6 +19,11 @@ installGlobalErrorHandlers();
 
 // Lite mode class goes on <html> before first paint so heavy effects never flash on.
 applyLite();
+
+// Android app only: keep receiving friends' locations whichever page is open.
+initBeacon();
+// ...and carry other phones' emergency-board posts onward (multi-hop relay).
+initRelay();
 
 // STALE TAB AFTER A DEPLOY. Pages are lazy chunks with hashed names; a tab opened before a deploy
 // still points at the old names, so opening a page it had not loaded yet fails ("This page hit

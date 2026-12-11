@@ -20,3 +20,7 @@ dist
 # the values are in the platform store — see docs/SECRETS-MAP.md.
 .secrets/
 apps/frontend/scripts/player-suite-report.md
+
+# Local build/test artifacts
+*.apk
+shots/

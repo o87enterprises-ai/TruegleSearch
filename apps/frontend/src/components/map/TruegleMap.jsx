@@ -1,4 +1,5 @@
 import { shareOrigin } from '../../utils/shareOrigin';
+import { DONATE_LINE } from '../../config/donate';
 import { useState, useEffect, useRef, useCallback } from 'react';
 // MapLibre, not Mapbox — see config/basemap.js for why (no token exists, and
 // borrowing Mapbox's SDK for someone else's tiles would breach its licence).
@@ -39,6 +40,7 @@ import { ShelterMapLayer, ShelterPopup, ShelterPanel, SHELTER_LAYER_ID } from '.
 import { useShelters, shelters } from './shelters/sheltersStore';
 import useSheltersInView from './shelters/useSheltersInView';
 import { RangeMapLayer, RangePanel } from './range/RangeUI';
+import BeaconMapLayer from '../../mesh/BeaconMapLayer';
 import { useRange, range } from './range/rangeStore';
 import useLivePosition from './range/useLivePosition';
 import CameraWall from './CameraWall';
@@ -56,7 +58,6 @@ import CameraView from './CameraView';
 import { searchMapQuery, formatDistance } from './utils/mapSearch';
 import MapApiService from './services/mapApi';
 import './styles/TruegleMap.css';
-import { DONATE_LINE } from '../../config/donate';
 
 // Which world view "zoom all the way out" goes to: the last one chosen.
 const PROJECTION_KEY = 'truegle_map_projection';
@@ -1368,6 +1369,7 @@ export default function TruegleMap({
         <OsirisFeaturePopup feature={osirisFeature} onClose={() => setOsirisFeature(null)} />
         <NukeMapLayer />
         <RangeMapLayer pos={live.pos} />
+        <BeaconMapLayer />
         <ShelterMapLayer features={shelterData.features} />
         <ShelterPopup feature={shelterSel} onClose={() => setShelterSel(null)} />
 

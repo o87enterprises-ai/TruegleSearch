@@ -21,6 +21,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(TruegleMeshPlugin.class); // Offline Mesh "Nearby" (BLE) — must precede super.onCreate
+        registerPlugin(TruegleKeepAlivePlugin.class); // keep Nearby sharing alive with the screen off
         registerPlugin(TruegleLinkPlugin.class); // share links that open the app
         registerPlugin(TrueglePipPlugin.class); // Picture-in-Picture (float the app)
         registerPlugin(TruegleSavePlugin.class); // save PDF / text files (WebView can't)
