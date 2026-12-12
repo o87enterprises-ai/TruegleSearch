@@ -64,7 +64,8 @@ export async function scanAccounts(rawEmail, { post, timeoutMs = 45000 } = {}) {
     const found = [...new Set((h.found || []).map((f) => f.site).filter(Boolean))]
       .map((name) => ({ name, dating: DATING_RE.test(name) }))
       .sort((a, b) => (b.dating - a.dating) || a.name.localeCompare(b.name));
-    return { state: 'ok', found, answered: Math.max(0, (h.checked || 0) - blocked), blocked, partial: !!h.partial };
+    const blockedSites = (h.blockedSites || []).map((n) => String(n)).filter(Boolean);
+    return { state: 'ok', found, answered: Math.max(0, (h.checked || 0) - blocked), blocked, blockedSites, partial: !!h.partial };
   } catch {
     return { ...empty, state: 'unknown' };
   }
@@ -97,6 +98,9 @@ export function defaultRequest() {
 // is the best free signal for accounts made years ago. The address is sent to XposedOrNot only.
 // "Dating" flags are matched on name/domain; deletion help is a Truegle search, never an invented URL.
 export const DATING_RE = /match\.com|okcupid|plentyoffish|\bpof\b|tinder|bumble|hinge|badoo|grindr|zoosk|eharmony|ashley|adultfriend|friendfinder|fling|meetme|skout|happn|lovoo|coffeemeetsbagel|christianmingle|jdate|elitesingles|tagged|hornet|scruff|feeld|mingle2|datehookup|fetlife|seeking|silversingles|ourtime|chemistry|spark\.?networks|datingdirect|cupid|lovescout|zoosk|hily|badoo|waplog|loveagain/i;
+
+// Big sites no email probe can check (they don't reveal accounts by email), so the card lists them for a manual look.
+export const BIG_SITES = ['Facebook', 'Instagram', 'TikTok', 'LinkedIn', 'X (Twitter)', 'Snapchat', 'Reddit', 'Pinterest', 'WhatsApp', 'Telegram', 'Amazon', 'PayPal'];
 
 export const DATING_APPS = ['Tinder', 'Bumble', 'Hinge', 'Match', 'OkCupid', 'Plenty of Fish', 'Badoo', 'Grindr', 'Zoosk', 'eHarmony', 'Coffee Meets Bagel', 'Happn', 'Feeld', 'MeetMe', 'Ashley Madison', 'AdultFriendFinder', 'Facebook Dating', 'Raya', 'The League', 'Her'];
 

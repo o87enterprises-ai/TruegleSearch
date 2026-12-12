@@ -260,6 +260,7 @@ async def _run_holehe(addr: str, budget_ms: int) -> dict:
         "ok": True,
         "checked": len(out),
         "blocked": sum(1 for r in out if r.get("rateLimit")),
+        "blockedSites": sorted({r.get("name") for r in out if r.get("rateLimit") and r.get("name")}),
         "found": [
             {
                 "site": r.get("name"),
