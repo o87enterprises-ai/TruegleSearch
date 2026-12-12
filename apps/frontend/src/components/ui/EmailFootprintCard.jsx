@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Fingerprint, Loader2, ShieldAlert } from 'lucide-react';
-import { checkGravatar, scanAccounts, lookupBreaches, defaultRequest, normalizeEmail, DATING_APPS } from '../../utils/emailFootprint';
+import { checkGravatar, scanAccounts, lookupBreaches, defaultRequest, normalizeEmail, DATING_APPS, BIG_SITES } from '../../utils/emailFootprint';
 
 const BACKEND = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
 // Absolute + new tab, so working through the list doesn't throw the results away.
@@ -98,6 +98,17 @@ export default function EmailFootprintCard() {
             <p className="mt-2 text-[11px] text-white/35">
               {scan.answered} sites answered{scan.blocked ? `, ${scan.blocked} blocked the check` : ''}{scan.partial ? ', and some ran out of time' : ''}. This isn’t every site: an account missing here can still exist.
             </p>
+          )}
+          {scan?.state === 'ok' && (
+            <>
+              <div className={`${HEAD} mt-4`}>Check these by hand</div>
+              <p className="text-xs text-white/50 mb-2">These sites blocked the automatic check, or don’t reveal accounts by email (Facebook, Instagram and similar). Open each one you may have used and tap for deletion steps.</p>
+              <div className="flex flex-wrap gap-1.5">
+                {[...new Set([...BIG_SITES, ...scan.blockedSites.map((n) => n.charAt(0).toUpperCase() + n.slice(1))])].map((n) => (
+                  <a key={n} href={delLink(n)} {...OUT} className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-white/70">{n}</a>
+                ))}
+              </div>
+            </>
           )}
         </div>
       )}
