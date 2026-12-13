@@ -2724,8 +2724,8 @@
       "reels-tap-through": {
         "Id": "reels-tap-through",
         "Type": "decision",
-        "Label": "Reels: tap lifts swipe layer 3s (2026-12-13)",
-        "body": "ReelsPlayer swipe layer eats all touches over the iframe. A TAP (<10px, <350ms) now sets pointer-events none for 3000ms so the NEXT touch reaches the player; blur-with-iframe-focus restarts the clock; then swiping returns. The tap itself cannot be forwarded into a cross-origin iframe (hence 'tap again' pill). Test: reels/ReelsPlayer.test.jsx.",
+        "Label": "Tap-through: full-screen player AND reels (2026-12-13)",
+        "body": "THE feed full-screen player is components/player/TrueglePlayer.jsx (swipe sheet [data-swipe-sheet] via hooks/useSwipeNav) — NOT ReelsPlayer. First attempt only patched ReelsPlayer; owner tried it on a Reddit post and it did nothing. Now both: a TAP lifts the swipe layer for 3000ms (TrueglePlayer: armAutoThrough -> clickThrough = manualThrough||autoThrough; pill 'Interacting · swiping returns shortly' + countdown; iframe blur re-arms). Works on every embed kind incl. Reddit/X (the manual toggle button only shows when embed.canCommand). The tap itself is eaten (cross-origin iframe), the NEXT touch lands. HUD hides during the window. Browser check: apps/frontend scripts/verify-player-interact.mjs section C2 (section A fails at baseline in this container).",
         "ts": "2026-12-13",
         "created": "2026-12-13"
       }
