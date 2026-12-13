@@ -513,6 +513,13 @@ export default function OSINTToolsPanel({ initialQuery = '', initialTool = '' })
           <Search size={15} className="text-cyan-400/60 flex-shrink-0" />
           <input
             type="text"
+            name="osint-target"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            data-lpignore="true"
+            data-1p-ignore="true"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="username, name, email, phone, IP or domain…"
