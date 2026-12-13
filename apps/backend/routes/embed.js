@@ -41,7 +41,43 @@ router.get('/rumble', async (req, res) => {
   return res.json({ src });
 });
 
+// GET /api/embed/soundcloud?url=<on.soundcloud.com/xxxx> → { url }
+//
+// SoundCloud's Share button gives a short on.soundcloud.com link that 302s to
+// the real page. A browser cannot read a cross-origin redirect and the widget
+// does not follow it, so the player asks here. Only on.soundcloud.com is
+// fetched, one hop, redirect not followed; the answer must be a soundcloud.com
+// URL, and tracking params are dropped.
+const isScShort = (raw) => {
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'https:' && u.hostname === 'on.soundcloud.com' && /^\/[A-Za-z0-9]+\/?$/.test(u.pathname);
+  } catch { return false; }
+};
+const scCache = new Map();
+
+router.get('/soundcloud', async (req, res) => {
+  const url = String(req.query.url || '').slice(0, 200);
+  if (!isScShort(url)) return res.status(400).json({ error: 'not an on.soundcloud.com link' });
+  let out = scCache.get(url) || null;
+  if (!out) {
+    try {
+      const r = await axios.get(url, { maxRedirects: 0, validateStatus: (s) => s >= 300 && s < 400, timeout: 5000 });
+      const t = new URL(r.headers.location, url);
+      if (t.protocol === 'https:' && /(^|\.)soundcloud\.com$/.test(t.hostname) && t.hostname !== 'on.soundcloud.com') {
+        out = `https://soundcloud.com${t.pathname}`;
+        if (scCache.size >= MAX_CACHE) scCache.delete(scCache.keys().next().value);
+        scCache.set(url, out);
+      }
+    } catch { out = null; }
+  }
+  if (!out) return res.status(404).json({ url: null });
+  res.set('Cache-Control', 'public, max-age=86400');
+  return res.json({ url: out });
+});
+
 module.exports = router;
+module.exports.isScShort = isScShort;
 module.exports.resolveRumble = resolveRumble;
 module.exports.isRumblePage = isRumblePage;
 module.exports.__cache = cache;

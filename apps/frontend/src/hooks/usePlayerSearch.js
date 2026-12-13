@@ -5,7 +5,9 @@ import { resolveShareInput, titleFromUrl } from '../utils/playerLink';
 import { parsePlayerQuery, rankPlayable, isolatePlatform, isShortsScope, isListsScope, toHandle } from '../utils/playerQuery';
 import { savedListRows, publicListRows } from '../utils/listRows';
 import { withoutBroken, loadBrokenList } from '../utils/broken';
-import { isPlaylistUrl } from '../utils/playlistImport';
+import { isPlaylistUrl, isSoundCloudSetUrl, isSoundCloudShortUrl } from '../utils/playlistImport';
+
+const isSC = (q) => isSoundCloudSetUrl(q) || isSoundCloudShortUrl(q);
 import { isShortForm, asReel } from '../utils/shortForm';
 import { authHeader, storedSafeSearch } from '../utils/authHeader';
 import { useSettings } from '../context/SettingsContext';
@@ -207,7 +209,7 @@ export function usePlayerSearch(query, scope = 'all', provider = 'all') {
         // A WHOLE PLAYLIST. Not "one video": YouTube's playlist embed shows
         // "This video is unavailable" here. One card, whose only action is
         // Play All (PlayerBrowse) — saved to Lists, replaces the queue, plays.
-        setResults([{ ...(pasted[0] || {}), src: pasted[0]?.src || q, kind: 'youtube', playlistUrl: q, title: 'YouTube playlist', pageUrl: q }]);
+        setResults([{ ...(pasted[0] || {}), src: pasted[0]?.src || q, kind: isSC(q) ? 'soundcloud' : 'youtube', playlistUrl: q, title: isSC(q) ? 'SoundCloud playlist' : 'YouTube playlist', pageUrl: q }]);
         setUnsupported('');
         setTrace(null);
         return;
