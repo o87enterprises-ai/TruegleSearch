@@ -13,6 +13,7 @@ messages over BLE; the offline map and compass already work without internet. Th
 - **Background:** a foreground service (`location|connectedDevice`) with a visible notification,
   so sharing continues with the screen off.
 - **Send my location by text:** one button composing an SMS with coordinates (user presses send).
+  *Removed from the UI 2026-12-13 (owner: "no share via text, just a share button").*
 - **Prerequisite - pairing and encryption.** Nearby traffic is currently plain JSON and the
   fingerprint is not authenticated (tasks 4.x of `add-offline-mesh-chat` are open). No location
   is sent until contacts are paired in person and the link is end-to-end encrypted.

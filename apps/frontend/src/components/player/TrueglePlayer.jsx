@@ -1527,26 +1527,46 @@ export default function TrueglePlayer({
             is the one thing that stays clickable regardless, so there is
             always a way back even though the HUD's own hover/hold reveal no
             longer fires (its layer is gone too). */}
-        {clickThrough && current && !clipScreen && (
+        {/* WHERE IT SITS, AND WHY IT MUST NOT CATCH A TAP (owner, 2026-12-13:
+            "the click to control button [is] blocking the YouTube controls").
+            YouTube keeps its own buttons (share, watch later, more) in the
+            top corners, and this pill used to sit in the top-right one as a
+            real button — so the very press the interact window exists for
+            could land on OUR pill instead. Now:
+              • the timed window (after a tap) is a LABEL with
+                pointer-events:none — nothing to press, every touch goes
+                through to the embed, and it ends by itself;
+              • the sticky mode (the HUD's toggle) still needs a way out, so
+                it keeps a button, but small, translucent and top-CENTRE, away
+                from the corners where platform controls live. */}
+        {clickThrough && current && !clipScreen && (autoThrough ? (
+          <div
+            data-clickthrough-exit=""
+            data-clickthrough-mode="timed"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 z-30 flex flex-col items-stretch gap-1 px-2.5 py-1 rounded-full bg-amber-500/85 text-black text-[10px] font-semibold shadow-lg"
+          >
+            <span className="text-center whitespace-nowrap">Interacting · swiping returns shortly</span>
+            <motion.span
+              key={autoTick}
+              data-clickthrough-countdown=""
+              className="block h-0.5 rounded-full bg-black/70 origin-left"
+              initial={{ scaleX: 1 }}
+              animate={{ scaleX: 0 }}
+              transition={{ duration: TAP_THROUGH_MS / 1000, ease: 'linear' }}
+            />
+          </div>
+        ) : (
           <button
             type="button"
             data-clickthrough-exit=""
+            data-clickthrough-mode="sticky"
             onClick={toggleClickThrough}
-            className="absolute top-2 right-2 z-30 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-500/90 text-black text-[11px] font-semibold shadow-lg"
+            className="absolute top-2 left-1/2 -translate-x-1/2 z-30 px-2 py-0.5 rounded-full bg-amber-500/80 text-black text-[10px] font-semibold shadow"
           >
-            {autoThrough ? 'Interacting · swiping returns shortly' : 'Interacting — tap to get controls back'}
-            {autoThrough && (
-              <motion.span
-                key={autoTick}
-                data-clickthrough-countdown=""
-                className="block mt-1 h-0.5 rounded-full bg-black/70 origin-left"
-                initial={{ scaleX: 1 }}
-                animate={{ scaleX: 0 }}
-                transition={{ duration: TAP_THROUGH_MS / 1000, ease: 'linear' }}
-              />
-            )}
+            Interacting — tap here for controls
           </button>
-        )}
+        ))}
 
         {/* TAP THE PICTURE TO SEE WHAT'S PLAYING, outside full screen — never
             to pause (only the play buttons pause here). Click-only: no
