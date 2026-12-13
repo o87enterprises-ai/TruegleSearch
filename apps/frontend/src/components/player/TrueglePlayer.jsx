@@ -1,4 +1,5 @@
 import { useRef, useCallback, useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { DONATE_LINE } from '../../config/donate';
 import { createPortal } from 'react-dom';
 import { X, Bookmark, SkipBack, SkipForward, Play, Pause, ChevronUp, ChevronDown, VolumeX } from 'lucide-react';
@@ -965,9 +966,47 @@ export default function TrueglePlayer({
   // note on why this is its own thing, not `onInteract`. Off for every new
   // track: it is a deliberate, temporary choice about THIS clip, never a
   // setting that should silently carry into the next one.
-  const [clickThrough, setClickThrough] = useState(false);
-  const toggleClickThrough = useCallback(() => setClickThrough((v) => !v), []);
-  useEffect(() => { setClickThrough(false); }, [current?.src]);
+  const [manualThrough, setManualThrough] = useState(false);
+  // TAP-THROUGH (owner, 2026-12-13): "when a user taps on the screen they
+  // should be able to interact with the bottom layer. After a 3 second delay,
+  // a swipe on the screen allows swiping forward and backward again." The
+  // manual toggle above only exists where the embed takes commands
+  // (`embed.canCommand`) — a Reddit or X post does not, so those had NO way to
+  // be pressed at all. A tap now does the same thing on EVERY kind, for
+  // TAP_THROUGH_MS, then the swipe sheet comes back by itself.
+  // The tap that starts it is consumed by our sheet (a page cannot forward a
+  // touch into a cross-origin frame), so it is the NEXT touch that lands.
+  const TAP_THROUGH_MS = 3000;
+  const [autoThrough, setAutoThrough] = useState(false);
+  const [autoTick, setAutoTick] = useState(0); // restarts the countdown bar
+  const autoTimer = useRef(null);
+  const armAutoThrough = useCallback(() => {
+    clearTimeout(autoTimer.current);
+    setAutoThrough(true);
+    setAutoTick((n) => n + 1);
+    autoTimer.current = setTimeout(() => setAutoThrough(false), TAP_THROUGH_MS);
+  }, []);
+  const endAutoThrough = useCallback(() => {
+    clearTimeout(autoTimer.current);
+    setAutoThrough(false);
+  }, []);
+  useEffect(() => () => clearTimeout(autoTimer.current), []);
+  const clickThrough = manualThrough || autoThrough;
+  // The pill's button: ends a timed window early, else flips the sticky mode.
+  const toggleClickThrough = useCallback(() => {
+    if (autoThrough) { endAutoThrough(); setManualThrough(false); return; }
+    setManualThrough((v) => !v);
+  }, [autoThrough, endAutoThrough]);
+  useEffect(() => { setManualThrough(false); endAutoThrough(); }, [current?.src, endAutoThrough]);
+  // A touch INSIDE an iframe never reaches us, but the browser moves focus
+  // into it: the window blurs with an iframe active. That means the viewer is
+  // using the post, so the 3 s restarts rather than closing under their finger.
+  useEffect(() => {
+    if (!autoThrough) return undefined;
+    const onBlur = () => { if (document.activeElement?.tagName === 'IFRAME') armAutoThrough(); };
+    window.addEventListener('blur', onBlur);
+    return () => window.removeEventListener('blur', onBlur);
+  }, [autoThrough, armAutoThrough]);
   // The HUD itself sits ON TOP of the picture (z-20) — its own centred
   // Play/Pause chief among them — so leaving it up while clickThrough is on
   // would put OUR button back in the way of exactly the press this is for.
@@ -1032,7 +1071,9 @@ export default function TrueglePlayer({
     // A touch on the picture only brings up the controls. Pausing takes a
     // deliberate tap on a play button; seeking takes a 1.5s hold in a top
     // corner (holdSeek, below). Anything else on the glass does nothing.
-    onTap: () => overlay.reveal(),
+    // A tap on the glass now hands the picture to the platform for 3 s
+    // (armAutoThrough above); the HUD stands down for the same window.
+    onTap: armAutoThrough,
     doubleTap: false,
   });
 
@@ -1493,7 +1534,17 @@ export default function TrueglePlayer({
             onClick={toggleClickThrough}
             className="absolute top-2 right-2 z-30 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-500/90 text-black text-[11px] font-semibold shadow-lg"
           >
-            Interacting — tap to get controls back
+            {autoThrough ? 'Interacting · swiping returns shortly' : 'Interacting — tap to get controls back'}
+            {autoThrough && (
+              <motion.span
+                key={autoTick}
+                data-clickthrough-countdown=""
+                className="block mt-1 h-0.5 rounded-full bg-black/70 origin-left"
+                initial={{ scaleX: 1 }}
+                animate={{ scaleX: 0 }}
+                transition={{ duration: TAP_THROUGH_MS / 1000, ease: 'linear' }}
+              />
+            )}
           </button>
         )}
 

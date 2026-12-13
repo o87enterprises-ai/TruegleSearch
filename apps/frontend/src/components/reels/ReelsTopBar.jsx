@@ -10,7 +10,7 @@ import SafeSearchToggle from '../ui/SafeSearchToggle';
 // z-9998) and the clock (top right, z-9997) sit ABOVE this surface on purpose,
 // so a bar at the very top would be a bar nobody could press.
 export default function ReelsTopBar({
-  value, onChange, onSubmit, onShuffle, onBack, onTube, loading = false, accent = '#f43f5e',
+  value, onChange, onSubmit, onShuffle, onBack, onTube, loading = false, accent = '#f43f5e', viral = false, onViral,
 }) {
   const icon = 'shrink-0 flex items-center justify-center w-9 h-9 rounded-full bg-black/60 border border-white/15 backdrop-blur-sm text-white/85 hover:text-white';
   return (
@@ -52,6 +52,19 @@ export default function ReelsTopBar({
       >
         <Shuffle size={16} />
       </button>
+      {onViral && (
+        <button
+          type="button"
+          data-reels-viral=""
+          aria-pressed={viral}
+          onClick={onViral}
+          aria-label="Most viral first"
+          title={viral ? 'Most viewed Shorts first — tap for your own mix' : 'Tap for the most viewed Shorts first'}
+          className={`${icon} text-base leading-none ${viral ? '!bg-orange-400 !border-orange-300' : 'opacity-70'}`}
+        >
+          🔥
+        </button>
+      )}
       <SafeSearchToggle compact />
       <TubeReelsToggle active="reels" onTube={onTube} />
     </div>

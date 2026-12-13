@@ -67,7 +67,7 @@ export function reelSeed(rand = Math.random) {
   return REEL_SEEDS[Math.floor(rand() * REEL_SEEDS.length) % REEL_SEEDS.length];
 }
 
-const toSource = ({ url, title, thumbnail, channel, duration }) => {
+const toSource = ({ url, title, thumbnail, channel, duration, views }) => {
   const p = getPlayable(url);
   if (!p) return null;
   return {
@@ -78,6 +78,9 @@ const toSource = ({ url, title, thumbnail, channel, duration }) => {
     poster: thumbnail || null,
     channel: channel || undefined,
     duration: duration ?? undefined,
+    // A real view count from YouTube, or absent. Never 0 for "unknown" —
+    // TikTok (public search) has none, and must not look like a flop.
+    views: Number.isFinite(views) && views >= 0 ? views : undefined,
   };
 };
 
@@ -140,21 +143,47 @@ export async function provenShorts(rows, signal) {
       thumbnail: c.r.image || c.r.thumbnail,
       channel: c.r.channel || c.r.author || t?.author,
       duration: c.r.duration,
+      views: typeof c.r.views === 'number' ? c.r.views : undefined,
     });
   }).filter(Boolean);
 }
 
+
+/**
+ * VIRAL ORDER (owner, 2026-12-13, mixed): clips with a real view count first,
+ * most viewed first; clips with none (every TikTok — public search shares no
+ * counts) keep their order and follow. Pure; exported for the test.
+ */
+export function viralOrder(rows) {
+  const ranked = []; const rest = [];
+  rows.forEach((s, i) => (typeof s.views === 'number' ? ranked.push({ s, i }) : rest.push(s)));
+  ranked.sort((a, b) => b.s.views - a.s.views || a.i - b.i);
+  return [...ranked.map((x) => x.s), ...rest];
+}
+
+/** 1234 → "1.2K", 3400000 → "3.4M". Null for anything that is not a real count. */
+export function formatViews(n) {
+  if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return null;
+  if (n >= 1e9) return `${(n / 1e9).toFixed(1).replace(/\.0$/, '')}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M`;
+  if (n >= 1e3) return `${(n / 1e3).toFixed(1).replace(/\.0$/, '')}K`;
+  return String(n);
+}
+
 /**
  * One batch of reels for `seed`. `page` walks the video index deeper for
- * "more"; `exclude` is the keys already on screen.
+ * "more"; `exclude` is the keys already on screen. `viral` asks YouTube for the
+ * most viewed Shorts of the last month and lists them by views (see viralOrder).
  * @returns {Promise<object[]>} player sources, all passing isReelSource.
  */
-export async function drawReels(seed, { page = 1, exclude = new Set(), signal } = {}) {
+export async function drawReels(seed, { page = 1, exclude = new Set(), signal, viral = false } = {}) {
   const q = String(seed || '').trim() || reelSeed();
   const [web, tiktok] = await Promise.all([
     post('/api/search', {
       query: `${q} #shorts`,
-      filters: { category: 'videos', bias: 'all', dateRange: 'any', perPage: 20, page },
+      filters: viral
+        ? { category: 'videos', bias: 'all', dateRange: 'month', sortBy: 'views', perPage: 20, page }
+        : { category: 'videos', bias: 'all', dateRange: 'any', perPage: 20, page },
     }, signal),
     // The TikTok lane has no pages to walk, so only the first page asks it.
     page === 1
@@ -169,7 +198,8 @@ export async function drawReels(seed, { page = 1, exclude = new Set(), signal } 
 
   const keys = new Set(exclude);
   const rows = [];
-  for (const s of shuffled([...fromWeb, ...fromTikTok].filter(Boolean))) {
+  const pool = [...fromWeb, ...fromTikTok].filter(Boolean);
+  for (const s of (viral ? viralOrder(pool) : shuffled(pool))) {
     const k = mediaKey(s);
     if (!k || keys.has(k) || !isReelSource(s) || isDisliked(s)) continue;
     keys.add(k);

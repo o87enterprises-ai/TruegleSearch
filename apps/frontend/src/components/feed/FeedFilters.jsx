@@ -10,10 +10,12 @@ const SORT = [
   { value: 'relevance', label: 'Default' },
   { value: 'date', label: 'Date' },
   { value: 'popularity', label: 'Popularity' },
+  { value: 'viral', label: '🔥 Viral' },
 ];
 const ORDER = {
   date: [{ value: 'desc', label: 'Newest first' }, { value: 'asc', label: 'Oldest first' }],
   popularity: [{ value: 'desc', label: 'High to Low' }, { value: 'asc', label: 'Low to High' }],
+  viral: [{ value: 'desc', label: 'Most viral first' }],
 };
 
 export default function FeedFilters({ filters, onChange }) {
