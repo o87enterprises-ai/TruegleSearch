@@ -18,5 +18,5 @@
 - [x] 4.4 Unit tests: encode/decode, gaps, backfill, expiry
 
 ## 5. Fallback and docs
-- [x] 5.1 "Send my location by text" button
+- [x] 5.1 "Send my location by text" button — removed from the UI 2026-12-13 (panel is now Pair / Share location / Stop sharing; one press shares for 8 h, `SHARE_HOURS` in `mesh/BeaconPanel.jsx`)
 - [x] 5.2 In-app limits text; privacy policy update

@@ -2744,6 +2744,22 @@
         "body": "Reels half DONE: drawReels(seed,{viral}) asks /api/search videos with sortBy 'views' + dateRange 'month' (existing YouTube order=viewCount path, no new quota use), viralOrder() lists counted Shorts by views then uncounted (TikTok) after; real views shown on the reel ('🔥 500K views'), nothing when unknown. 🔥 button in ReelsTopBar, DEFAULT ON for Reels, remembered in localStorage truegle_reels_viral. Landing/feed Viral pill is default OFF (opt-in). Offer owner: flip landing default if wanted. Tests: utils/reelsDraw.test.js.",
         "ts": "2026-12-13",
         "created": "2026-12-13"
+      },
+      "nearby-simple-ui": {
+        "Id": "nearby-simple-ui",
+        "Type": "decision",
+        "Label": "Nearby panel = Pair / Share location / Stop sharing only",
+        "body": "BeaconPanel one main button per device by state; SHARE_HOURS=8 (no time choice); SMS share removed from UI; code-match prompt kept (security); Unpair/Clear trails behind '...'.",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
+      },
+      "tap-through-label": {
+        "Id": "tap-through-label",
+        "Type": "decision",
+        "Label": "Interacting label is non-pressable, top-centre",
+        "body": "Amber pill used to sit top-right over YouTube's own buttons; now pointer-events-none top-centre in timed mode, small button only in sticky mode.",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
       }
     },
     "thread": {
