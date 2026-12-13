@@ -35,6 +35,12 @@ export default function ReelsSurface({ query = '', onClose, onTube, accent = '#f
   const [deck, setDeck] = useState([]);
   const [loading, setLoading] = useState(false);
   const [openIdx, setOpenIdx] = useState(null);
+  // VIRAL (owner, 2026-12-13): the feed is the most-viewed recent Shorts by
+  // default, with clips that have no count (TikTok) after them. The flame in
+  // the top bar turns it off for the old taste-led shuffle. Remembered here only.
+  const [viral, setViral] = useState(() => {
+    try { return localStorage.getItem('truegle_reels_viral') !== '0'; } catch { return true; }
+  });
   const page = useRef(1);
   const busy = useRef(false);
   const gen = useRef(0);          // bumps on every reset; stale batches drop
@@ -61,7 +67,7 @@ export default function ReelsSurface({ query = '', onClose, onTube, accent = '#f
     try {
       const exclude = new Set(deckRef.current.map((s) => mediaKey(s)));
       const seed = subject || reelSeed();
-      const batch = await drawReels(seed, { page: subject ? page.current : 1, exclude });
+      const batch = await drawReels(seed, { page: subject ? page.current : 1, exclude, viral });
       if (myGen !== gen.current) return 0;
       if (subject) page.current += 1;
       if (batch.length) setDeck((d) => [...d, ...batch]);
@@ -70,7 +76,7 @@ export default function ReelsSurface({ query = '', onClose, onTube, accent = '#f
       busy.current = false;
       if (myGen === gen.current) setLoading(false);
     }
-  }, [subject]);
+  }, [subject, viral]);
 
   // A new subject (search, or Shuffle's '') starts a fresh deck. A subject
   // that finds no shorts at all tops up from taste rather than stopping dead.
@@ -88,13 +94,20 @@ export default function ReelsSurface({ query = '', onClose, onTube, accent = '#f
     })();
     return () => { alive = false; };
     // openIdx is read once, on purpose: a reset while watching keeps watching.
-  }, [subject, resetKey]);
+  }, [subject, resetKey, viral]);
 
   const search = (text) => {
     const t = String(text ?? input).trim();
     setOpenIdx(null); // results land in the grid, where they can be picked from
     setSubject(t);
     setResetKey((k) => k + 1);
+  };
+  const toggleViral = () => {
+    setViral((v) => {
+      const next = !v;
+      try { localStorage.setItem('truegle_reels_viral', next ? '1' : '0'); } catch { /* private mode */ }
+      return next;
+    });
   };
   const shuffle = () => {
     setInput('');
@@ -157,6 +170,8 @@ export default function ReelsSurface({ query = '', onClose, onTube, accent = '#f
         onChange={setInput}
         onSubmit={search}
         onShuffle={shuffle}
+        viral={viral}
+        onViral={toggleViral}
         onBack={onClose}
         onTube={onTube || onClose}
         loading={loading}

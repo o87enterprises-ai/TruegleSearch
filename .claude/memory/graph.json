@@ -2736,6 +2736,14 @@
         "body": "Owner: most-viral clips, BOTH feeds, MIXED. Feed half DONE: sortBy 'viral' in backend/services/FeedFilters.js (+ frontend utils/feedFilters.js, FeedFilters.jsx option, one-tap 🔥 Viral pill in FeedPills.jsx). Per-platform percentile shrunk by evidence n/(n+3); ranked posts first, no-count posts after in original order, each copied with viral:true/false; FeedCards ViralTag shows 🔥 or 'no count'. Never invents a score. Instagram/TikTok/X/FB/Truth/Rumble/Pinterest come via public search = no counts. Reels half = next (YouTube Shorts need Data API viewCount, daily cached; TikTok lane has none).",
         "ts": "2026-12-13",
         "created": "2026-12-13"
+      },
+      "viral-reels": {
+        "Id": "viral-reels",
+        "Type": "decision",
+        "Label": "Reels viral mode (2026-12-13)",
+        "body": "Reels half DONE: drawReels(seed,{viral}) asks /api/search videos with sortBy 'views' + dateRange 'month' (existing YouTube order=viewCount path, no new quota use), viralOrder() lists counted Shorts by views then uncounted (TikTok) after; real views shown on the reel ('🔥 500K views'), nothing when unknown. 🔥 button in ReelsTopBar, DEFAULT ON for Reels, remembered in localStorage truegle_reels_viral. Landing/feed Viral pill is default OFF (opt-in). Offer owner: flip landing default if wanted. Tests: utils/reelsDraw.test.js.",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
       }
     },
     "thread": {

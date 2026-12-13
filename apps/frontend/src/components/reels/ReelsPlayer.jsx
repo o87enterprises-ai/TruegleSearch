@@ -8,6 +8,7 @@ import { rate, useRating } from '../../utils/taste';
 import { buildPlayerLink } from '../../utils/playerLink';
 import { copyText } from '../../utils/clipboard';
 import { IS_IOS } from '../../utils/isIOS';
+import { formatViews } from '../../utils/reelsDraw';
 
 /* ── The reel, full screen ──────────────────────────────────────────────────
  *
@@ -303,6 +304,13 @@ export default function ReelsPlayer({
       >
         {reel.channel && (
           <p className="text-sm font-semibold text-white drop-shadow-lg truncate">{reel.channel}</p>
+        )}
+        {/* A real count only. A clip with none (every TikTok) shows nothing
+            rather than "0 views". */}
+        {formatViews(reel.views) && (
+          <p data-reel-views="" className="text-[11px] font-semibold text-orange-300 drop-shadow-lg mt-0.5">
+            🔥 {formatViews(reel.views)} views
+          </p>
         )}
         <p data-reel-title="" className="text-[13px] text-white/80 drop-shadow-lg line-clamp-2 leading-snug mt-0.5">
           {reel.title || ''}
