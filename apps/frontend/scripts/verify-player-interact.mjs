@@ -252,6 +252,13 @@ const nowPlaying = (page) => page.locator('iframe[src*="youtube-nocookie"]').fir
     await until(() => page.locator('[data-clickthrough-exit]').count(), { what: 'the interact pill after a tap', timeout: 3000 });
     check(await topEl() === 'IFRAME', 'after a tap: the next touch reaches the embed itself', await topEl());
     check(await page.locator('[data-clickthrough-countdown]').count() === 1, '…and a countdown shows the window closing');
+    // The label must never be the thing a press lands on (it used to be a
+    // button in the corner where YouTube keeps its own controls).
+    const pill = page.locator('[data-clickthrough-exit]');
+    check(await pill.evaluate((el) => getComputedStyle(el).pointerEvents) === 'none', '…the label itself takes no touches (pointer-events none)');
+    const pb = await pill.boundingBox();
+    const vw = page.viewportSize().width;
+    check(pb && pb.x > vw * 0.2 && pb.x + pb.width < vw * 0.8, '…and sits top-centre, clear of the corners where YouTube keeps its buttons', pb ? `x ${Math.round(pb.x)}–${Math.round(pb.x + pb.width)} of ${vw}` : 'none');
 
     await page.waitForTimeout(3300);
     check(await page.locator('[data-clickthrough-exit]').count() === 0, '3 s later: the interact pill is gone by itself');
