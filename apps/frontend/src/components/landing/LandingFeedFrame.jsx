@@ -86,8 +86,7 @@ export default function LandingFeedFrame({ embedded = false }) {
         role="tabpanel"
         key={`${tab}:${server}`}
         data-landing-feed-frame=""
-        className="h-[70vh] max-h-[640px] overflow-y-auto overscroll-y-auto rounded-2xl border bg-black/30 backdrop-blur-sm p-3"
-        style={{ borderColor: `${accent}40` }}
+        className="tg-recess h-[70vh] max-h-[640px] overflow-y-auto overscroll-y-auto rounded-2xl p-3"
       >
         <FeedList feed={feed} loadingNote={tab === 'top' ? <TopLoadingNote /> : null} />
       </div>

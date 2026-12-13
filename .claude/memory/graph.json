@@ -2712,6 +2712,22 @@
         "body": "Owner 2026-12-07: the email footprint tool is for helping users control their digital footprint, so no Microsoft/Spotify probes (mainstream accounts nobody wants removed). Card lists holehe accounts (backend POST /api/osint/email) with deletion links, plus XposedOrNot breaches and a dating checklist.",
         "ts": "2026-12-08",
         "created": "2026-12-08"
+      },
+      "landing-3d-slabs": {
+        "Id": "landing-3d-slabs",
+        "Type": "decision",
+        "Label": "Landing cards are solid 3D slabs (2026-12-13)",
+        "body": "Owner wanted physical thick 3D boxes, not traced outlines. CSS in index.css: .tg-slab (big cards, --slab colour var, 10px extrusion, sinks when open), .tg-slab-sm (feature tiles, press on :active), .tg-recess (feed screen sunk into its slab). Applied in LandingModules.jsx + LandingFeedFrame.jsx. Pure CSS, reduced-motion safe.",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
+      },
+      "reels-tap-through": {
+        "Id": "reels-tap-through",
+        "Type": "decision",
+        "Label": "Reels: tap lifts swipe layer 3s (2026-12-13)",
+        "body": "ReelsPlayer swipe layer eats all touches over the iframe. A TAP (<10px, <350ms) now sets pointer-events none for 3000ms so the NEXT touch reaches the player; blur-with-iframe-focus restarts the clock; then swiping returns. The tap itself cannot be forwarded into a cross-origin iframe (hence 'tap again' pill). Test: reels/ReelsPlayer.test.jsx.",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
       }
     },
     "thread": {
@@ -3434,6 +3450,15 @@
         "status": "open",
         "ts": "2026-12-09",
         "created": "2026-12-09"
+      },
+      "chelle-shock-thumb": {
+        "Id": "chelle-shock-thumb",
+        "Type": "thread",
+        "Label": "Chelle Shock portfolio thumbnail",
+        "body": "Owner wants a hero shot (Doomsday/orange orb or the city-wave hero from o87-portfolio Viewport screenshots) as the Chelle Shock thumbnail. It lives in the SEPARATE o87-portfolio repo (not Truegle); NOT started. Needs: which shot, and the repo/branch.",
+        "status": "open",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
       }
     },
     "entity": {
@@ -5110,6 +5135,14 @@
         "body": "A dashed prop like data-x on a <group>/<mesh> is parsed as a nested path (data.x) and throws 'Cannot read properties of undefined' inside Canvas. Use name= or none.",
         "ts": "2026-12-07",
         "created": "2026-12-07"
+      },
+      "flaky-raf-tests": {
+        "Id": "flaky-raf-tests",
+        "Type": "fact",
+        "Label": "Vitest: pre-existing rAF unhandled errors",
+        "body": "Full frontend vitest prints 'requestAnimationFrame is not defined' unhandled errors (Prism/LaserFlow/BackgroundAnimation schedule frames after jsdom teardown). 0-5 per run, all tests still pass; exists without any 2026-12-13 changes.",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
       }
     }
   },
@@ -5139,5 +5172,5 @@
       }
     }
   },
-  "updated": "2026-12-09"
+  "updated": "2026-12-13"
 }

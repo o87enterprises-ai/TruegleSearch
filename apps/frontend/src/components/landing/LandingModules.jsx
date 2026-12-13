@@ -112,8 +112,9 @@ function Tile({ mod, open, onToggle, tileRef, cols, bare = false, tileAttr }) {
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onClick={onToggle}
-      className="relative flex flex-col cursor-pointer rounded-2xl border p-2 sm:p-3 backdrop-blur-sm transition-colors duration-200 hover:bg-white/[0.07]"
-      style={{ gridColumn: `span ${spanOf(mod, cols)}`, borderColor: `${color}${open ? 'bb' : '55'}`, background: open ? `${color}18` : 'rgba(255,255,255,0.03)' }}
+      data-pressed={open ? 'true' : 'false'}
+      className="tg-slab tg-slab-sm relative flex flex-col cursor-pointer p-2 sm:p-3"
+      style={{ gridColumn: `span ${spanOf(mod, cols)}`, '--slab': color }}
     >
       <button
         ref={tileRef}
@@ -212,8 +213,9 @@ function CardTile({ mod, open, onToggle, tileRef, cols, children, cardAttr = 'da
   return (
     <div
       {...{ [cardAttr]: mod.id }}
-      className="rounded-2xl border backdrop-blur-sm transition-colors duration-200"
-      style={{ gridColumn: `span ${spanOf(mod, cols)}`, borderColor: `${color}${open ? 'bb' : '55'}`, background: open ? `${color}18` : 'rgba(255,255,255,0.03)' }}
+      data-pressed={open ? 'true' : 'false'}
+      className="tg-slab rounded-2xl"
+      style={{ gridColumn: `span ${spanOf(mod, cols)}`, '--slab': color }}
     >
       <Tile mod={mod} open={open} onToggle={onToggle} tileRef={tileRef} cols={cols} bare tileAttr={tileAttr} />
       <AnimatePresence initial={false}>
@@ -294,7 +296,7 @@ export default function LandingModules({ safeModeOff, canDisableSafeSearch, togg
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 flex flex-col gap-2 sm:gap-3" data-landing-modules="">
+    <div className="max-w-3xl mx-auto px-4 pb-4 flex flex-col gap-5 sm:gap-6" data-landing-modules="">
       <CardTile mod={WHY} cols={1} open={openId === 'why'} onToggle={() => toggle('why')}>
         {body('why')}
       </CardTile>
@@ -308,7 +310,7 @@ export default function LandingModules({ safeModeOff, canDisableSafeSearch, togg
         panelAttr="data-features-panel"
         tileAttr="data-features-toggle"
       >
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="grid grid-cols-3 gap-3 sm:gap-4 pb-2">
           {rows.map((row) => (
             <Fragment key={row.join('-')}>
               {row.map((i) => {
