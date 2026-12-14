@@ -2768,6 +2768,14 @@
         "body": "Carries 3D slabs, tap-through, viral feeds, simplified Nearby panel. Build on owner laptop with the existing debug keystore; release tag android-v0.3.3 asset truegle.apk marked latest.",
         "ts": "2026-12-14",
         "created": "2026-12-14"
+      },
+      "handoff-consolidated": {
+        "Id": "handoff-consolidated",
+        "Type": "decision",
+        "Label": "HANDOFF.md is now the single universal handoff (2026-12-14)",
+        "body": "Replaced the 3300-line session log + 3 side handoffs + 2025 UPDATED_TASKS with one ~145-line file: open tasks (owner-only, unverified, decisions, backlog), future BT mesh, standing procedures (APK build, Render/Vercel switch-back). Old text: git show e570ff1:HANDOFF.md. Keep it short: delete finished tasks, no diary.",
+        "ts": "2026-12-14",
+        "created": "2026-12-14"
       }
     },
     "thread": {
@@ -3459,9 +3467,9 @@
         "Id": "osint-email-footprint",
         "Type": "thread",
         "Label": "OSINT email footprint tool: test holehe on laptop first",
-        "body": "Branch osint-email-footprint. Owner wants email->services lookup on /osint, wants to try free OSS tools (holehe etc.) before ruling out. Cloud sandbox cannot test (network allowlist). Next: run holehe on owner's OWN email on the laptop, pick reliable checks, then build data-driven Node probes (repo MIT, holehe GPL-3: no code copy; no server-side Python: Vercel standby). Open decisions: own-email-only vs any, server vs phone-side, free vs HIBP. See docs/HANDOFF-osint-email-footprint.md.",
+        "body": "Owner wants email->services lookup on /osint; try free OSS first. Details and constraints now in HANDOFF.md task A9 (old docs/HANDOFF-osint-email-footprint.md deleted 2026-12-14; recover via git show e570ff1). Next: run holehe on owner's OWN email on the laptop.",
         "status": "open",
-        "ts": "2026-12-06",
+        "ts": "2026-12-14",
         "created": "2026-12-06"
       },
       "video-index-verify": {
@@ -3499,6 +3507,15 @@
         "status": "done",
         "ts": "2026-12-13",
         "created": "2026-12-13"
+      },
+      "bt-mesh-network": {
+        "Id": "bt-mesh-network",
+        "Type": "thread",
+        "Label": "Build a Bluetooth mesh network of all compatible devices (future)",
+        "body": "Owner 2026-12-14: preparedness mesh so anyone with the app is connected when networks fail. See HANDOFF.md section 3. Builds on existing BLE Nearby + mesh/relay.js (multi-hop) + beacons. Order: openspec proposal, prove 3-phone relay + battery, E2E (Noise/Ed25519), always-on opt-in node mode, spam/tracking controls, signed preparedness bulletins, then iOS/desktop (iOS needs native app, $99/yr). Constraints: no tracking, $0, honest range.",
+        "status": "open",
+        "ts": "2026-12-14",
+        "created": "2026-12-14"
       }
     },
     "entity": {
