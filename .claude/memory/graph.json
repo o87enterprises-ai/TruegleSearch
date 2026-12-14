@@ -2784,6 +2784,14 @@
         "body": "Owner tested: Viral Top returned only 3-4 social platforms. Reels viral stays ON. Investigate why so few platforms before revisiting (FeedFilters.js viral sort; no-count networks should follow, marked no count).",
         "ts": "2026-12-14",
         "created": "2026-12-14"
+      },
+      "viral-three-networks": {
+        "Id": "viral-three-networks",
+        "Type": "decision",
+        "Label": "Viral Top shows only 3 networks first: cause + options (2026-12-14)",
+        "body": "Live API: only Bluesky/Mastodon/Lemmy send a numeric score so they fill the first 60 posts; Reddit/TikTok/FB/IG/X have score null and follow. Reddit blocked so no counts. Owner to pick: 1 interleave ~3:1 (recommended), 2 keep, 3 strict. See HANDOFF.md section C.",
+        "ts": "2026-12-14",
+        "created": "2026-12-14"
       }
     },
     "thread": {
