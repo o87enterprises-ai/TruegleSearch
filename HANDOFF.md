@@ -44,9 +44,9 @@ _Old text is not lost: `git show e570ff1:HANDOFF.md` (also `SESSION-HANDOFF-2026
 - Production: video index (`video_index`, migration 030) verified on PGlite only, not on Neon; `GET /api/open-search/health` smoke on `api.truegle.info`; whether the Render deploy loads the Linkup/Firecrawl keys.
 
 ### C. Decisions waiting on the owner
-- Should the 🔥 Viral pill be **on by default** for the landing and `/feed`? (One-line change; currently off there, on in Reels.)
+- **Viral pill default: DECIDED 2026-12-14, stays OFF** on the landing and `/feed` (owner tested: it returned only 3-4 social platforms). Reels viral stays ON. **Investigate before revisiting:** why Viral Top shows so few platforms. Expected cause: only networks with real counts (Reddit, Bluesky, Mastodon, Lemmy, HN, YouTube) rank; no-count networks (Instagram, TikTok, X, etc.) should still follow, marked "no count", so confirm they are not being dropped (`apps/backend/services/FeedFilters.js` `sortBy:'viral'`, `utils/feedFilters.js`).
 - Nearby share length: 8 h (`SHARE_HOURS`) is the default. Change?
-- Is the `claude/truegle-sharing-player-ux-t3hi43` branch (15 commits, head `c07766a`, deliberately unmerged since 2026-08-24: Cloudflare in front of SearXNG so port 8080 can close, `security.txt`, player queue UX, key-free Overpass provider) still wanted? It is far behind `main`; merge it, rebase it, or retire it.
+- **ON HOLD (owner, 2026-12-14): `claude/truegle-sharing-player-ux-t3hi43`** (15 commits, head `c07766a`, unmerged since 2026-08-24: Cloudflare in front of SearXNG so port 8080 can close, `security.txt`, player queue UX, key-free Overpass provider). Owner wants to review it first. Do not merge, rebase or delete it until they say so.
 - Photon geocoder is called from the browser (same exposure as Nominatim); proxy it through the backend for privacy?
 - Stale threads that are probably moot now that ads are gone: `adsterra-adult-confirm`, Games page "blocked on AD-POLICY". Confirm and close.
 
