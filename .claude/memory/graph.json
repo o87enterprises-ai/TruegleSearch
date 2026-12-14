@@ -2760,6 +2760,14 @@
         "body": "Amber pill used to sit top-right over YouTube's own buttons; now pointer-events-none top-centre in timed mode, small button only in sticky mode.",
         "ts": "2026-12-13",
         "created": "2026-12-13"
+      },
+      "apk-0-3-3": {
+        "Id": "apk-0-3-3",
+        "Type": "decision",
+        "Label": "APK bumped to 0.3.3/303 (2026-12-14)",
+        "body": "Carries 3D slabs, tap-through, viral feeds, simplified Nearby panel. Build on owner laptop with the existing debug keystore; release tag android-v0.3.3 asset truegle.apk marked latest.",
+        "ts": "2026-12-14",
+        "created": "2026-12-14"
       }
     },
     "thread": {
@@ -5204,5 +5212,5 @@
       }
     }
   },
-  "updated": "2026-12-13"
+  "updated": "2026-12-14"
 }
