@@ -22,7 +22,7 @@ await server.listen();
 const BASE = 'http://localhost:5176';
 const browser = await launchChromium();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-await ctx.route('**/api/**', (route) => route.fulfill({
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (route) => route.fulfill({
   status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, results: [] }),
 }));
 

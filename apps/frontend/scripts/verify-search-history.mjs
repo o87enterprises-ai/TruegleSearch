@@ -33,7 +33,7 @@ async function fresh({ saveHistory = true } = {}) {
     + "localStorage.setItem('truegle_swipe_hint_seen', '1');"
     + (saveHistory ? '' : "localStorage.setItem('truegle_settings', JSON.stringify({ saveHistory: false }));"));
   for (const h of ['**/*youtube*.com/**', '**/*ytimg.com/**']) await ctx.route(h, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }));
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', (e) => { if (!/Access is denied|isExternalMethodAvailable/.test(e.message)) errs.push(e.message); });

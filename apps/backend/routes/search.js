@@ -5,6 +5,8 @@ const router = express.Router();
 const { authenticate, optionalAuth, requireAdmin } = require('../middleware/auth');
 const { rateLimitSearch } = require('../middleware/rateLimit');
 const SearchService = require('../services/SearchService');
+const { viralVideos } = require('../services/ViralVideos');
+const config = require('../config/env');
 const { recordSearch } = require('../services/SearchLog');
 const QueryInterpreter = require('../services/QueryInterpreter');
 // WeatherService exports a singleton instance (not a class)
@@ -13,6 +15,7 @@ const watermark = require('../utils/watermark');
 const { query: dbQuery } = require('../db/connection');
 const { isExplicitRow } = require('../utils/explicitTitle');
 const { ageRestrictedIds, idOf } = require('../services/AgeGate');
+const VideoIndex = require('../services/VideoIndex');
 
 // Initialize search service
 const searchService = new SearchService();
@@ -84,6 +87,13 @@ router.post('/', rateLimitSearch, optionalAuth, async (req, res) => {
     let results = await searchService.performSearch(query, engineFilters, mode);
     const rawCount = Array.isArray(results) ? results.length : 0;
     if (playerSafe) results = await keepForSafePlayer(results);
+    // Truegle's own video index: remember what came back (not awaited, and never
+    // from a Safe-Search-off request), then top up a Videos/Tube search that is
+    // thin or has lost YouTube. Order matters: index rows must not re-index.
+    if (validFilters.safeSearch !== 'off') VideoIndex.add(results);
+    let indexed = await VideoIndex.fill(query.trim(), validFilters, results, upstream.degraded());
+    if (playerSafe && indexed.length) indexed = await keepForSafePlayer(indexed);
+    if (indexed.length) results = [...results, ...indexed];
     // WHY A PLAYER SEARCH CAME BACK UNPLAYABLE. "Nothing playable" with 80+
     // results behind it (2026-10-27) can't be diagnosed without knowing WHERE
     // those results point. Hostnames and counts only — never the query, never
@@ -172,6 +182,11 @@ router.post('/', rateLimitSearch, optionalAuth, async (req, res) => {
  *          replaced them) and nothing public reads this, so it is kept only for
  *          the owner's own analysis (see the marketing skill), behind a login.
  */
+router.get('/viral', rateLimitSearch, async (req, res) => {
+  const result = await viralVideos(String(req.query.q || ''), { key: config.searchApis.youtube.apiKey });
+  res.json(result);
+});
+
 router.get('/trending', authenticate, requireAdmin, async (req, res) => {
   try {
     const { rows } = await dbQuery(`

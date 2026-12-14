@@ -55,7 +55,7 @@ async function open(ids, { userAgent, extraQuery = '' } = {}) {
   const ctx = await testContext(browser, { viewport: { width: 390, height: 844 }, ...(userAgent ? { userAgent, isMobile: true, hasTouch: true } : {}) });
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_swipe_hint_seen', '1');");
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
   await ctx.route('**/i.ytimg.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/gif', body: Buffer.from('R0lGODlhAQABAAAAACw=', 'base64') }));
   await ctx.route('**/www.youtube-nocookie.com/embed/**', async (r) => {
     const url = r.request().url();

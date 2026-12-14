@@ -27,7 +27,7 @@ async function ctx({ signedIn = false, results = [] } = {}) {
     + "localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));"
     + (signedIn ? `if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s','1'); localStorage.setItem('truegle_token','tok'); localStorage.setItem('truegle_user', ${JSON.stringify(JSON.stringify(USER))}); }` : ''));
   const sent = [];
-  await c.route('**/api/**', (r) => {
+  await c.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     const u = new URL(r.request().url());
     const json = (b, status = 200) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) });
     if (u.pathname === '/api/auth/verify-access-code') { sent.push(JSON.parse(r.request().postData() || '{}')); return json({ success: true, token: 'tok', user: USER, accountCode: null }); }

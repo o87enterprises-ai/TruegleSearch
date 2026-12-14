@@ -6,6 +6,7 @@ const { AI_CONTENT_DOMAINS } = require('../data/aiContentDomains');
 const { siteOperatorDomain, onlyFromSite } = require('./siteOperator');
 const sourceBias = require('../data/sourceBias');
 const modeEngines = require('../data/modeEngines');
+const relevanceGuard = require('../utils/relevanceGuard');
 const QueryInterpreter = require('./QueryInterpreter');
 const UnifiedAIService = require('./UnifiedAIService');
 
@@ -34,7 +35,7 @@ const RELEVANCE_STOPWORDS = new Set([
   'the', 'and', 'for', 'with', 'from', 'that', 'this', 'what', 'how', 'why', 'who',
   'are', 'was', 'were', 'you', 'your', 'can', 'does', 'did', 'about', 'into', 'near',
 ]);
-const { orderByExactMatch, balanceSources, compoundVariant, promoteBrandDomain, fold } = require('./exactMatch');
+const { orderByExactMatch, balanceSources, compoundVariant, hasBrandDomain, promoteBrandDomain, fold } = require('./exactMatch');
 const { braveGate } = require('./braveGate');
 const { breakers, msUntilPacificMidnight } = require('../utils/breaker');
 const upstream = require('../utils/upstreamStats');
@@ -42,6 +43,7 @@ const { withStatus } = upstream;
 const { createTtlCache } = require('../utils/ttlCache');
 const YouTubeGateway = require('./YouTubeGateway');
 const OpenSearch = require('./openSearch');
+const freeSearch = require('./freeSearchApis');
 const tokenize = (text) => fold(text).replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
 // Light stemming: enough that "lawyers"/"lawyer" and "companies"/"company"
 // meet, not so much that unrelated words collapse together.
@@ -306,13 +308,49 @@ class SearchService {
             // result's domain holds the joined brand, also search the joined form and
             // keep what is new. One more request, only when the site is missing.
             const cv = compoundVariant(query);
-            if (cv && !sxResults.some((r) => String(r.url || r.domain || '').toLowerCase().includes(cv.brand))) {
+            if (cv && !hasBrandDomain(sxResults, cv.brand)) {
               try {
                 const extra = this.formatSearXNGResults(await this.performSearXNGSearch(cv.query, filters, { engines }));
                 const seen = new Set(preformattedResults.map((r) => r.url));
                 const fresh = extra.filter((r) => r.url && !seen.has(r.url));
                 if (fresh.length) { preformattedResults.push(...fresh); console.log(`🔗 Joined-brand search "${cv.query}" added ${fresh.length}`); }
               } catch { /* the main results stand */ }
+            }
+
+            // OFF-TOPIC SECOND LOOK (2026-11-19). A FULL page from an answering engine can still
+            // be about the wrong thing: "lane county court house eugene oregon" returned only
+            // Lane Bryant / Lane Boots / dictionary "lane" (Bing read it as the word "lane").
+            // Count and engine checks both passed. When fewer than 2 of the top results hold at
+            // least half the query's words, ask again ONCE — the independent indexes (the same
+            // set Rabbit Hole uses) and the instance default, in parallel — and keep whichever
+            // comes back more on-topic, ahead of the originals. Nothing is removed. Costs up to
+            // two extra requests, only for these queries; never the query text in the log.
+            if (mode !== 'red-pill') {
+              const before = relevanceGuard.assess(sxResults, query);
+              if (before.offTopic) {
+                const independent = modeEngines.enginesFor('red-pill');
+                const attempts = [];
+                if (independent && independent !== engines) attempts.push(this.performSearXNGSearch(query, filters, { engines: independent }));
+                if (engines) attempts.push(this.performSearXNGSearch(query, filters));
+                const settled = await Promise.allSettled(attempts);
+                const seen = new Set(preformattedResults.map((r) => r.url));
+                const better = [];
+                for (const s of settled) {
+                  if (s.status !== 'fulfilled') continue;
+                  const rows = this.formatSearXNGResults(s.value);
+                  if (relevanceGuard.assess(rows, query).onTopic <= before.onTopic) continue;
+                  for (const r of rows) {
+                    if (r.url && !seen.has(r.url)) { seen.add(r.url); better.push(r); }
+                  }
+                }
+                // On-topic rows first, so ranking sees the answer before the noise.
+                better.sort((a, b) => relevanceGuard.termHits(b, before.terms) - relevanceGuard.termHits(a, before.terms));
+                if (better.length) {
+                  preformattedResults.unshift(...better);
+                  sxResults = [...better, ...sxResults];
+                }
+                console.log(`🧭 Off-topic web page (${before.onTopic}/${before.checked} on-topic) — second look added ${better.length}`);
+              }
             }
 
             // The API providers are skipped only when SearXNG returned a FULL
@@ -377,6 +415,27 @@ class SearchService {
             searchPromises.push(this.performGoogleSearch(
               `${query} site:theintercept.com OR site:thegrayzone.com OR site:mintpressnews.com OR site:corbettreport.com`,
               { ...filters, perPage: 5 }
+            ));
+          }
+
+          // FREE-TIER TOP-UP (Serper -> Tavily -> Exa -> Marginalia). Render has no
+          // keyed web provider, so when SearXNG comes back thin (one tiny engine,
+          // CAPTCHA'd box) these are what keep the page useful. They are walked in
+          // order and STOP once the page is full, each has a daily cap and breaker
+          // (see services/freeSearchApis.js), and with no keys set this is a no-op.
+          // Packed as an `open-media` payload so it rides the existing pipeline,
+          // and deferSettle'd so it can never be an unhandled rejection.
+          if (freeSearch.configured().length) {
+            const have = new Set(preformattedResults.map((r) => r.url));
+            // A full page can still land here when too few engines answered, and
+            // counting rows alone then asked for nothing. That case gets one
+            // Tavily call only (owner, 2026-12-04), so it cannot spill into the
+            // other providers' quotas once Tavily's daily cap is spent.
+            const shortfall = Math.max(0, this.searxngSufficient - preformattedResults.length);
+            const opts = shortfall > 0 ? { needed: shortfall } : { needed: 1, only: ['tavily'] };
+            searchPromises.push(deferSettle(
+              freeSearch.topUp(query, filters, { ...opts, have, log: console.log })
+                .then((rows) => ({ results: rows, _source: 'open-media' })),
             ));
           }
         }
@@ -463,9 +522,19 @@ class SearchService {
       // Merge SearXNG-primary results (fetched outside the promise batch), de-duped by URL.
       if (preformattedResults.length) {
         const seen = new Set(combinedResults.map((r) => r.url));
+        // Mwmbl has by far the smallest index in the set. When it is one of
+        // several engines that is fine; when it is ALL that answered, its rows are
+        // what produced clip-art and wrong-topic pages. Demote, never drop: its
+        // rows go after the other engines' rows (a stable partition), so anything
+        // better ranks ahead and nothing is removed.
+        const isMwmbl = (r) => String(r.engine || '').toLowerCase() === 'mwmbl';
+        const ordered = [
+          ...preformattedResults.filter((r) => !isMwmbl(r)),
+          ...preformattedResults.filter(isMwmbl),
+        ];
         combinedResults = [
           ...combinedResults,
-          ...preformattedResults.filter((r) => r.url && !seen.has(r.url)),
+          ...ordered.filter((r) => r.url && !seen.has(r.url)),
         ];
       }
       console.log(`🔗 Combined results: ${combinedResults.length}`);
@@ -763,6 +832,10 @@ class SearchService {
     const host = q.match(/^(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)*)\.[a-z]{2,}(?:\/\S*)?$/i);
     const terms = relevanceTerms(host ? host[1] : q);
     if (terms.length === 0) return results;
+    // "tom tom" typed, "TomTom" written: without this the floor drops the
+    // brand's own pages that the joined-brand search just fetched.
+    const joined = compoundVariant(q);
+    if (joined) terms.push(stem(joined.brand));
 
     const kept = results.filter((r) => {
       const stems = new Set(tokenize(`${r.title || ''} ${r.snippet || ''} ${r.url || ''}`).map(stem));

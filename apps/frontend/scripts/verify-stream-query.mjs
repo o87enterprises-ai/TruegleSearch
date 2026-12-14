@@ -67,7 +67,7 @@ async function scenario({ identify, pressIndex = 0 }) {
   await ctx.addInitScript(`localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));
     localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));`);
   const asked = { identify: [], similar: [], search: [] };
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
   await ctx.route('**/api/music/identify**', (r) => { asked.identify.push(new URL(r.request().url()).searchParams.get('q')); return r.fulfill({ json: identify }); });
   await ctx.route('**/api/music/artist**', (r) => r.fulfill({ json: { artist: null } }));
   await ctx.route('**/api/music/similar**', (r) => { asked.similar.push(new URL(r.request().url()).searchParams.get('artist')); return r.fulfill({ json: { artist: 'LaRussell', similar: ['Kendrick Lamar'] } }); });

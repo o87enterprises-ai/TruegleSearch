@@ -34,7 +34,7 @@ await c.addInitScript("localStorage.setItem('truegle_install_dismissed_at', Stri
   + "localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));");
 const resolveCalls = [];
 const direct = [];
-await c.route('**/api/**', (r) => {
+await c.route(/^https?:\/\/[^/]+\/api\//, (r) => {
   const u = new URL(r.request().url());
   const json = (status, b) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(b) });
   if (u.pathname === '/api/media/resolve') {

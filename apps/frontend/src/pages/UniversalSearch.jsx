@@ -62,7 +62,8 @@ import { recordRef } from '../utils/creatorRef';
 
 // Hooks and Config
 import { useSearchMode } from '../hooks/useSearchMode';
-import { useLocationDetection, parseLocalQuery } from '../hooks/useLocationDetection';
+import { useLocationDetection, parseLocalQuery, queryForPlace } from '../hooks/useLocationDetection';
+import NearMeNotice from '../components/search/NearMeNotice';
 import useDeviceTier from '../hooks/useDeviceTier';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
@@ -72,6 +73,7 @@ import { useSearchStashContext } from '../context/SearchStashContext';
 import ReelsSurface from '../components/reels/ReelsSurface';
 import TubeReelsToggle from '../components/reels/TubeReelsToggle';
 import TubeResultsGrid from '../components/tube/TubeResultsGrid';
+import AllChannelVideos from '../components/creator/AllChannelVideos';
 import { recordSearch } from '../utils/playerSearchMemory';
 import { cachedVideos } from '../content/creatorVideos';
 import SingleLinkCard from '../components/search/SingleLinkCard';
@@ -424,12 +426,14 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
 
   // Playing anything of theirs lines the rest of the channel up behind it, so
   // Next walks the channel instead of wandering into general search.
-  const playCreatorVideo = useCallback((v) => {
+  const playCreatorVideo = useCallback((v, list = creatorVideos) => {
     const source = toCreatorSource(v);
     if (!source) return;
     play(source);
-    const rest = creatorVideos
-      .slice(creatorVideos.indexOf(v) + 1)
+    // Capped: a full catalog can run to thousands of rows.
+    const from = list.indexOf(v) + 1;
+    const rest = list
+      .slice(from, from + 50)
       .map(toCreatorSource)
       .filter(Boolean);
     if (rest.length) enqueueMany(rest);
@@ -715,7 +719,9 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
   // this off `searchValue` made the map auto-open on almost every keystroke (the
   // bare-query geocode fallback matches most short terms), so it now keys off the
   // last query the user actually searched for.
-  const { isLocationQuery, detectedLocation, queryType } = useLocationDetection(lastSearchedQuery);
+  const {
+    isLocationQuery, detectedLocation, queryType, positionError, detectLocation,
+  } = useLocationDetection(lastSearchedQuery);
 
   // A near-me question the server cannot have answered.
   //
@@ -957,6 +963,22 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
       return;
     }
     handleSearch();
+  };
+
+  // A search whose text is set here: handleSearch reads searchValue, so it has
+  // to run on the render after the new value lands.
+  const [queuedQuery, setQueuedQuery] = useState('');
+  useEffect(() => {
+    if (queuedQuery && searchValue === queuedQuery) {
+      setQueuedQuery('');
+      handleSearch();
+    }
+  }, [queuedQuery, searchValue]);
+  const searchNearPlace = (place) => {
+    const next = queryForPlace(positionError?.subject, place);
+    if (!next) return;
+    setSearchValue(next);
+    setQueuedQuery(next);
   };
 
   const handleSearch = async () => {
@@ -2175,6 +2197,14 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
             )}
           </AnimatePresence>
 
+          {positionError && positionError.query === lastSearchedQuery && mode !== 'tube' && (
+            <NearMeNotice
+              error={positionError}
+              onRetry={() => detectLocation(lastSearchedQuery)}
+              onPlace={searchNearPlace}
+            />
+          )}
+
           {/* "View map" chip — location detected but not an explicit map query.
               Not gated on mapManuallyClosed so it reappears after closing. */}
           {isLocationQuery && !autoOpenMap && !showMap && detectedLocation && (
@@ -2669,6 +2699,14 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
                     Dock it back
                   </button>
                 </div>
+              )}
+              {creator && (
+                <AllChannelVideos
+                  key={creator.channelId}
+                  channelId={creator.channelId}
+                  name={creator.name}
+                  onSelect={playCreatorVideo}
+                />
               )}
               {mode === 'tube' ? (
                 <TubeResultsGrid

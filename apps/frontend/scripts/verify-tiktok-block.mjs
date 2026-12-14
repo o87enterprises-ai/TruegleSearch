@@ -57,7 +57,7 @@ async function session(playerHtml, { seed = '', posts = POSTS } = {}) {
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_swipe_hint_seen', '1'); localStorage.setItem('truegle_feed_defaulted_pop_v1', '1');");
   const beacons = [];
-  await ctx.route('**/api/**', (r) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     const u = new URL(r.request().url());
     if (u.pathname === '/api/player/diagnostics') { try { beacons.push(JSON.parse(r.request().postData() || '{}')); } catch { /* ignore */ } }
     if (u.pathname === '/api/social/feed') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ query: '', results: posts, platforms: { community: posts }, nextCursor: {}, errors: {} }) });

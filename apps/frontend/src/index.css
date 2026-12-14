@@ -1023,3 +1023,72 @@ html.tg-lite .tg-bg *,
 html.tg-lite .tg-bg::before,
 html.tg-lite .tg-bg::after { animation: none !important; }
 html.tg-lite { scroll-behavior: auto; }
+
+/* ── Solid slabs (landing cards, owner 2026-12-13) ───────────────────────────
+ * "Thick, physical 3D objects, not light traced-out boxes." Each card is a
+ * block with real edge depth: a lit top edge, a stack of 1px steps down the
+ * side (the extrusion), then a soft contact shadow on the page. Colour comes
+ * from --slab (the card's palette colour) so every card keeps its own hue.
+ * Open = pressed in: the block sinks toward the page and its edge shortens.
+ * The feed frame inside is the opposite — a recessed screen.
+ * Pure CSS: no JS, no layout cost; transform/shadow only. */
+.tg-slab {
+  --slab: #7c3aed;
+  --d: 10px;                                  /* extrusion depth */
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--slab) 55%, #fff 20%);
+  background:
+    linear-gradient(165deg, color-mix(in srgb, var(--slab) 34%, #1a1a26) 0%, color-mix(in srgb, var(--slab) 12%, #0b0b12) 62%, #08080d 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.34),                        /* lit top lip */
+    inset 0 -2px 6px rgba(0,0,0,.45),                            /* shaded underside */
+    inset 1px 0 0 rgba(255,255,255,.10),
+    0 1px 0 color-mix(in srgb, var(--slab) 46%, #000),           /* side wall, light → dark */
+    0 2px 0 color-mix(in srgb, var(--slab) 42%, #000),
+    0 3px 0 color-mix(in srgb, var(--slab) 38%, #000),
+    0 4px 0 color-mix(in srgb, var(--slab) 33%, #000),
+    0 5px 0 color-mix(in srgb, var(--slab) 28%, #000),
+    0 6px 0 color-mix(in srgb, var(--slab) 24%, #000),
+    0 7px 0 color-mix(in srgb, var(--slab) 20%, #000),
+    0 8px 0 color-mix(in srgb, var(--slab) 16%, #000),
+    0 9px 0 color-mix(in srgb, var(--slab) 12%, #000),
+    0 10px 0 #05050a,
+    0 18px 26px -4px rgba(0,0,0,.7),                             /* contact shadow */
+    0 30px 44px -10px rgba(0,0,0,.55);
+  transition: transform .18s cubic-bezier(.3,.7,.4,1), box-shadow .18s cubic-bezier(.3,.7,.4,1), background-color .2s;
+  will-change: transform;
+}
+.tg-slab-sm:hover { transform: translateY(-2px); }
+.tg-slab[data-pressed="true"],
+.tg-slab-sm:active {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.2),
+    inset 0 -2px 6px rgba(0,0,0,.5),
+    0 1px 0 color-mix(in srgb, var(--slab) 34%, #000),
+    0 2px 0 color-mix(in srgb, var(--slab) 22%, #000),
+    0 5px 10px -2px rgba(0,0,0,.6);
+}
+/* Small slabs (the six feature tiles sit on the Features slab). */
+.tg-slab-sm { --d: 4px; border-radius: 1rem; }
+.tg-slab-sm:not([data-pressed="true"]):not(:active) {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.3),
+    inset 0 -2px 5px rgba(0,0,0,.45),
+    0 1px 0 color-mix(in srgb, var(--slab) 38%, #000),
+    0 2px 0 color-mix(in srgb, var(--slab) 28%, #000),
+    0 3px 0 color-mix(in srgb, var(--slab) 18%, #000),
+    0 4px 0 color-mix(in srgb, var(--slab) 12%, #000),
+    0 9px 14px -3px rgba(0,0,0,.65);
+}
+/* The feed's screen: sunk INTO its slab, with a bevelled lip. */
+.tg-recess {
+  background: #05050a;
+  box-shadow:
+    inset 0 3px 10px rgba(0,0,0,.85),
+    inset 0 0 0 1px rgba(0,0,0,.6),
+    0 1px 0 rgba(255,255,255,.14);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tg-slab, .tg-slab-sm:hover, .tg-slab-sm:active, .tg-slab[data-pressed="true"] { transition: none; transform: none; }
+}

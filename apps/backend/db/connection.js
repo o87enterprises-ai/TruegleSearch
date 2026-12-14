@@ -1,14 +1,13 @@
 const pg = require('pg');
 const { Pool } = pg;
+const { dbSsl } = require('./sslConfig');
 
 // Secure PostgreSQL connection pool
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 
-  // SSL with more lenient settings for Neon
-  ssl: {
-    rejectUnauthorized: false, // Neon uses self-signed certs sometimes
-  },
+  // Verifies the server certificate (see db/sslConfig.js; opt out with DB_SSL_NO_VERIFY=1).
+  ssl: dbSsl(),
 
   // Serverless: every warm instance owns its own pool, so a big pool x many instances exhausts
   // Neon's connection limit and produces "Connection terminated due to connection timeout"

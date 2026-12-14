@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { MapPin, X } from 'lucide-react';
 import { MapViewWrapper } from '../map';
-import { useLocationDetection } from '../../hooks/useLocationDetection';
+import NearMeNotice from '../search/NearMeNotice';
+import { useLocationDetection, queryForPlace } from '../../hooks/useLocationDetection';
 
 // "Coffee near me", asked in Chat.
 //
@@ -43,7 +44,10 @@ import { useLocationDetection } from '../../hooks/useLocationDetection';
 // isLocationQuery gate — the map has to open on this place regardless of
 // what the last message looked like.
 export default function ChatLocationMap({ query, accent, forcedTarget, onForcedTargetHandled }) {
-  const { isLocationQuery, detectedLocation } = useLocationDetection(query || '');
+  const { isLocationQuery, detectedLocation, positionError, detectLocation } = useLocationDetection(query || '');
+  // A typed town or ZIP that could not be found, so the notice does not just vanish.
+  const [notFound, setNotFound] = useState(null);
+  useEffect(() => { setNotFound(null); }, [query]);
   // Keyed by the query, so dismissing one map does not suppress the next.
   const [dismissedFor, setDismissedFor] = useState(null);
 
@@ -60,7 +64,23 @@ export default function ChatLocationMap({ query, accent, forcedTarget, onForcedT
   const shouldShow = (forcedTarget || isLocationQuery) && !!effectiveLocation?.coordinates;
   const dismissed = !forcedTarget && dismissedFor === query;
 
-  if (!shouldShow) return null;
+  const failure = notFound || (positionError?.query === query ? positionError : null);
+  const searchPlace = async (place) => {
+    const subject = failure?.subject;
+    setNotFound(null);
+    if (!(await detectLocation(queryForPlace(subject, place)))) {
+      setNotFound({ subject, title: 'Couldn’t find that place', message: 'Try a ZIP code or another town name.', canRetry: true });
+    }
+  };
+
+  // "near me" with no position: say why instead of showing nothing.
+  if (!shouldShow) {
+    return failure ? (
+      <div className="w-full max-w-2xl mx-auto mb-2">
+        <NearMeNotice error={failure} onRetry={() => { setNotFound(null); detectLocation(query); }} onPlace={searchPlace} />
+      </div>
+    ) : null;
+  }
 
   // Closed: leave a way back. The reader dismissed the map, not the fact that
   // they asked a local question, and hunting for a re-open is worse than a

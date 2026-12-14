@@ -196,7 +196,7 @@ export default function PlayerBrowse({
 
   if (loading && !rows?.length) {
     return (
-      <div className={`w-full bg-black/60 ${fill ? 'flex-1 min-h-0' : ''}`}
+      <div data-player-browse="" className={`w-full bg-black/60 ${fill ? 'flex-1 min-h-0' : ''}`}
         style={fill ? undefined : { height }} aria-live="polite">
         <span className="sr-only">Finding something to watch…</span>
         <div className="w-full h-full flex items-center justify-center">
@@ -209,7 +209,7 @@ export default function PlayerBrowse({
   if (!rows?.length) return null;
 
   return (
-    <div className={`relative w-full bg-black ${fill ? 'flex-1 min-h-0' : ''}`}
+    <div data-player-browse="" className={`relative w-full bg-black ${fill ? 'flex-1 min-h-0' : ''}`}
       style={fill ? undefined : { height }}>
       <div
         ref={scroller}

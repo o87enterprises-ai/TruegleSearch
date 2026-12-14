@@ -1,3 +1,4 @@
+import { shareOrigin } from '../utils/shareOrigin';
 import { useState, useRef, useEffect, useCallback, useMemo, Fragment } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -532,7 +533,7 @@ export default function TruegleChat() {
       };
       const kind = modes.includes('ocean') ? 'investigation' : 'chat';
       const res = await shareAPI.create(kind, payload);
-      const url = `${window.location.origin}${res.data.path}`;
+      const url = `${shareOrigin()}${res.data.path}`;
       setShareUrl(url);
       try { await navigator.clipboard.writeText(url); setShareCopied(true); } catch { /* clipboard blocked — link still shown */ }
     } catch {

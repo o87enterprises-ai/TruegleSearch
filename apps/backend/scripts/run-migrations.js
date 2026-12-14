@@ -1,12 +1,13 @@
 require('dotenv').config();
 const { Pool } = require('pg');
+const { dbSsl } = require('../db/sslConfig');
 const fs = require('fs');
 const path = require('path');
 
 async function runMigrations() {
   const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false,
+    ssl: process.env.DATABASE_URL ? dbSsl() : false,
   });
 
   try {

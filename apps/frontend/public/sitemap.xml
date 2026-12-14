@@ -193,6 +193,14 @@
     <loc>https://truegle.info/creator/astral-legends</loc>
     <lastmod>2026-11-17</lastmod>
   </url>
+  <url>
+    <loc>https://truegle.info/creator/from-ego-to-i-am</loc>
+    <lastmod>2026-11-21</lastmod>
+  </url>
+  <url>
+    <loc>https://truegle.info/creator/jaymez</loc>
+    <lastmod>2026-12-04</lastmod>
+  </url>
 
   <!-- Company / Legal -->
   <url>
@@ -215,7 +223,19 @@
   <!-- Blog -->
   <url>
     <loc>https://truegle.info/blog/</loc>
-    <lastmod>2026-07-21</lastmod>
+    <lastmod>2026-11-27</lastmod>
+  </url>
+  <url>
+    <loc>https://truegle.info/blog/compare-news-coverage-across-sources/</loc>
+    <lastmod>2026-11-27</lastmod>
+  </url>
+  <url>
+    <loc>https://truegle.info/blog/why-search-results-disappear/</loc>
+    <lastmod>2026-11-27</lastmod>
+  </url>
+  <url>
+    <loc>https://truegle.info/blog/verify-a-claim-with-search/</loc>
+    <lastmod>2026-11-27</lastmod>
   </url>
   <url>
     <loc>https://truegle.info/blog/truegle-vs-duckduckgo-vs-startpage/</loc>
@@ -270,4 +290,9 @@
     <lastmod>2026-06-26</lastmod>
   </url>
 
+  <url><loc>https://truegle.info/trending/</loc><lastmod>2026-12-05</lastmod></url>
+  <url><loc>https://truegle.info/trending/boise-state-football-trends-in-nevada/</loc><lastmod>2026-12-05</lastmod></url>
+  <url><loc>https://truegle.info/trending/ella-langley-s-new-hairstyle-sparks-online-search/</loc><lastmod>2026-12-05</lastmod></url>
+  <url><loc>https://truegle.info/trending/barcelona-s-6-0-rout-of-malaga/</loc><lastmod>2026-12-12</lastmod></url>
+  <url><loc>https://truegle.info/trending/new-york-searches-spotlight-stock-market-concerns/</loc><lastmod>2026-12-13</lastmod></url>
 </urlset>

@@ -42,7 +42,7 @@ let feedUpstreamFails = false;
 
 async function makeContext(opts = {}) {
   const ctx = await testContext(browser, opts);
-  await ctx.route('**/api/**', async (route) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const req = route.request();
     const url = new URL(req.url());
     const body = req.postData() ? JSON.parse(req.postData()) : null;

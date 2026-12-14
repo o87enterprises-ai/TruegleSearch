@@ -14,7 +14,7 @@ const browser = await launchChromium();
 const ctx = await testContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 await ctx.addInitScript(`localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));
   localStorage.setItem('truegle_install_dismissed_at', String(Date.now())); localStorage.setItem('truegle_swipe_hint_seen_v2', '1');`);
-await ctx.route('**/api/**', (r) => {
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
   let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch { /* GET */ }
   const q = String(b.query || 'x');
   return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, results: Array.from({ length: 4 }, (_, i) => ({ title: `${q} clip ${i}`, url: `https://www.youtube.com/watch?v=scope${String(i).padStart(6, '0')}` })) }) });

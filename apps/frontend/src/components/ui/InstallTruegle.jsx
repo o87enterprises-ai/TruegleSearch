@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, Smartphone, Search, MessageCircle, Copy, Check, ChevronDown, Download } from 'lucide-react';
 import ApkDownload from './ApkDownload';
+import IosDownload from './IosDownload';
 import { showApkLink } from '../../utils/apk';
+import { showIosLink } from '../../utils/ios';
 import { useInstallState, promptInstall } from '../../utils/installPrompt';
 import { copyText } from '../../utils/clipboard';
 
@@ -205,6 +207,13 @@ export default function InstallTruegle() {
                 <Section id="apk" open={section === 'apk'} onToggle={toggle} icon={Download} accent="#f97316"
                   title="Get the Android app" subtitle="Full app with Nearby (Bluetooth chat)">
                   <ApkDownload />
+                </Section>
+              )}
+
+              {showIosLink() && (
+                <Section id="ios" open={section === 'ios'} onToggle={toggle} icon={Download} accent="#f97316"
+                  title="Get the iPhone & iPad app" subtitle="Free, three taps — no App Store needed">
+                  <IosDownload />
                 </Section>
               )}
 

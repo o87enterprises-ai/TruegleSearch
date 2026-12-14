@@ -70,6 +70,17 @@ describe('brand typed as two words', () => {
   });
 });
 
+describe('hasBrandDomain', () => {
+  const { hasBrandDomain } = require('../services/exactMatch');
+  it('is not satisfied by a longer domain or a path that merely holds the brand', () => {
+    const list = [{ url: 'https://www.tomtombar.la/' }, { url: 'https://www.mapsmarker.com/tomtom' }];
+    expect(hasBrandDomain(list, 'tomtom')).toBe(false);
+  });
+  it('finds the brand site and its subdomains', () => {
+    expect(hasBrandDomain([{ url: 'https://developer.tomtom.com/x' }], 'tomtom')).toBe(true);
+  });
+});
+
 describe('promoteBrandDomain', () => {
   const { promoteBrandDomain } = require('../services/exactMatch');
   const at = (url, t = 'x') => ({ title: t, url, snippet: '', category: 'web', bias: 'unknown' });

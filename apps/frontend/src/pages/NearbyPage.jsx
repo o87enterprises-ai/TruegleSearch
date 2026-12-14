@@ -5,6 +5,8 @@ import TruegleLogo from '../components/ui/TruegleLogo';
 import ApkDownload from '../components/ui/ApkDownload';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import useNearby from '../mesh/useNearby';
+import BeaconPanel from '../mesh/BeaconPanel';
+import RelayBoard from '../mesh/RelayBoard';
 import {
   PowerSwitch, ChatBar, GuideModal, GuideContent, Collapsible, DeviceList, ConversationHeader,
   MessageCards, TypingIndicator, Toasts,
@@ -159,7 +161,7 @@ export default function NearbyPage() {
           <p className="text-center text-xs text-amber-300">This phone can’t advertise over Bluetooth, so others won’t see it (it can still see them).</p>
         )}
         {n.st?.locationNeeded && (
-          <p className="text-center text-xs text-amber-300">Android 11 and older need Location turned on (Settings → Location) before Bluetooth can find nearby phones. Truegle doesn’t use or store your location.</p>
+          <p className="text-center text-xs text-amber-300">Android 11 and older need Location turned on (Settings → Location) before Bluetooth can find nearby phones. Your location is only recorded while you choose to share it with a paired phone.</p>
         )}
         {n.err && <p className="text-center text-xs text-red-300" role="alert">{n.err}</p>}
 
@@ -206,6 +208,10 @@ export default function NearbyPage() {
             <TypingIndicator names={n.typingNow} />
           </section>
         )}
+
+        {n.available && <RelayBoard on={n.on} />}
+
+        {n.available && <BeaconPanel on={n.on} people={rows} />}
 
         {!n.available && (
           <section className="rounded-xl border border-white/10 bg-white/[0.04] p-4"><GuideContent /></section>

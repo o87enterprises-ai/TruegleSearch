@@ -77,7 +77,7 @@ const apiStub = (route) => {
   }
   return json({ success: true, data: [], results: [] });
 };
-await ctx.route('**/api/**', apiStub);
+await ctx.route(/^https?:\/\/[^/]+\/api\//, apiStub);
 // TILES ARE SERVED, not blocked. The style is built in the app now
 // (config/basemap.js) rather than fetched, so the only thing standing between
 // "mounted" and "drawn" is whether the raster source resolves — which is
@@ -449,7 +449,7 @@ const ctx2 = await browser.newContext({
   permissions: ['geolocation'],
   geolocation: { latitude: 34.0522, longitude: -118.2437 },
 });
-await ctx2.route('**/api/**', apiStub);
+await ctx2.route(/^https?:\/\/[^/]+\/api\//, apiStub);
 for (const pattern of TILE_HOSTS) {
   await ctx2.route(pattern, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }));
 }

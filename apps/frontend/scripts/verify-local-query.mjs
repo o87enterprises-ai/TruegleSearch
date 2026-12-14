@@ -18,7 +18,7 @@
  *
  * Run it:  npm run localquery:test
  */
-const { parseLocalQuery } = await import('../src/hooks/useLocationDetection.js');
+const { parseLocalQuery, queryForPlace } = await import('../src/hooks/useLocationDetection.js');
 
 const ok = []; const bad = [];
 const check = (c, l, e = '') => (c ? ok : bad).push(`${c ? 'PASS' : 'FAIL'} ${l}${e ? ` — ${e}` : ''}`);
@@ -137,6 +137,12 @@ check(parseLocalQuery('buy me coffee me') === null,
 // the split is, so it must not be pre-empted by the looser rule.
 expect('dentist in cottage grove oregon',
   { type: 'place', subject: 'dentist', place: 'cottage grove oregon' });
+
+// The typed-place fallback for a failed "near me" must parse back as that place.
+expect(queryForPlace('coffee', '95814'), { type: 'zipcode', subject: 'coffee', zipcode: '95814' });
+expect(queryForPlace('coffee', ' Sacramento, CA '), { type: 'place', subject: 'coffee', place: 'Sacramento, CA' });
+expect(queryForPlace('', 'Sacramento, CA'), { type: 'place', place: 'Sacramento, CA' });
+check(queryForPlace('coffee', '  ') === '', 'an empty place searches nothing');
 
 console.log([...ok, ...bad].join('\n'));
 console.log(`\n${ok.length} passed, ${bad.length} failed`);

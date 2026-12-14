@@ -117,9 +117,12 @@ function extractCandidates(html, baseUrl) {
   // Embed codes written out for copying are HTML-escaped text; decode them
   // so their <iframe> is seen like any other.
   const unescaped = page.replace(/&lt;iframe[\s\S]*?&gt;/gi, (s) => decode(s));
-  for (const f of tags(unescaped, 'iframe')) {
+  // An iframe is a player if its address says so, or the code asks for full screen
+  // or autoplay (what a "copy this embed code" snippet does).
+  for (const tag of unescaped.match(/<iframe\b[^>]*>/gi) || []) {
+    const f = attrs(tag);
     const src = f.src || f['data-src'] || f['data-lazy-src'];
-    if (src && PLAYERISH.test(src)) add('frame', src, 'embed on the page');
+    if (src && (PLAYERISH.test(src) || /\ballowfullscreen\b|\ballow\s*=\s*["'][^"']*autoplay/i.test(tag))) add('frame', src, 'embed on the page');
   }
   if (m['twitter:player:stream']) add('file', m['twitter:player:stream'], 'Twitter card');
   for (const v of jsonLdVideos(page)) {

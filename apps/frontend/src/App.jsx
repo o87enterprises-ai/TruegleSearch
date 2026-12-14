@@ -27,6 +27,7 @@ import Footer from './components/Footer';
 // commented-out /rewards route below and the manual-verification workflow.
 // import RewardsDashboard from './pages/RewardsDashboard';
 import LandingPage from './pages/LandingPage';
+import EmbedPlayer from './pages/EmbedPlayer';
 import NotFound from "./pages/NotFound";
 import { warmOfflinePack } from './utils/offlinePack';
 import RootErrorBoundary from './components/ui/RootErrorBoundary';
@@ -41,6 +42,7 @@ import OfflinePrompt from './components/ui/OfflinePrompt';
 import TrailGuideOffer from './components/ui/TrailGuideOffer';
 import AppOffer from './components/ui/AppOffer';
 import ProfileImport from './components/ui/ProfileImport';
+import UpdatePrompt from './components/ui/UpdatePrompt';
 import SafeSearchLockModal from './components/ui/SafeSearchLockModal';
 import TutorialModal from './components/ui/TutorialModal';
 import { useTutorials } from './context/TutorialContext';
@@ -79,6 +81,7 @@ const BlogPost = lazy(() => import('./pages/BlogPost'));
 const GuidePage = lazy(() => import('./pages/GuidePage'));
 const OfflineHub = lazy(() => import('./pages/OfflineHub'));
 const NearbyPage = lazy(() => import('./pages/NearbyPage'));
+const ArcadePage = lazy(() => import('./pages/ArcadePage'));
 if (typeof window !== 'undefined') {
   const warm = () => { import('./pages/UniversalSearch').catch(() => {}); };
   if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 4000 }); else setTimeout(warm, 2500);
@@ -323,7 +326,7 @@ const AppContent = () => {
   // The pages that work from this device alone stay where they are when the network
   // drops; every other route lands on the offline hub (guide, Trail, Game Boy, map,
   // saved lists), which links to those.
-  const OFFLINE_OK = ['/guide', '/offline', '/nearby', '/this-does-not-exist'];
+  const OFFLINE_OK = ['/guide', '/offline', '/nearby', '/arcade', '/this-does-not-exist'];
   const location = isOnline || OFFLINE_OK.includes(routerLocation.pathname)
     ? routerLocation
     : { ...routerLocation, pathname: '/offline', key: 'offline' };
@@ -335,6 +338,9 @@ const AppContent = () => {
     const id = typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 15000 }) : setTimeout(run, 8000);
     return () => { if (typeof cancelIdleCallback === 'function' && typeof id === 'number') cancelIdleCallback(id); else clearTimeout(id); };
   }, [isOnline]);
+
+  // The player alone, framed by a static page: none of the app's bars, banners or offers.
+  if (routerLocation.pathname === '/embed/player') return <EmbedPlayer />;
 
   // All pages should allow scrolling with min-h-screen
   const containerClassNames = "relative w-screen min-h-screen bg-black overflow-y-auto";
@@ -352,6 +358,7 @@ const AppContent = () => {
       <TrailGuideOffer />
       <AppOffer />
       <ProfileImport />
+      <UpdatePrompt />
       {/* NOTE: Do NOT wrap <Routes> in <AnimatePresence mode="wait">. The route
           elements have no motion exit variants, and the landing page runs several
           infinite framer-motion animations; mode="wait" then holds the new route
@@ -457,6 +464,7 @@ const AppContent = () => {
         <Route path="/guide" element={<RouteBoundary><GuidePage /></RouteBoundary>} />
         <Route path="/offline" element={<RouteBoundary><OfflineHub /></RouteBoundary>} />
         <Route path="/nearby" element={<RouteBoundary><NearbyPage /></RouteBoundary>} />
+        <Route path="/arcade" element={<RouteBoundary><ArcadePage /></RouteBoundary>} />
         {/* Landing Page */}
         <Route path="/" element={<RouteBoundary><LandingPage /></RouteBoundary>} />
         {/* Localized landing routes (de/es/fr). The build prerenders a

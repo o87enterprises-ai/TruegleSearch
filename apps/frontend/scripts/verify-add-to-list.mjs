@@ -29,7 +29,7 @@ const browser = await launchChromium();
 const ctx = await testContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
   + "localStorage.setItem('truegle_swipe_hint_seen', '1');");
-await ctx.route('**/api/**', (r) => {
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
   let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch { /* GET */ }
   const q = String(b.query || '').trim();
   const rows = q ? [0, 1, 2, 3].map((i) => ({

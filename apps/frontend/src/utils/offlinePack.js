@@ -20,6 +20,7 @@ export async function warmOfflinePack() {
   // Importing a lazy chunk is what downloads (and so caches) it.
   const chunks = await Promise.allSettled([
     import('../components/Encyclopedia'),
+    import('../pages/ArcadePage'),
     import('../components/TrailGame'),
     import('../games/trail/index.js'),
     import('../components/games/GamesPanel'),

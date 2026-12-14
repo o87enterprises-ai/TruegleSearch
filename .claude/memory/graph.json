@@ -2424,6 +2424,358 @@
         "body": "Login 'This page hit a snag' after deploys = stale tab asking for a renamed lazy chunk. main.jsx: vite:preloadError reloads once (15s sessionStorage guard). Build emits dist/asset-manifest.json; sw.js (shell-v3) precaches static-import closure of offline pages (Guide, OfflineHub, Trail, Encyclopedia, GameBoy, Games, Map) and uses cache.match({ignoreVary:true}). ALWAYS test with 'npm run build' (prerender makes asset paths absolute), not plain 'vite build'; use pkill -f '[v]ite preview'.",
         "ts": "2026-11-19",
         "created": "2026-11-19"
+      },
+      "relevance-second-look-2026-11-19": {
+        "Id": "relevance-second-look-2026-11-19",
+        "Type": "decision",
+        "Label": "Off-topic web page gets ONE second look (utils/relevanceGuard.js)",
+        "body": "2026-11-19: 'lane county court house eugene oregon' returned only Lane Bryant/Lane Boots/dictionary 'lane' in blue-pill (mainstream). Truegle sent the full query (verified with a captured fake-SearXNG run); the live box answers ONLY via Bing (google/duckduckgo/wikipedia contributed 0 across 7 test queries; 82/82 rows bing) and Bing returns junk for some 'lane …' queries. FIX (branch fix/searxng-relevance-fallback): in the SEARXNG_PRIMARY path, if <2 of the top 8 results hold at least half the query's words (queries with 3+ significant words only), ask SearXNG again once with the independent set (modeEngines red-pill) + the unscoped default in parallel; adopt only a more on-topic answer, ahead of the originals; nothing removed; skipped for red-pill. No new env vars, no host-specific code (Render+Vercel unchanged). ROOT CAUSE STILL OPEN: why google/ddg/wikipedia return nothing on the EC2 SearXNG box — owner to run 'curl localhost:8080/search?q=...&format=json&engines=google' and read unresponsive_engines. Also seen, not fixed: bias=mainstream + category=web returned 0 results for that query.",
+        "ts": "2026-11-19",
+        "created": "2026-11-19"
+      },
+      "encyclopedia-branded-header": {
+        "Id": "encyclopedia-branded-header",
+        "Type": "decision",
+        "Label": "Encyclopedia header uses Truegle brand",
+        "body": "2026-11-20 owner: Encyclopedia header now uses the real TruegleLogo (medium, animated halo; tap = close, not navigate('/')) and ui/TruegleSearchField — the SearchBar's blue gradient-ring/glow shell WITHOUT its history writes, web suggestions or bundle weight (an offline filter box must not log to search history). Reading area stays plain on purpose. Known pre-existing: root npm ci fails (lockfile lacks apps/android workspace), so .github/workflows/android.yml's npm ci step would fail too — use npm install.",
+        "ts": "2026-11-20",
+        "created": "2026-11-20"
+      },
+      "local-storage-v2": {
+        "Id": "local-storage-v2",
+        "Type": "decision",
+        "Label": "Offline media storage v2 COMPLETE (2026-11-20, PR #192)",
+        "body": "IndexedDB v2 (stores files/partials/parts). Downloads stream to disk in ~4MB Blob pieces: Pause keeps progress, same call resumes via Range (no If-Range: CORS-unsafe; validates by content-length+last-modified, restarts if server ignores Range). FullError drops partial. Dedupe by origin. saveManyRemote stops when full. storageStatus meter, exportLocalFiles backup, paste-link box + Unfinished list in Files tab. Verified: fake-IDB tests, eslint clean, vite build ok. Not tested on real phone. npm ci fails repo-wide (lock missing truegle-android) - pre-existing.",
+        "ts": "2026-11-20",
+        "created": "2026-11-20"
+      },
+      "sec-review-2026-11-26": {
+        "Id": "sec-review-2026-11-26",
+        "Type": "decision",
+        "Label": "Security review 2026-11-26: backend hardened",
+        "body": "SSRF in /api/extract/images + safeFetch IPv6 bypasses fixed; payment refund admin-only; premium needs >= PREMIUM_MIN_AMOUNT_CENTS (default 999) and +100 token bonus once; voice/shopping/contact gated or rate-limited; PayPal ids validated; per-account login-code lockout (8 fails/15min, in-memory) + 10/h/IP on request-code; JWT pinned HS256; lockfile apps/backend audit=0. OPEN: CF-header IP spoof if origin reachable directly; CORS wildcards; see HANDOFF 2026-11-26.",
+        "ts": "2026-11-26",
+        "created": "2026-11-26"
+      },
+      "seo-title-length-seoTitle": {
+        "Id": "seo-title-length-seoTitle",
+        "Type": "decision",
+        "Label": "Blog seoTitle field: <title> under 60 chars, H1 unchanged",
+        "body": "2026-11-18: Own crawl (Semrush unpaid, its Jun-28 audit was stale): all 50 sitemap URLs 200, self-canonical, desc present, no noindex; /signin 404 harmless (no links; login is /auth/login). ~30 pages have titles >60 or descriptions >160. Fix pattern: optional post.seoTitle in blogPosts.jsx is the full <title> verbatim (prerender-entry ROUTE_META + LegalPage docTitle prop for client document.title); on-page h1 + JSON-LD headline keep long post.title. Done for 5 worst posts (bias-free, vs-ddg-startpage, ai-honesty part1/2, how-truegle-works) + their descriptions trimmed <=155. Remaining long ones: other blog posts, /chat /feed /red titles, creator/locale descriptions. Free backlink source = GSC Links report (owner browser task). seo:test 197/2 failures pre-existing on baseline.",
+        "ts": "2026-11-18",
+        "created": "2026-11-18"
+      },
+      "free-search-topup": {
+        "Id": "free-search-topup",
+        "Type": "decision",
+        "Label": "Free-tier web search top-up (2026-11-27)",
+        "body": "services/freeSearchApis.js adds Serper > Tavily > Exa > Marginalia as keyed FREE-tier sources, walked in order and STOPPED once the page is full (SearXNG-not-served branch only). Per-provider daily cap via PaidProviderBudget (defaults serper 80, tavily 30, exa 70, marginalia 500; FREE_SEARCH_DAILY_<NAME>, 0=off), breaker on 402/429/432/433 (2h) and 401/403 (6h), 10-min result cache. No key = provider absent = no-op. Render has NO Brave/Bing/Google/SerpApi keys by design, so these are the only keyed web sources. Marginalia keys are NON-COMMERCIAL (CC-BY-NC-SA): revisit if revenue ever returns; the shared 'public' key 429s. Adapters are tested against mocks only, never live keys.",
+        "ts": "2026-11-27",
+        "created": "2026-11-27"
+      },
+      "link-open-choice": {
+        "Id": "link-open-choice",
+        "Type": "decision",
+        "Label": "Pasted link: Open link / Open in app with server-side check (2026-11-27)",
+        "body": "POST /api/link/inspect + LinkInspector read the REAL framing headers (X-Frame-Options / CSP frame-ancestors, matched EXACT against truegle.info, www.truegle.info and FRONTEND_URL), redirect hops, download/executable type and a few page-source tricks, via utils/safeFetch (SSRF-safe, additive 'hops'). UI LinkOpenChoice in SingleLinkCard: Open link always; Open in app hidden for hosts on embeddable.js REFUSES list or structurally DANGER urls; click -> server check -> confirm panel -> PagePreview of the FINAL checked https URL. Failed check or http-only never opens in-app. No third-party reputation lookup by design (URL would be disclosed). URL deliberately not logged. Limits stated in UI: cannot see runtime behaviour.",
+        "ts": "2026-11-27",
+        "created": "2026-11-27"
+      },
+      "android-release": {
+        "Id": "android-release",
+        "Type": "decision",
+        "Label": "Android releases + update prompt",
+        "body": "Tag android-vX.Y.Z, asset truegle.apk, marked latest, built on the owner's laptop (debug key). The app's UpdatePrompt reads that tag; landing serves releases/latest.",
+        "ts": "2026-11-28",
+        "created": "2026-11-28"
+      },
+      "o87-footer": {
+        "Id": "o87-footer",
+        "Type": "decision",
+        "Label": "Every o87-built site ends with the official o87 footer",
+        "body": "Owner 2026-12-03: all pages of all sites o87 builds (Truegle, portfolio, client sites addiebear/bo wimbley/nwsiding + future) end with the official footer. Truegle omits the Sponsored-by-Truegle half. Spec: o87-portfolio/o87-footer/DESIGN-NOTE.md. Open: optimo-dash generated pitch pages + locating client-site repos.",
+        "ts": "2026-12-03",
+        "created": "2026-12-03"
+      },
+      "arcade-legal-games": {
+        "Id": "arcade-legal-games",
+        "Type": "decision",
+        "Label": "Arcade hosts only redistributable games",
+        "body": "/arcade (public/doom: Freedoom + Dwasm). Add a game only if its author's licence allows redistribution; commercial ROMs (Contra, Mario Kart, Doom) are out, non-profit or not.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "share-origin": {
+        "Id": "share-origin",
+        "Type": "decision",
+        "Label": "Share links use truegle.info in APK",
+        "body": "APK origin is https://localhost; all share-link builders use utils/shareOrigin.js (falls back to https://truegle.info on native/https-localhost). Don't use window.location.origin for shared links.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "csp-live": {
+        "Id": "csp-live",
+        "Type": "decision",
+        "Label": "CSP must stay under 2,000 chars/line",
+        "body": "Cloudflare drops _headers lines over 2,000 chars, so an over-long CSP is silently NOT SENT (it was 2,241 until 2026-12-04; now ~1,070). Don't re-add child-src or per-host frame-src lists (https: covers them). Test any CSP change under the truegle.info hostname (useOnlineStatus probes same-origin only there). Only one inline script hash is needed.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "optimo-counter-selfhosted": {
+        "Id": "optimo-counter-selfhosted",
+        "Type": "decision",
+        "Label": "Optimo visit counter is self-hosted at /t.js",
+        "body": "Owner 2026-12-04: keep the Optimo counter. Served from public/t.js so script-src stays 'self'; connect-src allows only https://optimo-prim3.o87enterprises.workers.dev/api/collect. Do NOT allow that host in script-src. Sends path (no query), referrer, utm_source/ref; honours DNT.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "db-tls-verified": {
+        "Id": "db-tls-verified",
+        "Type": "decision",
+        "Label": "DB TLS verified by default; Node 24",
+        "body": "db/sslConfig.js verifies the Postgres cert (a sslmode in DATABASE_URL overrides the options object). Emergency opt-out env DB_SSL_NO_VERIFY=1 (unset in prod). Backend on Node 24 (Dockerfile + engines). Not yet confirmed against live Neon after deploy.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "arcade-keys": {
+        "Id": "arcade-keys",
+        "Type": "decision",
+        "Label": "Arcade pad sends W/S/A/D; arrows only turn",
+        "body": "Dwasm build binds move=W/S, strafe=A/D; arrows only turn. Touch pad in public/doom sends those. Bump truegle-arcade-vN in sw.js AND utils/arcadePack.js on any public/doom change (now v2).",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "health-endpoint-db": {
+        "Id": "health-endpoint-db",
+        "Type": "decision",
+        "Label": "/api/health reports DB state",
+        "body": "Body now status OK|DEGRADED + database state; ALWAYS HTTP 200 because render.yaml healthCheckPath is this route (non-200 would fail deploy/restart). Monitors must alert on body, not code. Previously discarded healthCheck() so it said OK with the DB down.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "npm-audit-2026-12": {
+        "Id": "npm-audit-2026-12",
+        "Type": "decision",
+        "Label": "npm audit: 5 of 8 fixed; 3 left on purpose",
+        "body": "2026-12-04: lockfile-only bumps (cross-spawn 7.1.2, dompurify 3.5.1, react-router(-dom) 7.18.7, ws 8.23.1); frontend build verified. LEFT: tar (high) via @capacitor/cli@7 needs tar 8 = Capacitor 9 major, build-tool only, not shipped; minimatch+nodemon (moderate) dev-only. None were exploitable in prod: DOMPurify advisories need SAFE_FOR_TEMPLATES (unused), react-router flaws are SSR/framework-mode (site is static), ws is Node-only, cross-spawn is Windows-only dev tooling. Revisit tar when Capacitor 8/9 is planned.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "cf-header-trust": {
+        "Id": "cf-header-trust",
+        "Type": "decision",
+        "Label": "CF-* headers trusted only from Cloudflare IPs",
+        "body": "2026-12-04: getClientIp/cf-verified-bot/cf-threat-score honored ONLY when req.ip (trust proxy 1) is in Cloudflare's published ranges (middleware/cloudflare.js, node:net BlockList, no dep). Before: forged CF-Connecting-IP = fresh bucket per request (search 30/min, suspicious 5/min, sign-in email cap 10/h) and CF-Verified-Bot:true skipped the scraper block; origin truegle-backend.onrender.com is directly reachable. Verified on Render that XFF can't be forged (req.ip = real peer). Fails safe if CF adds a range (shared edge bucket, not exploitable). UNVERIFIED on Vercel (HANDOFF switch-back item 7). Known limits: Googlebot-style UA spoof still passes blockBadBots; rateLimitSearch only sets a field (no enforcement); generalLimiter/authLimiter/mapsLimiter key on req.ip (shared CF edge bucket).",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "cors-origins": {
+        "Id": "cors-origins",
+        "Type": "decision",
+        "Label": "CORS allow-list: no wildcards on public hosts",
+        "body": "2026-12-04: middleware/corsOrigins.js. Removed /\\.vercel\\.app$/, /\\.pages\\.dev$/, ngrok wildcards (anyone could host a page there; credentials:true is on). Allowed: truegle.info(+www), FRONTEND_URL, trumpafi.online(+www, owner alias that 301s to truegle.info), https://localhost (Android), ONLY *.truegle-search-15k.pages.dev (PR previews), localhost dev ports; ngrok only when NODE_ENV!=production. Rejected origins now get a quiet 403 (was 500 + error log). KEEP credentials:true — frontend api.js sends withCredentials:true and would break without it. Auth is Bearer header, backend sets no cookies, so this was not session-riding, but any such page could call the API from a visitor's browser. If a new frontend host is added, add it to corsOrigins.js (+test).",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "cf-zone-hardening-2026-12": {
+        "Id": "cf-zone-hardening-2026-12",
+        "Type": "decision",
+        "Label": "Cloudflare zone hardening via API (2026-12-04)",
+        "body": "Env has CLOUDFLARE_GLOBAL_TOKEN = Global API KEY (not a Bearer token): needs X-Auth-Email + X-Auth-Key headers; owner confirmed account email. Zone truegle.info id af7726b91a5aa5f1fde4b03481cfcd2f (Free). Applied: HSTS max_age 31536000 + nosniff (subdomains/preload still OFF), min TLS 1.2. Still open: CAA (none exist; verify Cloudflare CA list first), DNSSEC (disabled; DS at registrar), DMARC p=none->quarantine after reading reports, SSL mode Full->Full(strict), HSTS includeSubDomains only after checking every subdomain serves HTTPS. Never store the key or email in repo files.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "cf-caa-strict-2026-12": {
+        "Id": "cf-caa-strict-2026-12",
+        "Type": "decision",
+        "Label": "Cloudflare: CAA added, SSL Full(strict) on",
+        "body": "2026-12-04: Added CAA on truegle.info: 0 issue letsencrypt.org, 0 issue pki.goog (Render uses LE + Google Trust Services; Cloudflare auto-adds its own CAs once any CAA exists; Universal SSL CA = google). SSL mode set to strict; search.truegle.info + truegle.info stayed 200 for 90s of testing, so EC2 origin cert is valid. NOTE api.truegle.info is DNS-ONLY (not proxied) -> req.ip is the real visitor there, strict does not affect it. ads.truegle.info still a proxied A record to the EC2 box although ads were removed: ask owner before deleting. Caveat: if the EC2 box renews its cert from a CA other than LetsEncrypt/Google, add that CA's CAA record.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "osm-geocode-fallback": {
+        "Id": "osm-geocode-fallback",
+        "Type": "decision",
+        "Label": "Place lookup falls back to OpenStreetMap when Mapbox fails",
+        "body": "2026-12-04: prod /api/maps/health showed Mapbox AND TomTom both 401, so every geocode failed (map never opened, 'near me' empty). Added services/OsmGeocodeService.js (Nominatim, keyless; 1 req/s throttle, 1h memory cache, generic UA w/o personal data) and MapboxService.geocode/reverseGeocode now fall back to it on no-token/401/outage, same return shape. NOT fixed: businesses 'near me' still need TomTom searchPlaces (key rejected); Overpass untestable from sandbox. Needs: valid TomTom key in Render (card-free free tier) OR an Overpass-based POI source. Owner is in Sacramento CA; never put owner street address in any request, file or note.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "rank-facet-words": {
+        "Id": "rank-facet-words",
+        "Type": "decision",
+        "Label": "Ranking: facet words (api, key, signup...) weigh half of the subject word",
+        "body": "2026-12-04: 'tom tom api key signup' ranked gov signup pages above TomTom's because exactMatch.orderByExactMatch weighted words only by rarity inside the result set, and 'signup' looked rarer than 'tomtom'. Fix in services/exactMatch.js: FACET set (api, key, signup, tutorial, free, best, docs, price...) x0.5; joined-pair match now reads words AS TYPED so 'tom tom' meets 'TomTom'. All-facet queries keep order. Tests: __tests__/exactMatch.facets.test.js (red on old code). Other Truegle quality gaps seen, NOT fixed: stale-date results for weather queries, raw JSON result from weatherapi.com, foreign-language results with English selected, duplicate docs.python.org result, no weather card, Tavily returned 0 results for the tomtom query.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "one-engine-tavily-backup": {
+        "Id": "one-engine-tavily-backup",
+        "Type": "decision",
+        "Label": "One engine answering gets one Tavily call",
+        "body": "2026-12-04: full page from <2 SearXNG engines now asks Tavily only (FREE_SEARCH_DAILY_TAVILY, default 30/day). Built on branch fix/one-engine-backup; check git log for merge state.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "osint-deep-scan": {
+        "Id": "osint-deep-scan",
+        "Type": "decision",
+        "Label": "OSINT deep scan runs on owner's machine",
+        "body": "services/osint-python/start.ps1 runs the Python tools behind a Cloudflare tunnel; Render needs OSINT_SERVICE_URL + OSINT_SERVICE_TOKEN. Page shows a Deep scan online/offline light. Do NOT mention the owner's laptop in public UI. Recovery email/phone fragments are deliberately stripped.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "video-index": {
+        "Id": "video-index",
+        "Type": "decision",
+        "Label": "Anonymous video index (migration 030)",
+        "body": "services/VideoIndex.js + video_index table, separate from media_signals (the Up-next pool). Owner confirmed 2026-12-06: cap 500k rows; read only on Videos page 1 when YouTube degraded or under 5 results. YouTube API data expires after 30 days.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "d-ios-download": {
+        "Id": "d-ios-download",
+        "Type": "decision",
+        "Label": "iOS 'download' = Add to Home Screen card (no App Store)",
+        "body": "Real iOS app needs Apple Developer Program $99/yr (violates $0 budget) and Apple has no APK-style direct download. So iOS 'download' is components/ui/IosDownload.jsx (3 illustrated steps: Share > Add to Home Screen > Add), gated by utils/ios.js showIosLink() (iOS, not standalone, not Capacitor). Shown in InstallTruegle dialog (own section) and /offline. If the owner ever approves the $99, a Capacitor iOS shell (apps/android is the template) + TestFlight is the upgrade path; Nearby stays Android-only.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "d-ios-landing-offer": {
+        "Id": "d-ios-landing-offer",
+        "Type": "decision",
+        "Label": "iOS gets the landing-page AppOffer popup too",
+        "body": "AppOffer.jsx is now platform-aware: Android = APK button, iOS (showIosLink) = Add-to-Home-Screen steps via IosDownload bare. TrailGuideOffer also skips iOS so two popups never race. Same 6s delay, 3-week dismiss memory (shared DISMISS_KEY). Owner approved 2026-12-07.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "nuke-layer-shared-store": {
+        "Id": "nuke-layer-shared-store",
+        "Type": "decision",
+        "Label": "Nuke radius layer: one shared store, four renderers",
+        "body": "components/map/nuke/nukeStore.js is the single setting read by TruegleMap (MapLibre, Globe3D, AzimuthalFlat) and LocalPackMap (Leaflet). Layers->Nuke radius; NOT part of God's-eye-all. on/ground-zero memory-only, prefs in localStorage truegle_nuke_prefs. Never persist ground zero (it is a location).",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "shelters-layer": {
+        "Id": "shelters-layer",
+        "Type": "decision",
+        "Label": "Shelters & supplies map layer",
+        "body": "OSM/Overpass layer (bunkers, tunnels, caves, silos/food banks, water towers/springs) on the street map only; per-0.5deg IndexedDB cache for offline; memory-only toggle; pins are leads not permission. Files in components/map/shelters/.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "shelters-v2": {
+        "Id": "shelters-v2",
+        "Type": "decision",
+        "Label": "Shelters v2 + My range",
+        "body": "Added lakes/reserves/hunting categories with climate-band field notes (general, not surveyed), tile download into truegle-tiles-v1 (450-tile cap; OSM policy discourages bulk), My range GPS rings (offline). Own tile hosting = future $0 item.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "dailymotion-link-only": {
+        "Id": "dailymotion-link-only",
+        "Type": "decision",
+        "Label": "Dailymotion is link-only",
+        "body": "2026-12-07: embeds without a Player ID return 403, and only the paid Edge business tier can create one. The player shows Open on Dailymotion / Skip (isLinkOnly in utils/videoEmbed.js). Do not retry free-account players.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "apk-0-3-0": {
+        "Id": "apk-0-3-0",
+        "Type": "decision",
+        "Label": "APK 0.3.0 released",
+        "body": "2026-12-07: android-v0.3.0 published as latest, built from main 0e4a23c on the owner's laptop with the same debug key.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "play-any-embed": {
+        "Id": "play-any-embed",
+        "Type": "decision",
+        "Label": "If a page has an embed, our player plays it",
+        "body": "Owner 2026-12-07. Unread video results are kind:'page' cards resolved on tap (hooks/usePageSource -> /api/media/resolve).",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "apk-0-3-1": {
+        "Id": "apk-0-3-1",
+        "Type": "decision",
+        "Label": "APK 0.3.1 released",
+        "body": "2026-12-07, tag android-v0.3.1, adds tap-to-play page embeds (#256). Embed playback inside the app not verified.",
+        "ts": "2026-12-08",
+        "created": "2026-12-08"
+      },
+      "osint-footprint-card": {
+        "Id": "osint-footprint-card",
+        "Type": "decision",
+        "Label": "Footprint card = accounts the owner can delete",
+        "body": "Owner 2026-12-07: the email footprint tool is for helping users control their digital footprint, so no Microsoft/Spotify probes (mainstream accounts nobody wants removed). Card lists holehe accounts (backend POST /api/osint/email) with deletion links, plus XposedOrNot breaches and a dating checklist.",
+        "ts": "2026-12-08",
+        "created": "2026-12-08"
+      },
+      "landing-3d-slabs": {
+        "Id": "landing-3d-slabs",
+        "Type": "decision",
+        "Label": "Landing cards are solid 3D slabs (2026-12-13)",
+        "body": "Owner wanted physical thick 3D boxes, not traced outlines. CSS in index.css: .tg-slab (big cards, --slab colour var, 10px extrusion, sinks when open), .tg-slab-sm (feature tiles, press on :active), .tg-recess (feed screen sunk into its slab). Applied in LandingModules.jsx + LandingFeedFrame.jsx. Pure CSS, reduced-motion safe.",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
+      },
+      "reels-tap-through": {
+        "Id": "reels-tap-through",
+        "Type": "decision",
+        "Label": "Tap-through: full-screen player AND reels (2026-12-13)",
+        "body": "THE feed full-screen player is components/player/TrueglePlayer.jsx (swipe sheet [data-swipe-sheet] via hooks/useSwipeNav) — NOT ReelsPlayer. First attempt only patched ReelsPlayer; owner tried it on a Reddit post and it did nothing. Now both: a TAP lifts the swipe layer for 3000ms (TrueglePlayer: armAutoThrough -> clickThrough = manualThrough||autoThrough; pill 'Interacting · swiping returns shortly' + countdown; iframe blur re-arms). Works on every embed kind incl. Reddit/X (the manual toggle button only shows when embed.canCommand). The tap itself is eaten (cross-origin iframe), the NEXT touch lands. HUD hides during the window. Browser check: apps/frontend scripts/verify-player-interact.mjs section C2 (section A fails at baseline in this container).",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
+      },
+      "viral-feed-sort": {
+        "Id": "viral-feed-sort",
+        "Type": "decision",
+        "Label": "Viral sort for feeds (2026-12-13)",
+        "body": "Owner: most-viral clips, BOTH feeds, MIXED. Feed half DONE: sortBy 'viral' in backend/services/FeedFilters.js (+ frontend utils/feedFilters.js, FeedFilters.jsx option, one-tap 🔥 Viral pill in FeedPills.jsx). Per-platform percentile shrunk by evidence n/(n+3); ranked posts first, no-count posts after in original order, each copied with viral:true/false; FeedCards ViralTag shows 🔥 or 'no count'. Never invents a score. Instagram/TikTok/X/FB/Truth/Rumble/Pinterest come via public search = no counts. Reels half = next (YouTube Shorts need Data API viewCount, daily cached; TikTok lane has none).",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
+      },
+      "viral-reels": {
+        "Id": "viral-reels",
+        "Type": "decision",
+        "Label": "Reels viral mode (2026-12-13)",
+        "body": "Reels half DONE: drawReels(seed,{viral}) asks /api/search videos with sortBy 'views' + dateRange 'month' (existing YouTube order=viewCount path, no new quota use), viralOrder() lists counted Shorts by views then uncounted (TikTok) after; real views shown on the reel ('🔥 500K views'), nothing when unknown. 🔥 button in ReelsTopBar, DEFAULT ON for Reels, remembered in localStorage truegle_reels_viral. Landing/feed Viral pill is default OFF (opt-in). Offer owner: flip landing default if wanted. Tests: utils/reelsDraw.test.js.",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
+      },
+      "nearby-simple-ui": {
+        "Id": "nearby-simple-ui",
+        "Type": "decision",
+        "Label": "Nearby panel = Pair / Share location / Stop sharing only",
+        "body": "BeaconPanel one main button per device by state; SHARE_HOURS=8 (no time choice); SMS share removed from UI; code-match prompt kept (security); Unpair/Clear trails behind '...'.",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
+      },
+      "tap-through-label": {
+        "Id": "tap-through-label",
+        "Type": "decision",
+        "Label": "Interacting label is non-pressable, top-centre",
+        "body": "Amber pill used to sit top-right over YouTube's own buttons; now pointer-events-none top-centre in timed mode, small button only in sticky mode.",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
+      },
+      "apk-0-3-3": {
+        "Id": "apk-0-3-3",
+        "Type": "decision",
+        "Label": "APK bumped to 0.3.3/303 (2026-12-14)",
+        "body": "Carries 3D slabs, tap-through, viral feeds, simplified Nearby panel. Build on owner laptop with the existing debug keystore; release tag android-v0.3.3 asset truegle.apk marked latest.",
+        "ts": "2026-12-14",
+        "created": "2026-12-14"
+      },
+      "handoff-consolidated": {
+        "Id": "handoff-consolidated",
+        "Type": "decision",
+        "Label": "HANDOFF.md is now the single universal handoff (2026-12-14)",
+        "body": "Replaced the 3300-line session log + 3 side handoffs + 2025 UPDATED_TASKS with one ~145-line file: open tasks (owner-only, unverified, decisions, backlog), future BT mesh, standing procedures (APK build, Render/Vercel switch-back). Old text: git show e570ff1:HANDOFF.md. Keep it short: delete finished tasks, no diary.",
+        "ts": "2026-12-14",
+        "created": "2026-12-14"
       }
     },
     "thread": {
@@ -3066,6 +3418,15 @@
         "ts": "2026-11-17",
         "created": "2026-11-17"
       },
+      "nearby-internet-relay": {
+        "Id": "nearby-internet-relay",
+        "Type": "thread",
+        "Label": "Nearby over internet/cellular (deferred)",
+        "body": "Owner asked 2026-11-19 if Nearby can also send over cellular/internet; decided to HOLD. Plan if resumed: (1) E2E encryption first (messages are plaintext today; use WebCrypto ECDH + AES-GCM, no libsodium on Hermes/WebView), (2) backend store-and-forward relay that only sees ciphertext (host-neutral Render+Vercel, new env vars go on BOTH hosts, rate-limited, TTL), (3) hybrid delivery: internet when reachable, BLE otherwise, same outbox/dedup by message id, (4) identity: fingerprints are random per-install, not accounts, so peers need a pairing/QR exchange, (5) no push (no Google services): poll/SSE while the app is open. Spec home: openspec/changes/add-offline-mesh-chat.",
+        "status": "open",
+        "ts": "2026-11-19",
+        "created": "2026-11-19"
+      },
       "gateway-host-cloudflare-worker": {
         "Id": "gateway-host-cloudflare-worker",
         "Type": "thread",
@@ -3084,14 +3445,95 @@
         "ts": "2026-11-18",
         "created": "2026-11-18"
       },
-      "nearby-internet-relay": {
-        "Id": "nearby-internet-relay",
+      "cf-origin-lockdown": {
+        "Id": "cf-origin-lockdown",
         "Type": "thread",
-        "Label": "Nearby over internet/cellular (deferred)",
-        "body": "Owner asked 2026-11-19 if Nearby can also send over cellular/internet; decided to HOLD. Plan if resumed: (1) E2E encryption first (messages are plaintext today; use WebCrypto ECDH + AES-GCM, no libsodium on Hermes/WebView), (2) backend store-and-forward relay that only sees ciphertext (host-neutral Render+Vercel, new env vars go on BOTH hosts, rate-limited, TTL), (3) hybrid delivery: internet when reachable, BLE otherwise, same outbox/dedup by message id, (4) identity: fingerprints are random per-install, not accounts, so peers need a pairing/QR exchange, (5) no push (no Google services): poll/SSE while the app is open. Spec home: openspec/changes/add-offline-mesh-chat.",
+        "Label": "Lock Render origin to Cloudflare",
+        "body": "Per-IP rate limits trust cf-connecting-ip (middleware/botDetection.js getClientIp). If *.onrender.com is directly reachable it is spoofable. Fix: restrict origin to Cloudflare (authenticated origin pulls / Render IP allow) then trust header; OR pin CORS wildcards. Owner decision.",
         "status": "open",
-        "ts": "2026-11-19",
-        "created": "2026-11-19"
+        "ts": "2026-11-26",
+        "created": "2026-11-26"
+      },
+      "free-search-keys-signup": {
+        "Id": "free-search-keys-signup",
+        "Type": "thread",
+        "Label": "Owner: sign up for free search keys and set on BOTH hosts",
+        "body": "Owner must create free accounts (no card) at serper.dev, tavily.com, exa.ai and request a Marginalia key by email, then set SERPER_API_KEY, TAVILY_API_KEY, EXA_API_KEY, MARGINALIA_API_KEY on Render AND Vercel. Until set, the code is a no-op.",
+        "status": "open",
+        "ts": "2026-11-27",
+        "created": "2026-11-27"
+      },
+      "open-items-2026-12-04": {
+        "Id": "open-items-2026-12-04",
+        "Type": "thread",
+        "Label": "Open items after 2026-12-04 session",
+        "body": "PRs 221-224 merged and live. Open, none blocking: search.truegle.info answers without login; YouTube daily quota exhausted; Mapbox token 401; Vercel standby needs TOMTOM_API_KEY; chat map silent on location denial; relevanceGuard test + new-endpoints suite fail.",
+        "status": "open",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "tiktok-app-relay-release": {
+        "Id": "tiktok-app-relay-release",
+        "Type": "thread",
+        "Label": "Release android-v0.2.9 (TikTok relay) after main deploys",
+        "body": "Bump already in build.gradle (209/0.2.9). After the PR merges and https://truegle.info/embed/tiktok/ is live (no x-frame-options header), build on the owner's laptop and release tag android-v0.2.9 with truegle.apk marked latest. Then test a TikTok on a real phone.",
+        "status": "open",
+        "ts": "2026-12-05",
+        "created": "2026-12-05"
+      },
+      "osint-email-footprint": {
+        "Id": "osint-email-footprint",
+        "Type": "thread",
+        "Label": "OSINT email footprint tool: test holehe on laptop first",
+        "body": "Owner wants email->services lookup on /osint; try free OSS first. Details and constraints now in HANDOFF.md task A9 (old docs/HANDOFF-osint-email-footprint.md deleted 2026-12-14; recover via git show e570ff1). Next: run holehe on owner's OWN email on the laptop.",
+        "status": "open",
+        "ts": "2026-12-14",
+        "created": "2026-12-06"
+      },
+      "video-index-verify": {
+        "Id": "video-index-verify",
+        "Type": "thread",
+        "Label": "Video index: merge PR #249",
+        "body": "SQL verified on PGlite; defaults confirmed. After merge check Render boot log for Auto-migration 030 warnings.",
+        "status": "open",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "apk-0-3-0-release": {
+        "Id": "apk-0-3-0-release",
+        "Type": "thread",
+        "Label": "Build + release android-v0.3.0 on the owner's laptop",
+        "body": "build.gradle already 0.3.0/300 (0.2.9 never shipped). Cloud container has no Android SDK and no release key, so APK must be built on the owner laptop AFTER merge to main + Cloudflare deploy (TikTok relay must be live). Commands in HANDOFF 2026-12-07. Release tag android-v0.3.0, asset truegle.apk, marked latest.",
+        "status": "done",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "nearby-beacons": {
+        "Id": "nearby-beacons",
+        "Type": "thread",
+        "Label": "Nearby location beacons",
+        "body": "Foreground version built on branch nearby-beacons (openspec add-nearby-location-beacons). Needs two-phone test, then background foreground-service. Stripe /donate link still REPLACE_ME - do not merge it.",
+        "status": "open",
+        "ts": "2026-12-09",
+        "created": "2026-12-09"
+      },
+      "chelle-shock-thumb": {
+        "Id": "chelle-shock-thumb",
+        "Type": "thread",
+        "Label": "Chelle Shock portfolio thumbnail",
+        "body": "Owner wants a hero shot (Doomsday/orange orb or the city-wave hero from o87-portfolio Viewport screenshots) as the Chelle Shock thumbnail. It lives in the SEPARATE o87-portfolio repo (not Truegle); NOT started. Needs: which shot, and the repo/branch.",
+        "status": "done",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
+      },
+      "bt-mesh-network": {
+        "Id": "bt-mesh-network",
+        "Type": "thread",
+        "Label": "Build a Bluetooth mesh network of all compatible devices (future)",
+        "body": "Owner 2026-12-14: preparedness mesh so anyone with the app is connected when networks fail. See HANDOFF.md section 3. Builds on existing BLE Nearby + mesh/relay.js (multi-hop) + beacons. Order: openspec proposal, prove 3-phone relay + battery, E2E (Noise/Ed25519), always-on opt-in node mode, spam/tracking controls, signed preparedness bulletins, then iOS/desktop (iOS needs native app, $99/yr). Constraints: no tracking, $0, honest range.",
+        "status": "open",
+        "ts": "2026-12-14",
+        "created": "2026-12-14"
       }
     },
     "entity": {
@@ -4657,6 +5099,30 @@
         "ts": "2026-11-17",
         "created": "2026-11-17"
       },
+      "apk-release-hosting": {
+        "Id": "apk-release-hosting",
+        "Type": "fact",
+        "Label": "APK is a GitHub Release asset",
+        "body": "Android APK is published by hand as a GitHub Release (android-vX.Y.Z, asset truegle.apk, latest). Link: https://github.com/o87enterprises-ai/TruegleSearch/releases/latest/download/truegle.apk (apps/frontend/src/utils/apk.js). Works despite Actions billing lock. Builds are DEBUG-signed with the dev machine key: a future release key forces a reinstall (loses local data); assetlinks.json (public/.well-known) lists only that debug fingerprint and must get the release key's SHA-256 too. Local build: JDK21 + SDK in %USERPROFILE%\\android-build, npm run apk in apps/android; reinstall with adb install -r --user 0.",
+        "ts": "2026-11-19",
+        "created": "2026-11-19"
+      },
+      "webview-online-lies": {
+        "Id": "webview-online-lies",
+        "Type": "fact",
+        "Label": "Android WebView navigator.onLine lies",
+        "body": "In airplane mode the Android WebView still reports navigator.onLine=true. hooks/useOnlineStatus.js therefore probes truegle.info/manifest.webmanifest (two failed tries = offline). Any new 'am I online' logic must use that hook, not navigator.onLine. Also: every path in public/_redirects needs its own public/_headers Content-Type rule or Cloudflare serves it as a download (bit /nearby).",
+        "ts": "2026-11-19",
+        "created": "2026-11-19"
+      },
+      "frontend-backend-url": {
+        "Id": "frontend-backend-url",
+        "Type": "fact",
+        "Label": "Frontend only talks to api.truegle.info",
+        "body": "apps/frontend/.env.production is git-ignored; a stale copy pointed at the Vercel standby and shipped into a local APK. vite.config.js now ignores any *.vercel.app VITE_BACKEND_URL and falls back to https://api.truegle.info.",
+        "ts": "2026-11-19",
+        "created": "2026-11-19"
+      },
       "prod-verified-2026-11-12": {
         "Id": "prod-verified-2026-11-12",
         "Type": "fact",
@@ -4697,29 +5163,101 @@
         "ts": "2026-11-18",
         "created": "2026-11-18"
       },
-      "apk-release-hosting": {
-        "Id": "apk-release-hosting",
+      "map-geocoder-floor": {
+        "Id": "map-geocoder-floor",
         "Type": "fact",
-        "Label": "APK is a GitHub Release asset",
-        "body": "Android APK is published by hand as a GitHub Release (android-vX.Y.Z, asset truegle.apk, latest). Link: https://github.com/o87enterprises-ai/TruegleSearch/releases/latest/download/truegle.apk (apps/frontend/src/utils/apk.js). Works despite Actions billing lock. Builds are DEBUG-signed with the dev machine key: a future release key forces a reinstall (loses local data); assetlinks.json (public/.well-known) lists only that debug fingerprint and must get the release key's SHA-256 too. Local build: JDK21 + SDK in %USERPROFILE%\\android-build, npm run apk in apps/android; reinstall with adb install -r --user 0.",
-        "ts": "2026-11-19",
-        "created": "2026-11-19"
+        "Label": "Map geocoder: Nominatim returns [] for 'Sacramento Greyhound station'",
+        "body": "Mapbox/Radar/TomTom have no keys in prod, so public Nominatim was the only geocoder and it ANDs every word: 'Sacramento Greyhound station' -> [] but 'Greyhound Sacramento' works. Fix 2026-11-27: Photon (photon.komoot.io, keyless, Apache-2.0, CORS *, geocode-only via PROVIDER_OPS) sits before the OSM floor, and Nominatim retries once without 'station'/'stop'. Photon is called straight from the browser like Nominatim already is (visitor IP reaches komoot): proxying via backend is an open privacy follow-up. Nominatim policy forbids autocomplete; Photon is a demo server, 'extensive usage will be throttled'.",
+        "ts": "2026-11-27",
+        "created": "2026-11-27"
       },
-      "webview-online-lies": {
-        "Id": "webview-online-lies",
+      "csp-connect-src-gate": {
+        "Id": "csp-connect-src-gate",
         "Type": "fact",
-        "Label": "Android WebView navigator.onLine lies",
-        "body": "In airplane mode the Android WebView still reports navigator.onLine=true. hooks/useOnlineStatus.js therefore probes truegle.info/manifest.webmanifest (two failed tries = offline). Any new 'am I online' logic must use that hook, not navigator.onLine. Also: every path in public/_redirects needs its own public/_headers Content-Type rule or Cloudflare serves it as a download (bit /nearby).",
-        "ts": "2026-11-19",
-        "created": "2026-11-19"
+        "Label": "Browser-side calls to a new host need public/_headers connect-src",
+        "body": "apps/frontend/public/_headers carries ONE CSP line; connect-src is an allowlist. Any new browser fetch/axios host (e.g. photon.komoot.io) must be added there or production browsers silently block it while dev/tests pass. Found 2026-11-27 after shipping Photon without it.",
+        "ts": "2026-11-27",
+        "created": "2026-11-27"
       },
-      "frontend-backend-url": {
-        "Id": "frontend-backend-url",
+      "tavily-live-verified": {
+        "Id": "tavily-live-verified",
         "Type": "fact",
-        "Label": "Frontend only talks to api.truegle.info",
-        "body": "apps/frontend/.env.production is git-ignored; a stale copy pointed at the Vercel standby and shipped into a local APK. vite.config.js now ignores any *.vercel.app VITE_BACKEND_URL and falls back to https://api.truegle.info.",
-        "ts": "2026-11-19",
-        "created": "2026-11-19"
+        "Label": "Tavily adapter verified LIVE; CLI set up in cloud container (2026-11-27)",
+        "body": "Ran apps/backend/services/freeSearchApis.js against the real Tavily API: request shape correct, 5 results mapped to the shared shape (top hit 420 Richards Blvd Sacramento). Tavily browser OAuth CANNOT complete from a cloud session (callback is http://127.0.0.1:<port>/callback on the CLI machine, unreachable from the user's browser). Worked around with request_credential for host api.tavily.com: credential lives on the session ENVIRONMENT and the proxy injects it; code/CLI use the placeholder 'proxy-injected' (CLI config holds the placeholder, never the key). tvly 1.0.2 + 6 tavily-* agent skills installed globally in ~/.claude/skills (markdown-only, reviewed clean). This does NOT set TAVILY_API_KEY on Render/Vercel: the owner still must. Serper/Exa/Marginalia still unverified live.",
+        "ts": "2026-11-27",
+        "created": "2026-11-27"
+      },
+      "tomtom-key-fixed": {
+        "Id": "tomtom-key-fixed",
+        "Type": "fact",
+        "Label": "TomTom prod key works (2026-12-04)",
+        "body": "Owner set Render TOMTOM_API_KEY (TomTom key 'Truegle Maps', plan Freemium) on 2026-12-04. Verified live: /api/maps/geocode (tomtom) and /api/maps/local-pack incl. near-me with coords. Key is copied by clicking the masked value on my.tomtom.com/keys in a regular browser (the in-app pane fails to copy). Still open: Mapbox returns 401 in prod; Vercel standby needs TOMTOM_API_KEY too.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "two-word-brand-rescue": {
+        "Id": "two-word-brand-rescue",
+        "Type": "fact",
+        "Label": "Two-word brand search needed two fixes (2026-12-04)",
+        "body": "'tom tom api key signup': (1) joined-brand rescue was skipped because tomtombar.la contained 'tomtom' (fixed, #222: hasBrandDomain). (2) dropOffTopic then removed TomTom's own pages since they never say 'tom' alone (now also accepts compoundVariant brand). Render logs also show SearXNG often answering from only 1 engine.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "searx-engines-blocked-2026-12-04": {
+        "Id": "searx-engines-blocked-2026-12-04",
+        "Type": "fact",
+        "Label": "SearXNG box: only bing and mwmbl answer (2026-12-04)",
+        "body": "Direct engine probe: google cse/brave suspended (too many requests), duckduckgo/startpage CAPTCHA, mojeek/qwant access denied. bing and mwmbl work. Free top-up is skipped whenever those two return >= SEARXNG_SUFFICIENT (20) rows, even with 1 engine answering, because 'needed' counts rows only. TAVILY_API_KEY exists on Render. search.truegle.info JSON answers outside callers without auth.",
+        "ts": "2026-12-04",
+        "created": "2026-12-04"
+      },
+      "android-0-2-7": {
+        "Id": "android-0-2-7",
+        "Type": "fact",
+        "Label": "Android 0.2.7 released",
+        "body": "2026-12-04: android-v0.2.7 published from laptop build (debug-signed). Build: npm run sync in apps/android, then .\\gradlew.bat assembleDebug in apps/android/android (npm run apk fails: gradlew.bat not found).",
+        "ts": "2026-12-05",
+        "created": "2026-12-05"
+      },
+      "android-0-2-8": {
+        "Id": "android-0-2-8",
+        "Type": "fact",
+        "Label": "Android 0.2.8: Doom landscape thumb sticks",
+        "body": "2026-12-04: Doom touch+landscape uses two thumb sticks (left turn, right move); android-v0.2.8 built from laptop.",
+        "ts": "2026-12-05",
+        "created": "2026-12-05"
+      },
+      "tiktok-localhost-origin": {
+        "Id": "tiktok-localhost-origin",
+        "Type": "fact",
+        "Label": "TikTok refuses https://localhost (Android app): use the truegle.info relay",
+        "body": "2026-12-05: TikTok player/v1 and embed/v2 both return onPlayerError 2001 'Unable to load player' when the framing page is https://localhost (the APK origin); they play from a real domain. Fix = relay page public/embed/tiktok/ on truegle.info, enabled only in the app by utils/tiktokRelay.js; _headers uses '!' to detach site-wide CSP/XFO for it. Android 0.2.9 carries it; merge+deploy to main BEFORE releasing the APK. Unverified on a real phone.",
+        "ts": "2026-12-05",
+        "created": "2026-12-05"
+      },
+      "nuke-numbers-source": {
+        "Id": "nuke-numbers-source",
+        "Type": "fact",
+        "Label": "Nuke ranges come from Glasstone&Dolan table via nukeModel.js",
+        "body": "Blast/thermal radii anchored at 1kt/20kt/1Mt/20Mt (1Mt: 20psi 2.4km, 5psi 6.2, 1psi 17, burns 12; fireball 0.87km), log-log interpolated. Ground-burst factors, 500rem radius and fallout plume are planning-grade fits. Guide Part IX tables expand from this model via {{nuke:...}} markers in utils/encyclopedia.js - edit the model, not the markdown numbers.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "r3f-no-dashed-props": {
+        "Id": "r3f-no-dashed-props",
+        "Type": "fact",
+        "Label": "react-three-fiber objects must not get data-* props",
+        "body": "A dashed prop like data-x on a <group>/<mesh> is parsed as a nested path (data.x) and throws 'Cannot read properties of undefined' inside Canvas. Use name= or none.",
+        "ts": "2026-12-07",
+        "created": "2026-12-07"
+      },
+      "flaky-raf-tests": {
+        "Id": "flaky-raf-tests",
+        "Type": "fact",
+        "Label": "Vitest: pre-existing rAF unhandled errors",
+        "body": "Full frontend vitest prints 'requestAnimationFrame is not defined' unhandled errors (Prism/LaserFlow/BackgroundAnimation schedule frames after jsdom teardown). 0-5 per run, all tests still pass; exists without any 2026-12-13 changes.",
+        "ts": "2026-12-13",
+        "created": "2026-12-13"
       }
     }
   },
@@ -4749,5 +5287,5 @@
       }
     }
   },
-  "updated": "2026-11-19"
+  "updated": "2026-12-14"
 }

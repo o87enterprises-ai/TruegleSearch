@@ -44,7 +44,7 @@ async function open({ playing = false } = {}) {
     localStorage.setItem('truegle_swipe_hint_seen', '1');
     localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));
     if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); localStorage.setItem('truegle_player_queue_v2', ${JSON.stringify(JSON.stringify(saved))}); }`);
-  await ctx.route('**/api/**', (r) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch { /* GET */ }
     const q = String(b.query || '').trim();
     const json = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });

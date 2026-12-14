@@ -1,5 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { artistOf, nameKey } from './radio';
+import { artistOf, artistsOf, nameKey } from './radio';
+
+describe('artistsOf', () => {
+  it('headliner plus features', () => {
+    expect(artistsOf({ title: 'Drake feat. Rihanna - Take Care' })).toEqual(['Drake', 'Rihanna']);
+    expect(artistsOf({ title: 'Calvin Harris - Summer (feat. Ellie Goulding & Tove Lo)' }))
+      .toEqual(['Calvin Harris', 'Ellie Goulding', 'Tove Lo']);
+    expect(artistsOf({ title: 'Metro Boomin x Future - Like That' })).toEqual(['Metro Boomin', 'Future']);
+  });
+  it('one artist, or none', () => {
+    expect(artistsOf({ title: 'Adele - Hello' })).toEqual(['Adele']);
+    expect(artistsOf({ title: 'How do tides work?', channel: 'SciShow' })).toEqual([]);
+  });
+});
 
 // Radio only follows an artist it can actually name; anything else falls back
 // to the ordinary up-next, so a wrong guess is worse than no guess.

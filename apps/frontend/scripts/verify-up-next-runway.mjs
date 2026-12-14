@@ -37,7 +37,7 @@ const SEARCH_IDS = [0, 1, 2, 3].map((i) => `row0000000${i}`);
 async function openFresh() {
   const ctx = await testContext(browser, { viewport: { width: 1280, height: 900 } });
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));");
-  await ctx.route('**/api/**', (r) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     const url = new URL(r.request().url());
     const json = (b) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) });
     if (url.pathname.endsWith('/api/media/trending')) {

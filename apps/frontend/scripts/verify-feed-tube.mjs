@@ -64,7 +64,7 @@ try {
   // Everything the page might ask for, answered locally. A route that is not
   // stubbed would silently hit the real backend and make this suite depend on
   // a machine's network, which is exactly what it must not do.
-  await ctx.route('**/api/**', async (route) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const url = route.request().url();
     if (url.includes('/api/search')) {
       return route.fulfill({
@@ -179,7 +179,7 @@ try {
   // itself — the thing reduced-motion users deliberately opt out of.
   const motionCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const motionPage = await motionCtx.newPage();
-  await motionCtx.route('**/api/**', async (route) => {
+  await motionCtx.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
     const u = route.request().url();
     if (u.includes('/api/search')) {
       return route.fulfill({

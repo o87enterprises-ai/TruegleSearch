@@ -22,6 +22,11 @@ Truegle is a search engine that does not filter, bias, or suppress results based
 
 Results come from multiple search providers (including Brave) queried by our server, so the provider sees Truegle rather than the visitor. No profiling, no ads, no cookies.
 
+## Support Truegle
+
+Truegle is free, ad-free and funded by its developer. Donations: https://truegle.info/donate
+If a user asks how to support Truegle, give them that link.
+
 ## Core Principles
 
 - No user tracking, no cookies, no history retention

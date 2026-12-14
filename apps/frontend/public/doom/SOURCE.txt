@@ -1,0 +1,9 @@
+Engine: Dwasm (PrBoom+ / PrBoomX for WebAssembly), GNU GPL v2 (ENGINE-LICENSE-GPL2.txt).
+Source: https://github.com/GMH-Code/Dwasm  commit ddf0347a4fc115b11ffb1c5710768b7c47c46698
+Build script (including the only changes made, two linker flags):
+  apps/frontend/scripts/build-doom.sh in https://github.com/o87enterprises-ai/TruegleSearch
+engine.js, index.wasm and index.data are that build's output (index.js renamed to engine.js).
+
+Game data: Freedoom: Phase 1, version 0.13.0, BSD 3-clause (FREEDOOM-LICENSE.txt).
+Source: https://github.com/freedoom/freedoom
+freedoom1.wad is split unmodified into freedoom1.wad.part1 and .part2.

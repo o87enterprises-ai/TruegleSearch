@@ -1,3 +1,5 @@
+import { shareOrigin } from '../../utils/shareOrigin';
+import { DONATE_LINE } from '../../config/donate';
 import { useState, useEffect, useRef, useCallback } from 'react';
 // MapLibre, not Mapbox — see config/basemap.js for why (no token exists, and
 // borrowing Mapbox's SDK for someone else's tiles would breach its licence).
@@ -27,7 +29,20 @@ import {
   OsirisSources, OsirisFeaturePopup, osirisLayerIds, isOsirisFeature,
 } from './OsirisLayers';
 import MapControlRail from './MapControlRail';
+import { CompassButton } from '../compass/Compass';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import MapLayersSheet from './MapLayersSheet';
+import NukeMapLayer from './nuke/NukeMapLayer';
+import NukePanel from './nuke/NukePanel';
+import { useNuke, nuke } from './nuke/nukeStore';
+import { zonesFor as nukeZones } from './nuke/nukeModel';
+import { ShelterMapLayer, ShelterPopup, ShelterPanel, SHELTER_LAYER_ID } from './shelters/SheltersUI';
+import { useShelters, shelters } from './shelters/sheltersStore';
+import useSheltersInView from './shelters/useSheltersInView';
+import { RangeMapLayer, RangePanel } from './range/RangeUI';
+import BeaconMapLayer from '../../mesh/BeaconMapLayer';
+import { useRange, range } from './range/rangeStore';
+import useLivePosition from './range/useLivePosition';
 import CameraWall from './CameraWall';
 import useCamerasInView from './hooks/useCamerasInView';
 import { requestMapZoom } from './utils/mapZoomBus';
@@ -106,6 +121,9 @@ export default function TruegleMap({
   // every surface that renders a map gets them — the map is one component and
   // this is where "all of the maps" actually is.
   const osiris = useOsirisLayers();
+  // The nuke-radius layer is shared by every map on the site (map/nuke/nukeStore.js).
+  const nukeState = useNuke();
+  const online = useOnlineStatus();
   const [osirisFeature, setOsirisFeature] = useState(null);
   const [viewState, setViewState] = useState({
     longitude: center[0],
@@ -127,6 +145,14 @@ export default function TruegleMap({
   const [wallOpen, setWallOpen] = useState(false);
   // What is on screen, [west, south, east, north] — for the camera overlay.
   const [viewBbox, setViewBbox] = useState(null);
+  // Shelters & supplies (bunkers, caves, silos, water towers) — see map/shelters/sheltersData.js.
+  const shelterState = useShelters();
+  const [shelterSel, setShelterSel] = useState(null);
+  const rangeState = useRange();
+  const shelterData = useSheltersInView({
+    enabled: shelterState.on && state.mapViewMode === MAP_VIEW_MODES.STANDARD,
+    bbox: viewBbox, zoom: viewState.zoom,
+  });
   // Which camera pin the pointer is over, and which one is open full size.
   // Hover state lives HERE rather than inside each marker because only one
   // preview may be mounted at a time — see the CAMERA branch of MarkerElement.
@@ -153,6 +179,7 @@ export default function TruegleMap({
   const [directionsTo, setDirectionsTo] = useState(null);
   const [showLocationModalFS, setShowLocationModalFS] = useState(false);
   const [userLocation, setUserLocation] = useState(null);
+  const live = useLivePosition(useRange().on, userLocation);
   const [mapLoaded, setMapLoaded] = useState(false);
   const directionsSeededFor = useRef(null);
   useEffect(() => {
@@ -473,11 +500,17 @@ export default function TruegleMap({
       return;
     }
 
+    // "Tap map to place" on the nuke-radius panel: this tap sets ground zero and nothing else.
+    if (nuke.consumeTap({ lat: e.lngLat.lat, lng: e.lngLat.lng })) return;
+
     // A CLICK ON A LIVE FEATURE INSPECTS IT; IT DOES NOT FLY THE MAP.
     // Falling through to the zoom-to-15 below would throw away the view the
     // feature was found in, which on a layer of ten thousand aircraft is the
     // whole context of the click. Only ours are claimed — anything else is
     // still empty map and still behaves exactly as it did.
+    const shelterHit = (e.features || []).find((f) => f.layer?.id === SHELTER_LAYER_ID);
+    if (shelterHit) { setShelterSel({ geometry: shelterHit.geometry, properties: shelterHit.properties }); return; }
+    setShelterSel(null);
     const hit = (e.features || []).find(isOsirisFeature);
     if (hit) {
       setOsirisFeature({ geometry: hit.geometry, properties: hit.properties });
@@ -704,7 +737,7 @@ export default function TruegleMap({
    *  understands (see parseLocalQuery), so the shared URL lands on the map
    *  rather than on a search for a string of digits. */
   const locationUrl = useCallback((lat, lng) => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const origin = shareOrigin();
     return `${origin}/search?q=${encodeURIComponent(`${lat.toFixed(6)},${lng.toFixed(6)}`)}`;
   }, []);
 
@@ -717,7 +750,7 @@ export default function TruegleMap({
       // The OS sheet where there is one — that is what "share" means on a
       // phone. The clipboard is the desktop fallback, not the first choice.
       if (navigator.share) {
-        await navigator.share({ title: 'Location on Truegle', text: title, url });
+        await navigator.share({ title: 'Location on Truegle', text: `${title}\n${DONATE_LINE}`, url });
         setShareState('done');
       } else {
         await navigator.clipboard.writeText(url);
@@ -1191,7 +1224,7 @@ export default function TruegleMap({
   });
   const dotLayers = osiris.catalogue.filter((l) => l.id !== CCTV);
   const dotLayersOn = dotLayers.filter((l) => osiris.active.has(l.id)).length;
-  const layersOn = dotLayersOn + (camerasOn ? 1 : 0) + (trafficOn ? 1 : 0);
+  const layersOn = dotLayersOn + (camerasOn ? 1 : 0) + (trafficOn ? 1 : 0) + (nukeState.on ? 1 : 0) + (shelterState.on ? 1 : 0) + (rangeState.on ? 1 : 0);
   const allLayersOn = dotLayers.length > 0 && dotLayersOn === dotLayers.length && camerasOn && (!TRAFFIC_AVAILABLE || trafficOn);
   const setAllLayers = useCallback((on) => {
     for (const l of dotLayers) if (osiris.active.has(l.id) !== on) osiris.toggle(l.id);
@@ -1199,6 +1232,57 @@ export default function TruegleMap({
     if (TRAFFIC_AVAILABLE) setShowTrafficFS(on);
     announce(on ? "God's eye — every layer on" : 'All layers off');
   }, [dotLayers, osiris, announce]);
+  // The middle of whatever the map is showing — where ground zero goes by default.
+  const nukeCentre = useCallback(() => (
+    state.mapViewMode === MAP_VIEW_MODES.STANDARD
+      ? { lat: viewState.latitude, lng: viewState.longitude }
+      : (state.center || null)
+  ), [state.mapViewMode, state.center, viewState.latitude, viewState.longitude]);
+
+  // "Zoom to the blast": the street map, framed so the outermost ring fills ~80% of the
+  // short side. MapLibre's world is 512 px at zoom 0: metres per pixel = 78271.5·cos(lat)/2^z.
+  const fitNuke = useCallback(() => {
+    const n = nuke.get();
+    if (!n.gz) return;
+    const r = Math.max(...nukeZones({ kt: n.kt, burst: n.burst }).map((z) => z.radiusKm)) * 1000;
+    const box = mapAreaRef.current;
+    const px = Math.max(200, Math.min(box?.clientWidth || 600, box?.clientHeight || 600) * 0.8);
+    const z = Math.log2((78271.5 * Math.cos((n.gz.lat * Math.PI) / 180) * px) / (2 * r));
+    actions.setMapViewMode(MAP_VIEW_MODES.STANDARD);
+    actions.flyTo({ lat: n.gz.lat, lng: n.gz.lng }, Math.max(2, Math.min(17, z)));
+    announce('Zoomed to the blast area');
+  }, [actions, announce]);
+
+  // The world views' taps pass through here first, so "Tap map to place" works on them too.
+  const onWorldTap = useCallback((p) => {
+    if (nuke.consumeTap(p)) return;
+    onMapClick?.(p);
+  }, [onMapClick]);
+
+  // Ground zero for a map opened without one (the guide's blast map, the offline hub card):
+  // the reader's own position the moment it is known — and it keeps following that position
+  // until they place ground zero themselves — else the middle of the view after a short wait.
+  const nukeAuto = useRef(null);
+  useEffect(() => {
+    if (!nukeState.on) { nukeAuto.current = null; return undefined; }
+    const same = (a, b) => a && b && a.lat === b.lat && a.lng === b.lng;
+    const following = nukeAuto.current && same(nukeAuto.current, nukeState.gz);
+    if (userLocation && (!nukeState.gz || following)) {
+      const here = { lat: userLocation.lat, lng: userLocation.lng };
+      nukeAuto.current = here;
+      if (!same(here, nukeState.gz)) { nuke.setGz(here); setTimeout(fitNuke, 400); }
+      return undefined;
+    }
+    if (!nukeState.gz) {
+      const t = setTimeout(() => {
+        const c = nukeCentre();
+        if (c && !nuke.get().gz) { nukeAuto.current = { lat: c.lat, lng: c.lng }; nuke.setGz(c); setTimeout(fitNuke, 400); }
+      }, 2500);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [nukeState.on, nukeState.gz, userLocation, nukeCentre, fitNuke]);
+
   const toggleFullscreen = useCallback(() => {
     setIsFullscreen((on) => {
       if (on && document.fullscreenElement) document.exitFullscreen?.();
@@ -1251,7 +1335,7 @@ export default function TruegleMap({
           // Only OUR layers are interactive. Handing maplibre every layer id
           // would make the basemap's own labels and roads swallow clicks that
           // are meant to place a pin.
-          interactiveLayerIds={osirisLayerIds([...osiris.active].filter((id) => id !== 'cctv'))}
+          interactiveLayerIds={[...osirisLayerIds([...osiris.active].filter((id) => id !== 'cctv')), ...(shelterState.on ? [SHELTER_LAYER_ID] : [])]}
           // Right-click on a desktop; press-and-hold on a touch screen. Both
           // open the same menu — see openLocationMenu.
           onContextMenu={handleContextMenu}
@@ -1283,6 +1367,11 @@ export default function TruegleMap({
             pin is never lost behind ten thousand aircraft. */}
         <OsirisSources layers={Object.fromEntries(Object.entries(osiris.layers).filter(([id]) => id !== 'cctv'))} />
         <OsirisFeaturePopup feature={osirisFeature} onClose={() => setOsirisFeature(null)} />
+        <NukeMapLayer />
+        <RangeMapLayer pos={live.pos} />
+        <BeaconMapLayer />
+        <ShelterMapLayer features={shelterData.features} />
+        <ShelterPopup feature={shelterSel} onClose={() => setShelterSel(null)} />
 
         {/* Calculated route lines (from DirectionsPanel via MapContext) */}
         {(state.routes || []).map(route => (
@@ -1443,7 +1532,7 @@ export default function TruegleMap({
           <Globe3D
             center={state.center || { lat: center[1], lng: center[0] }}
             zoom={viewState.zoom}
-            onMapClick={onMapClick}
+            onMapClick={onWorldTap}
             onMarkerClick={onMarkerClick}
             showTraffic={showTraffic || showTrafficFS}
             markers={markers}
@@ -1455,7 +1544,7 @@ export default function TruegleMap({
           <AzimuthalFlat
             center={state.center || { lat: center[1], lng: center[0] }}
             zoom={viewState.zoom}
-            onMapClick={onMapClick}
+            onMapClick={onWorldTap}
             onMarkerClick={onMarkerClick}
             showTraffic={showTraffic || showTrafficFS}
             markers={markers}
@@ -1551,6 +1640,11 @@ export default function TruegleMap({
         onClose={onClose}
       />
 
+      {/* True-north compass: offline, in the offline hub, and on the blast map. */}
+      {!panelOpen && !layersOpen && (!online || nukeState.on || window.location.pathname === '/offline') && (
+        <CompassButton getCenter={nukeCentre} className="absolute top-16 right-[72px] z-[60] w-max" />
+      )}
+
       {layersOpen && (
         <MapLayersSheet
           catalogue={dotLayers}
@@ -1572,9 +1666,35 @@ export default function TruegleMap({
           }}
           allOn={allLayersOn}
           onAll={setAllLayers}
+          nuke={{
+            on: nukeState.on,
+            onToggle: () => {
+              const turningOn = !nuke.get().on;
+              nuke.toggle(nukeCentre());
+              announce(turningOn ? 'Nuke radius on' : 'Nuke radius off');
+              if (turningOn) setLayersOpen(false); // the panel takes over; both would crowd a phone
+            },
+          }}
+          range={{ on: rangeState.on, onToggle: () => { range.toggle(); announce(rangeState.on ? 'My range off' : 'My range on'); } }}
+          shelters={{ on: shelterState.on, onToggle: () => { shelters.toggle(); announce(shelterState.on ? 'Shelters and supplies off' : 'Shelters and supplies on'); } }}
           onClose={() => setLayersOpen(false)}
         />
       )}
+
+      {(rangeState.on || shelterState.on) && (
+        <div data-left-dock="" className={`absolute left-2 top-16 z-[46] w-[min(18rem,calc(100%-82px))] flex flex-col gap-2 overflow-y-auto overscroll-contain pointer-events-none [&>*]:pointer-events-auto ${nukeState.on ? 'bottom-[48%] sm:bottom-9 sm:left-[24.5rem]' : 'bottom-9'}`}>
+              <RangePanel pos={live.pos} err={live.err} onFly={(c) => { setViewState((prev) => ({ ...prev, longitude: c.lng, latitude: c.lat, zoom: Math.max(prev.zoom, 15) })); actions.flyTo(c, 15); }} />
+        <ShelterPanel features={shelterData.features} status={shelterData.status} saving={shelterData.saving} onSave={shelterData.saveArea} savingAll={shelterData.savingAll} onSaveAll={shelterData.saveAll} />
+        </div>
+      )}
+
+      {/* The nuke-radius layer's controls: size, burst, ground zero, what is where, people. */}
+      <NukePanel
+        getCenter={nukeCentre}
+        onFit={fitNuke}
+        userLocation={userLocation}
+        worldView={state.mapViewMode !== MAP_VIEW_MODES.STANDARD}
+      />
 
       {/* With Cameras on but the map too far out to draw an icon per camera. */}
       {camerasOn && camerasNeedZoom && state.mapViewMode === MAP_VIEW_MODES.STANDARD && !layersOpen && (

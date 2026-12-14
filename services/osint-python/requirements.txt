@@ -5,8 +5,10 @@ uvicorn[standard]>=0.27
 pydantic>=2.6
 httpx>=0.27
 
-# The reason this service exists — none of these have a usable Node equivalent.
+# Core OSINT Python packages — none of these have a usable Node equivalent.
 holehe>=1.61          # email -> account existence, ~120 sites
 maigret>=0.4.4        # username -> hundreds of sites
+sherlock-project>=0.15.0  # username -> fast sweep across 400+ sites
+ghunt>=2.1.0          # Google account OSINT (requires one-time `ghunt login`)
 dnstwist>=20240116    # lookalike / typosquat domains
 phonenumbers>=8.13    # carrier + geocoding, which libphonenumber-js omits

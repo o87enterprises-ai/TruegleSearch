@@ -22,6 +22,20 @@ const FILLER = new Set([
   'was', 'were', 'you', 'your', 'can', 'does', 'did', 'about', 'into',
 ]);
 
+// FACET words say what KIND of page is wanted, not WHAT it is about. In
+// "tomtom api key signup" the subject is TomTom; "api key signup" is the facet.
+// Reported 2026-12-04: that query ranked government signup pages (govinfo, USDA,
+// NREL) ahead of TomTom's own, because inside a crowd of generic "api key signup"
+// pages the word "signup" looked RARER than "tomtom" and so outweighed it.
+// Facet words weigh half. When EVERY word is a facet the weights scale together
+// and the order is unchanged.
+const FACET = new Set([
+  'api', 'apis', 'key', 'keys', 'signup', 'sign', 'up', 'register', 'registration',
+  'login', 'download', 'free', 'best', 'top', 'review', 'reviews', 'tutorial', 'guide',
+  'docs', 'documentation', 'price', 'pricing', 'cost', 'official', 'site', 'website',
+]);
+const FACET_WEIGHT = 0.5;
+
 // Accent folding: "dvorak" must meet "Dvořák". NFD splits letters from their marks;
 // the few letters that do not decompose are mapped by hand.
 const EXTRA_FOLD = { 'ø': 'o', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss', 'ł': 'l', 'đ': 'd', 'ı': 'i', 'ð': 'd', 'þ': 'th' };
@@ -56,7 +70,7 @@ function queryKeywords(query) {
  */
 function compoundVariant(query) {
   const q = String(query || '').trim();
-  if (/["'():!\-]/.test(q) || /\b(OR|AND)\b/.test(q)) return null;
+  if (/["'():!-]/.test(q) || /\b(OR|AND)\b/.test(q)) return null;
   const w = q.split(/\s+/);
   if (w.length < 3 || w.length > 7) return null;
   const [a, b] = w.map((x) => fold(x));
@@ -68,6 +82,9 @@ const MAX_BRAND_PROMOTED = 4;
 const hostLabels = (r) => {
   try { return new URL(r.url).hostname.toLowerCase().replace(/^www\./, '').split('.').slice(0, -1); } catch { return []; }
 };
+
+/** Is the brand a site's own domain label here? tomtombar.la is not TomTom. */
+const hasBrandDomain = (results, brand) => results.some((r) => hostLabels(r).includes(brand));
 
 /**
  * "rapid api sign up" names RapidAPI. When the first two words, joined, are a site's own
@@ -110,10 +127,14 @@ function exactMatch(query, result, keywords = queryKeywords(query)) {
   const have = new Set(text);
   const titleHave = new Set(titleWords);
   // "rapid api" typed, "RapidAPI" written: a joined pair counts as both words.
-  for (let i = 0; i + 1 < keywords.length; i += 1) {
-    const joined = keywords[i] + keywords[i + 1];
-    if (have.has(joined)) { have.add(keywords[i]); have.add(keywords[i + 1]); }
-    if (titleHave.has(joined)) { titleHave.add(keywords[i]); titleHave.add(keywords[i + 1]); }
+  // Pairs are read from the words AS TYPED, not the de-duplicated keywords:
+  // "tom tom" collapses to one keyword "tom", so the pair "tomtom" would
+  // otherwise never be seen.
+  const typed = words(query);
+  for (let i = 0; i + 1 < typed.length; i += 1) {
+    const joined = typed[i] + typed[i + 1];
+    if (have.has(joined)) { have.add(typed[i]); have.add(typed[i + 1]); }
+    if (titleHave.has(joined)) { titleHave.add(typed[i]); titleHave.add(typed[i + 1]); }
   }
   const matched = keywords.filter((k) => have.has(k)).length;
   const inTitle = keywords.filter((k) => titleHave.has(k)).length;
@@ -172,10 +193,18 @@ function orderByExactMatch(query, results, fallback = (r) => r.finalScore || 0) 
   // a result's weight is the sum of what it holds. Equal words weigh equal, so this
   // only changes the order when results hold DIFFERENT words.
   const sets = results.map((r) => new Set([...words(r?.title), ...words(r?.snippet), ...urlWords(r?.url)]));
+  // A joined pair counts for both words ("tom tom" typed, "TomTom" written), same as exactMatch.
+  const typed = words(query);
+  sets.forEach((s) => {
+    for (let i = 0; i + 1 < typed.length; i += 1) {
+      if (s.has(typed[i] + typed[i + 1])) { s.add(typed[i]); s.add(typed[i + 1]); }
+    }
+  });
   const n = results.length;
   const weight = Object.fromEntries(keywords.map((k) => {
     const df = sets.filter((s) => s.has(k)).length;
-    return [k, 1 + Math.log((n + 1) / (df + 1)) / Math.log(n + 1)];
+    const rarity = 1 + Math.log((n + 1) / (df + 1)) / Math.log(n + 1);
+    return [k, FACET.has(k) ? rarity * FACET_WEIGHT : rarity];
   }));
   const score = (i) => keywords.reduce((a, k) => a + (sets[i].has(k) ? weight[k] : 0), 0);
   return results
@@ -188,4 +217,4 @@ function orderByExactMatch(query, results, fallback = (r) => r.finalScore || 0) 
     .map(({ r, m }) => ({ ...r, keywordMatch: { matched: m.matched, of: m.total, inTitle: m.inTitle } }));
 }
 
-module.exports = { promoteBrandDomain, compoundVariant, fold, balanceSources, queryKeywords, exactMatch, orderByExactMatch };
+module.exports = { hasBrandDomain, promoteBrandDomain, compoundVariant, fold, balanceSources, queryKeywords, exactMatch, orderByExactMatch };

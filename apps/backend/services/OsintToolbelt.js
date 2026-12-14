@@ -68,6 +68,10 @@ const RENDER = {
     }
     const wb = d.wayback;
     if (wb?.ok && wb.first) out.push(`First archived: ${wb.first}${wb.last ? `, last archived: ${wb.last}` : ''}`);
+    const ed = d.extendedDomain;
+    if (ed?.ok && Array.isArray(ed.registered) && ed.registered.length) {
+      out.push(`Lookalike domains registered (dnstwist): ${ed.registered.slice(0, 10).map((x) => x.domain).join(', ')}`);
+    }
     return out;
   },
 
@@ -128,6 +132,20 @@ const RENDER = {
         ? `Handle "${u.username}" (derived from the address) exists on: ${hits.map((r) => r.platform).join(', ')} — of ${checked} sites checked`
         : `Handle "${u.username}" (derived from the address) was not found on any of the ${checked} sites checked`);
     }
+
+    const ee = d.extendedEmail;
+    if (ee?.holehe?.ok && Array.isArray(ee.holehe.found)) {
+      const sites = ee.holehe.found.map((s) => s.site).filter(Boolean);
+      out.push(sites.length
+        ? `Holehe registered sites (${sites.length}): ${sites.slice(0, 20).join(', ')}`
+        : `Holehe checked ${ee.holehe.checked || 0} sites: none registered`);
+    }
+    if (ee?.ghunt?.ok) {
+      out.push(`GHunt Google lookup: ${trim(JSON.stringify(ee.ghunt.data || ee.ghunt.raw || 'found'), 200)}`);
+    }
+    if (ee?.mosint?.ok && ee.mosint.raw) {
+      out.push(`Mosint output: ${trim(ee.mosint.raw.replace(/\s+/g, ' '), 220)}`);
+    }
     return out;
   },
 
@@ -140,11 +158,13 @@ const RENDER = {
     const validity = p.valid === true ? 'yes'
       : p.valid === false ? 'no'
         : `could not be determined (${trim(p.reason, 60) || 'unparsed'})`;
+    const ep = d.extendedPhone;
     return [
       `Valid number: ${validity}`,
       p.countryName && `Country: ${p.countryName}${p.assumedRegion ? ' (assumed — no country code was given)' : ''}`,
       p.type && p.type !== 'unknown' && `Line type: ${p.type}`,
-      p.carrier && `Carrier: ${p.carrier}`,
+      (p.carrier || ep?.carrier) && `Carrier: ${p.carrier || ep.carrier}`,
+      ep?.location && `Region / location: ${ep.location}`,
       p.formats?.e164 && `E.164: ${p.formats.e164}`,
       p.formats?.international && `International format: ${p.formats.international}`,
     ].filter(Boolean);
@@ -152,10 +172,12 @@ const RENDER = {
 
   username(d) {
     const u = d.usernameCheck;
-    if (!u) return [];
-    const found = (u.found || u.results || []).filter((r) => r.exists || r.found);
-    if (!found.length) return ['No public profiles found on the sites checked.'];
-    return [`Profiles found on: ${found.map((r) => r.site || r.name).filter(Boolean).slice(0, 15).join(', ')}`];
+    const eu = d.extendedUsername;
+    const baseFound = (u?.found || u?.results || []).filter((r) => r.exists || r.found).map((r) => r.site || r.name || r.platform);
+    const extFound = (eu?.found || []).map((r) => `${r.site}${r.tool ? ` (${r.tool})` : ''}`);
+    const combined = [...new Set([...baseFound, ...extFound])].filter(Boolean);
+    if (!combined.length) return ['No public profiles found on the sites checked.'];
+    return [`Profiles found on: ${combined.slice(0, 25).join(', ')}`];
   },
 
   person(d) {

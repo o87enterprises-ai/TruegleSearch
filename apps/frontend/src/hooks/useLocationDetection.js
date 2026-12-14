@@ -1,6 +1,7 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import MapApiService, { leadingCategory } from '../components/map/services/mapApi';
 import { isQuestionQuery } from '../utils/queryIntent';
+import { requestPosition } from '../utils/geolocation';
 
 // Mapbox returns { lon, lat }; the map context expects { lat, lng }.
 function toLatLng(position) {
@@ -162,14 +163,33 @@ export function parseLocalQuery(query) {
   return null;
 }
 
+/**
+ * The search to run when someone types a place because "near me" had no
+ * position. Written so parseLocalQuery reads it back as that place.
+ */
+export function queryForPlace(subject, place) {
+  const where = (place || '').trim();
+  if (!where) return '';
+  if (/^\d{5}$/.test(where)) return subject ? `${subject} ${where}` : where;
+  return `${subject || 'places'} in ${where}`;
+}
+
 export function useLocationDetection(query = '') {
   const [isLocationQuery, setIsLocationQuery] = useState(false);
   const [detectedLocation, setDetectedLocation] = useState(null);
   const [queryType, setQueryType] = useState(null);
   const [isDetecting, setIsDetecting] = useState(false);
   const [error, setError] = useState(null);
+  // Why "near me" got no position: { query, subject, title, message, canRetry }.
+  const [positionError, setPositionError] = useState(null);
+  // A position can take seconds; a newer search must not be answered by an older one.
+  const latestRequest = useRef(0);
 
   const detectLocation = useCallback(async (searchQuery) => {
+    latestRequest.current += 1;
+    const request = latestRequest.current;
+    setPositionError(null);
+
     if (!searchQuery || searchQuery.trim().length < 3) {
       setIsLocationQuery(false);
       setDetectedLocation(null);
@@ -215,12 +235,20 @@ export function useLocationDetection(query = '') {
         }
 
         if (parsed.type === 'geolocation') {
-          const position = await getUserLocation();
-          if (position) {
+          const found = await requestPosition();
+          if (request !== latestRequest.current) return null;
+          if (found.ok) {
+            const position = { lat: found.position.lat, lng: found.position.lng };
             setDetectedLocation({ ...base, coordinates: position });
             setIsLocationQuery(true);
             return position;
           }
+          // Say why, and drop the previous query's place so it is not shown
+          // as if it answered this one.
+          setPositionError({ ...base, title: found.title, message: found.message, canRetry: found.canRetry });
+          setDetectedLocation(null);
+          setIsLocationQuery(false);
+          return null;
         } else {
           // place, zipcode and directions all resolve a string to a point.
           const target = parsed.place || parsed.zipcode;
@@ -284,32 +312,6 @@ export function useLocationDetection(query = '') {
     }
   }, []);
 
-  const getUserLocation = useCallback(() => {
-    return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) {
-        reject(new Error('Geolocation is not supported'));
-        return;
-      }
-
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          resolve({
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-          });
-        },
-        (error) => {
-          reject(new Error(`Geolocation error: ${error.message}`));
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 5000,
-          maximumAge: 0,
-        }
-      );
-    });
-  }, []);
-
   const reverseGeocode = useCallback(async (lat, lng) => {
     try {
       const result = await MapApiService.reverseGeocode(lat, lng);
@@ -362,6 +364,7 @@ export function useLocationDetection(query = '') {
     queryType,
     isDetecting,
     error,
+    positionError,
     detectLocation,
     reverseGeocode,
     calculateDistance,
@@ -372,6 +375,7 @@ export function useLocationDetection(query = '') {
     queryType,
     isDetecting,
     error,
+    positionError,
     detectLocation,
     reverseGeocode,
     calculateDistance,

@@ -6,6 +6,7 @@ const { authenticate, optionalAuth } = require('../middleware/auth');
 const { rateLimitSearch } = require('../middleware/rateLimit');
 const { MediaService } = require('../services/MediaService');
 const OembedService = require('../services/OembedService');
+const VideoIndex = require('../services/VideoIndex');
 
 const ERRORS = {
   INVALID: 400,
@@ -104,6 +105,8 @@ router.post('/', optionalAuth, rateLimitSearch, async (req, res) => {
  */
 router.post('/signal', rateLimitSearch, async (req, res) => {
   const result = await MediaService.signal(req.body || {});
+  // A watched video joins the video index (not awaited). Only the key is used.
+  if (req.body?.play) VideoIndex.addPlayed(req.body.key);
   return res.json({ success: true, ...result });
 });
 

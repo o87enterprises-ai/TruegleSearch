@@ -58,7 +58,7 @@ const FAKE_TIKTOK = `<!doctype html><html><body style="background:#111"><script>
 const ctx = await testContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
   + "localStorage.setItem('truegle_swipe_hint_seen', '1'); localStorage.setItem('truegle_feed_defaulted_pop_v1', '1');");
-await ctx.route('**/api/**', (r) => {
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
   const u = new URL(r.request().url());
   if (u.pathname === '/api/social/feed') {
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ query: '', results: POSTS, platforms: { community: POSTS }, nextCursor: {}, errors: {} }) });
@@ -138,7 +138,7 @@ for (const mode of ['error', 'silent', 'stuck']) {
   const c2 = await testContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await c2.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_swipe_hint_seen', '1'); localStorage.setItem('truegle_feed_defaulted_pop_v1', '1');");
-  await c2.route('**/api/**', (r) => {
+  await c2.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     const u = new URL(r.request().url());
     if (u.pathname === '/api/social/feed') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ query: '', results: POSTS, platforms: { community: POSTS }, nextCursor: {}, errors: {} }) });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
@@ -196,7 +196,7 @@ for (const mode of ['error', 'silent', 'stuck']) {
   const c4 = await testContext(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await c4.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_swipe_hint_seen', '1'); localStorage.setItem('truegle_feed_defaulted_pop_v1', '1');");
-  await c4.route('**/api/**', (r) => {
+  await c4.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     const u = new URL(r.request().url());
     if (u.pathname === '/api/social/feed') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ query: '', results: POSTS, platforms: { community: POSTS }, nextCursor: {}, errors: {} }) });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
@@ -234,7 +234,7 @@ for (const mode of ['error', 'silent', 'stuck']) {
     + "localStorage.setItem('truegle_swipe_hint_seen', '1'); localStorage.setItem('truegle_feed_defaulted_pop_v1', '1');"
     + "localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));");
   const resolveCalls = [];
-  await c3.route('**/api/**', (r) => {
+  await c3.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     const u = new URL(r.request().url());
     if (u.pathname === '/api/media/resolve') {
       resolveCalls.push(u.searchParams.get('url'));

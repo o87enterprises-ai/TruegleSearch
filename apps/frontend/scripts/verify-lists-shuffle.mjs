@@ -53,7 +53,7 @@ let searchAnswer = { playlists: [
   { playlistId: 'PLpublicaaaaaaa', title: 'Road songs of the 70s', channel: 'DJ Ann', count: 25, thumbnail: '', url: 'https://www.youtube.com/playlist?list=PLpublicaaaaaaa' },
 ] };
 const importedFor = [];
-await ctx.route('**/api/**', (r) => {
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
   const u = new URL(r.request().url());
   const json = (o) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
   if (u.pathname === '/api/creators/playlists/search') return json(searchAnswer);

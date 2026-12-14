@@ -5,8 +5,10 @@ const router = express.Router();
 const config = require('../config/env');
 const logger = require('../utils/logger');
 const { authenticate, optionalAuth } = require('../middleware/auth');
-const { rateLimitSearch } = require('../middleware/rateLimit');
+const { rateLimitSearch, searchLimiter } = require('../middleware/rateLimit');
 const OsintInvestigationService = require('../services/OsintInvestigationService');
+const OsintLookups = require('../services/OsintLookups');
+const OsintServiceClient = require('../services/OsintServiceClient');
 const TokenService = require('../services/TokenService');
 
 // Common disposable / throwaway email domains (small built-in list, no API).
@@ -347,15 +349,54 @@ router.get('/username-platforms', async (req, res) => {
       checkable: !!p.probe,
     }));
 
-    // Run the cheap existence probes in parallel (bounded set, short timeout).
-    await Promise.all(
-      platforms.map(async (p) => {
-        if (p.probe) p.exists = await probeExists(p.probe, handle);
-        delete p.probe;
-      })
-    );
+    // Run the cheap existence probes + extended Sherlock/Maigret sweep in parallel.
+    const [, extUsername] = await Promise.all([
+      Promise.all(
+        platforms.map(async (p) => {
+          if (p.probe) p.exists = await probeExists(p.probe, handle);
+          delete p.probe;
+        })
+      ),
+      OsintServiceClient.isConfigured() && handle.length >= 2 && OsintServiceClient.isSafeInput('username', handle)
+        ? OsintServiceClient.lookupUsername(handle)
+        : Promise.resolve(null),
+    ]);
 
-    res.json({ success: true, username: raw, handle, isName: looksLikeName, platforms });
+    if (extUsername?.ok && Array.isArray(extUsername.found)) {
+      const seenUrls = new Set(platforms.map((p) => p.url.toLowerCase().replace(/\/+$/, '')));
+      for (const item of extUsername.found) {
+        const cleanUrl = String(item?.url || '').trim();
+        if (!cleanUrl) continue;
+        const normUrl = cleanUrl.toLowerCase().replace(/\/+$/, '');
+        if (seenUrls.has(normUrl)) {
+          const existing = platforms.find((p) => p.url.toLowerCase().replace(/\/+$/, '') === normUrl);
+          if (existing && existing.exists === null) {
+            existing.exists = true;
+            existing.checkable = true;
+            existing.source = item.tool || 'osint';
+          }
+          continue;
+        }
+        seenUrls.add(normUrl);
+        platforms.push({
+          name: item.site || 'Profile',
+          url: cleanUrl,
+          category: 'osint',
+          exists: true,
+          checkable: true,
+          source: item.tool || 'osint',
+        });
+      }
+    }
+
+    res.json({
+      success: true,
+      username: raw,
+      handle,
+      isName: looksLikeName,
+      platforms,
+      ...(extUsername ? { extended: { sherlock: extUsername.sherlock, maigret: extUsername.maigret, partial: extUsername.partial } } : {}),
+    });
   } catch (error) {
     logger.error('Username platforms error:', error.message);
     res.status(500).json({ error: 'Username lookup failed' });
@@ -378,38 +419,27 @@ router.get('/email-intel', async (req, res) => {
 
     const [localPart, domain] = email.split('@');
 
-    // Live MX lookup via Google DNS-over-HTTPS (free, no key).
+    // Live MX lookup + Gravatar check + optional extended email OSINT (Holehe, GHunt, Mosint) in parallel.
     let mxRecords = [];
     let mxFound = false;
-    try {
-      const dns = await axios.get('https://dns.google/resolve', {
-        params: { name: domain, type: 'MX' },
-        timeout: 8000,
-      });
-      mxRecords = (dns.data?.Answer || [])
-        .filter((a) => a.type === 15) // 15 = MX
-        .map((a) => a.data)
-        .sort();
-      mxFound = mxRecords.length > 0;
-    } catch (e) {
-      // Non-fatal: report MX as unknown rather than failing the whole lookup.
-      logger.warn('email-intel MX lookup failed:', e.message);
-    }
-
-    // Gravatar presence: md5 of the normalized email, d=404 → 200 means avatar exists.
     const hash = crypto.createHash('md5').update(email).digest('hex');
     const gravatarUrl = `https://www.gravatar.com/avatar/${hash}`;
     let gravatarExists = false;
-    try {
-      const g = await axios.get(`${gravatarUrl}?d=404&s=200`, {
-        timeout: 8000,
-        validateStatus: () => true,
-        responseType: 'arraybuffer',
-      });
-      gravatarExists = g.status === 200;
-    } catch (e) {
-      logger.warn('email-intel gravatar check failed:', e.message);
-    }
+
+    const [, , extEmail] = await Promise.all([
+      axios.get('https://dns.google/resolve', { params: { name: domain, type: 'MX' }, timeout: 8000 })
+        .then((dns) => {
+          mxRecords = (dns.data?.Answer || []).filter((a) => a.type === 15).map((a) => a.data).sort();
+          mxFound = mxRecords.length > 0;
+        })
+        .catch((e) => logger.warn('email-intel MX lookup failed:', e.message)),
+      axios.get(`${gravatarUrl}?d=404&s=200`, { timeout: 8000, validateStatus: () => true, responseType: 'arraybuffer' })
+        .then((g) => { gravatarExists = g.status === 200; })
+        .catch((e) => logger.warn('email-intel gravatar check failed:', e.message)),
+      OsintServiceClient.isConfigured()
+        ? OsintServiceClient.lookupEmail(email)
+        : Promise.resolve(null),
+    ]);
 
     res.json({
       success: true,
@@ -425,6 +455,7 @@ router.get('/email-intel', async (req, res) => {
         mxRecords,
         gravatarExists,
         gravatarUrl: gravatarExists ? `${gravatarUrl}?s=200` : null,
+        ...(extEmail ? { extended: extEmail } : {}),
       },
     });
   } catch (error) {
@@ -465,23 +496,30 @@ router.get('/phone-intel', async (req, res) => {
         ? new Intl.DisplayNames(['en'], { type: 'region' })
         : null;
 
+    const extPhone = OsintServiceClient.isConfigured()
+      ? await OsintServiceClient.lookupPhone(phone, { region: country || parsed.country })
+      : null;
+
     res.json({
       success: true,
       data: {
         input: phone,
         valid: parsed.isValid(),
         possible: parsed.isPossible(),
-        type: parsed.getType() || 'unknown', // mobile, fixed_line, voip, toll_free, etc.
-        country: parsed.country || null,
+        type: parsed.getType() || extPhone?.lineType || 'unknown', // mobile, fixed_line, voip, toll_free, etc.
+        country: parsed.country || extPhone?.country || null,
         countryName: parsed.country && regionNames ? regionNames.of(parsed.country) : null,
         callingCode: parsed.countryCallingCode ? `+${parsed.countryCallingCode}` : null,
         nationalNumber: parsed.nationalNumber || null,
+        carrier: extPhone?.carrier || null,
+        location: extPhone?.location || null,
         formats: {
           e164: parsed.number,
           international: parsed.formatInternational(),
           national: parsed.formatNational(),
           uri: parsed.getURI(),
         },
+        ...(extPhone ? { extended: extPhone } : {}),
       },
     });
   } catch (error) {
@@ -543,6 +581,129 @@ router.post('/investigate', optionalAuth, rateLimitSearch, async (req, res) => {
   } catch (error) {
     logger.error('OSINT investigate error:', error.message);
     res.status(500).json({ error: 'Investigation failed', message: 'Unable to complete the investigation right now.' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Extended OSINT package endpoints (PhoneInfoga, Sherlock, Maigret, Holehe,
+// GHunt, Mosint) — orchestrated via OsintServiceClient, graceful degradation.
+// ---------------------------------------------------------------------------
+
+/**
+ * @route   GET /api/osint/capabilities
+ * @desc    Report which extended OSINT packages are configured/reachable
+ * @access  Public
+ */
+router.get('/capabilities', async (req, res) => {
+  try {
+    const caps = await OsintServiceClient.getCapabilities();
+    res.json({ success: true, ...caps });
+  } catch (error) {
+    logger.error('OSINT capabilities error:', error.message);
+    res.status(500).json({ success: false, error: 'Unable to inspect OSINT capabilities' });
+  }
+});
+
+/**
+ * @route   POST /api/osint/phone
+ * @desc    Phone lookup combining libphonenumber + PhoneInfoga / Python phonenumbers
+ * @access  Public (rate-limited)
+ */
+router.post('/phone', optionalAuth, searchLimiter, async (req, res) => {
+  const raw = String(req.body?.number || req.body?.phone || '').trim();
+  const country = req.body?.country ? String(req.body.country).trim().toUpperCase() : undefined;
+  if (!raw || !OsintServiceClient.isSafeInput('phone', raw)) {
+    return res.status(400).json({ success: false, error: 'Valid phone number is required (e.g. +14155552671).' });
+  }
+  try {
+    const [base, links, extended] = await Promise.all([
+      Promise.resolve(OsintLookups.phoneIntel(raw, country)),
+      Promise.resolve(OsintLookups.phoneSearchLinks(raw)),
+      OsintServiceClient.lookupPhone(raw, { region: country }),
+    ]);
+    return res.json({
+      success: true,
+      data: {
+        ...base,
+        carrier: extended?.carrier || null,
+        location: extended?.location || null,
+        directoryLinks: links?.ok ? links.links : [],
+        extended,
+      },
+    });
+  } catch (error) {
+    logger.error('OSINT phone lookup error:', error.message);
+    return res.status(500).json({ success: false, error: 'Phone lookup failed. Please try again later.' });
+  }
+});
+
+/**
+ * @route   POST /api/osint/username
+ * @desc    Username lookup combining built-in platform probes + Sherlock + Maigret
+ * @access  Public (rate-limited)
+ */
+router.post('/username', optionalAuth, searchLimiter, async (req, res) => {
+  const raw = String(req.body?.username || '').trim();
+  if (!raw || !OsintServiceClient.isSafeInput('username', raw)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Valid username is required (2–39 chars, alphanumeric/._-, cannot start with -).',
+    });
+  }
+  try {
+    const [builtin, extended] = await Promise.all([
+      OsintLookups.usernameCheck(raw),
+      OsintServiceClient.lookupUsername(raw),
+    ]);
+    return res.json({
+      success: true,
+      data: {
+        username: raw,
+        builtin: builtin?.results || [],
+        sherlock: extended?.sherlock || null,
+        maigret: extended?.maigret || null,
+        found: extended?.found || [],
+        extendedConfigured: !!extended?.configured,
+      },
+    });
+  } catch (error) {
+    logger.error('OSINT username lookup error:', error.message);
+    return res.status(500).json({ success: false, error: 'Username lookup failed. Please try again later.' });
+  }
+});
+
+/**
+ * @route   POST /api/osint/email
+ * @desc    Email lookup combining MX/Gravatar/GitHub + Holehe + GHunt + Mosint
+ * @access  Public (rate-limited)
+ */
+router.post('/email', optionalAuth, searchLimiter, async (req, res) => {
+  const raw = String(req.body?.email || '').trim().toLowerCase();
+  if (!raw || !OsintServiceClient.isSafeInput('email', raw)) {
+    return res.status(400).json({ success: false, error: 'Valid email address is required.' });
+  }
+  try {
+    const [intel, gravatar, github, extended] = await Promise.all([
+      OsintLookups.emailIntel(raw),
+      OsintLookups.gravatarProfile(raw),
+      OsintLookups.githubByEmail(raw),
+      OsintServiceClient.lookupEmail(raw),
+    ]);
+    return res.json({
+      success: true,
+      data: {
+        emailIntel: intel,
+        gravatar,
+        githubByEmail: github,
+        holehe: extended?.holehe || null,
+        ghunt: extended?.ghunt || null,
+        mosint: extended?.mosint || null,
+        extendedConfigured: !!extended?.configured,
+      },
+    });
+  } catch (error) {
+    logger.error('OSINT email lookup error:', error.message);
+    return res.status(500).json({ success: false, error: 'Email lookup failed. Please try again later.' });
   }
 });
 

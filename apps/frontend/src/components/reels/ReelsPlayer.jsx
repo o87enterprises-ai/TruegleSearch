@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { DONATE_LINE } from '../../config/donate';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LayoutGrid, ThumbsUp, ThumbsDown, Share2, Check, ChevronUp, ChevronDown, VolumeX } from 'lucide-react';
 import { useWheelNav } from '../../hooks/useWheelNav';
@@ -7,6 +8,7 @@ import { rate, useRating } from '../../utils/taste';
 import { buildPlayerLink } from '../../utils/playerLink';
 import { copyText } from '../../utils/clipboard';
 import { IS_IOS } from '../../utils/isIOS';
+import { formatViews } from '../../utils/reelsDraw';
 
 /* ── The reel, full screen ──────────────────────────────────────────────────
  *
@@ -36,6 +38,14 @@ import { IS_IOS } from '../../utils/isIOS';
 
 const SWIPE_PX = 60;      // vertical travel that counts as a swipe
 const SWIPE_MS = 600;     // …if it happens within this long
+// TAP-THROUGH (owner, 2026-12-13): the swipe layer eats every touch, so a reel
+// could not be paused, unmuted, or have its own buttons used. A TAP on the
+// screen now lifts the layer for this long so the next touch reaches the
+// player underneath; when the time is up the layer drops back and swiping
+// works again. Touching the player restarts the clock (see below).
+const TAP_THROUGH_MS = 3000;
+const TAP_SLOP_PX = 10;   // finger travel that still counts as a tap
+const TAP_MAX_MS = 350;   // press length that still counts as a tap
 
 export default function ReelsPlayer({
   reel,
@@ -55,7 +65,34 @@ export default function ReelsPlayer({
   // command, YouTube's own "tap to unmute" underneath becomes reachable.
   const frameRef = useRef(null);
   const [soundAsked, setSoundAsked] = useState(false);
-  useEffect(() => { setSoundAsked(false); }, [reel?.src]);
+  // `through`: the swipe layer is lifted for TAP_THROUGH_MS after a tap.
+  const [through, setThrough] = useState(false);
+  const [tick, setTick] = useState(0); // restarts the countdown bar
+  const throughTimer = useRef(null);
+  const armThrough = useCallback(() => {
+    clearTimeout(throughTimer.current);
+    setThrough(true);
+    setTick((n) => n + 1);
+    throughTimer.current = setTimeout(() => setThrough(false), TAP_THROUGH_MS);
+  }, []);
+  useEffect(() => () => clearTimeout(throughTimer.current), []);
+  useEffect(() => {
+    setSoundAsked(false);
+    clearTimeout(throughTimer.current);
+    setThrough(false);
+  }, [reel?.src]);
+  // A touch INSIDE the iframe never reaches our handlers, but the browser
+  // does move focus into it: the window blurs and the iframe becomes the
+  // active element. That is our signal that the viewer is using the player, so
+  // the 3 s window restarts instead of closing under their finger.
+  useEffect(() => {
+    if (!through) return undefined;
+    const onBlur = () => {
+      if (document.activeElement === frameRef.current) armThrough();
+    };
+    window.addEventListener('blur', onBlur);
+    return () => window.removeEventListener('blur', onBlur);
+  }, [through, armThrough]);
   const askSound = useCallback(() => {
     const win = frameRef.current?.contentWindow;
     if (win) {
@@ -93,6 +130,14 @@ export default function ReelsPlayer({
     if (!s) return;
     const dy = e.clientY - s.y;
     const dx = e.clientX - s.x;
+    // A tap, not a swipe: lift the layer so the NEXT touch reaches the player.
+    // (This touch itself was ours; a page cannot forward it into a
+    // cross-origin frame, which is why the pill says "tap again".)
+    if (Math.hypot(dx, dy) < TAP_SLOP_PX && Date.now() - s.t < TAP_MAX_MS) {
+      setHint(false);
+      armThrough();
+      return;
+    }
     // Horizontal travel disqualifies it: that was a drag across the picture,
     // and treating it as a swipe means the feed jumps when someone was only
     // steadying their thumb.
@@ -100,14 +145,14 @@ export default function ReelsPlayer({
     setHint(false);
     if (dy < 0) onNext?.();          // swipe UP for the next one, as everywhere
     else if (hasPrev) onPrev?.();
-  }, [onNext, onPrev, hasPrev]);
+  }, [onNext, onPrev, hasPrev, armThrough]);
 
   const share = useCallback(async () => {
     const link = buildPlayerLink({ url: reel?.pageUrl || reel?.url, title: reel?.title });
     if (!link) return;
     // The share sheet where there is one; the clipboard where there is not.
     if (navigator.share) {
-      try { await navigator.share({ url: link, title: reel?.title || 'A reel on Truegle' }); return; }
+      try { await navigator.share({ url: link, title: reel?.title || 'A reel on Truegle', text: DONATE_LINE }); return; }
       catch { /* dismissed — fall through to copying */ }
     }
     if (await copyText(link)) {
@@ -158,7 +203,8 @@ export default function ReelsPlayer({
           so the buttons still take their own taps. */}
       <div
         className="absolute inset-0 z-10"
-        style={{ touchAction: 'pan-y', pointerEvents: soundAsked ? 'none' : undefined }}
+        data-reel-swipe-layer={through || soundAsked ? 'open' : 'closed'}
+        style={{ touchAction: 'pan-y', pointerEvents: soundAsked || through ? 'none' : undefined }}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={() => { start.current = null; }}
@@ -259,6 +305,13 @@ export default function ReelsPlayer({
         {reel.channel && (
           <p className="text-sm font-semibold text-white drop-shadow-lg truncate">{reel.channel}</p>
         )}
+        {/* A real count only. A clip with none (every TikTok) shows nothing
+            rather than "0 views". */}
+        {formatViews(reel.views) && (
+          <p data-reel-views="" className="text-[11px] font-semibold text-orange-300 drop-shadow-lg mt-0.5">
+            🔥 {formatViews(reel.views)} views
+          </p>
+        )}
         <p data-reel-title="" className="text-[13px] text-white/80 drop-shadow-lg line-clamp-2 leading-snug mt-0.5">
           {reel.title || ''}
         </p>
@@ -275,6 +328,32 @@ export default function ReelsPlayer({
         </button>
       )}
 
+      {/* While the layer is lifted: say so, and show the clock running out.
+          Pointer-events none — it must never be the thing that catches a tap. */}
+      <AnimatePresence>
+        {through && !soundAsked && (
+          <motion.div
+            key="through"
+            data-reel-through=""
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="absolute left-1/2 top-16 z-20 -translate-x-1/2 pointer-events-none"
+          >
+            <div className="px-3 py-1.5 rounded-full bg-black/75 border border-white/15 text-[11px] text-white/85 text-center">
+              Tap the video · swiping returns shortly
+              <motion.div
+                key={tick}
+                className="mt-1 h-0.5 rounded-full bg-white/70 origin-left"
+                initial={{ scaleX: 1 }}
+                animate={{ scaleX: 0 }}
+                transition={{ duration: TAP_THROUGH_MS / 1000, ease: 'linear' }}
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <AnimatePresence>
         {hint && (
           <motion.div
@@ -284,7 +363,7 @@ export default function ReelsPlayer({
             className="absolute inset-x-0 top-1/2 z-20 flex justify-center pointer-events-none"
           >
             <span className="px-3 py-1.5 rounded-full bg-black/70 text-[11px] text-white/70">
-              Swipe up for the next one
+              Swipe up for the next one · tap to use the video
             </span>
           </motion.div>
         )}

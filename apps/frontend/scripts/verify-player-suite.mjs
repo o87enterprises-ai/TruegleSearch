@@ -100,7 +100,7 @@ async function boot(name) {
     + "localStorage.setItem('truegle_early_access_dismissed', '1');"
     + "window.__cmds = []; addEventListener('message', function (e) { try { var d = JSON.parse(e.data); if (d && d.event === 'stubLog') window.__cmds.push(d); } catch (x) {} });");
   // Generic first: Playwright tries the LAST matching route first.
-  await ctx.route('**/api/**', (r) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch { /* GET */ }
     const q = String(b.query || '').replace(/#shorts/, '').trim();
     const results = q && !/^https?:/.test(q)

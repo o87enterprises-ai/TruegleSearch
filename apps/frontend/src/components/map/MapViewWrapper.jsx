@@ -36,6 +36,9 @@ export default function MapViewWrapper({
   // anybody expressed.
   defaultPoppedOut = false,
   popOutStorageKey = 'truegle_map_popped',
+  // false for a full-screen host: the floating frame draws at z 9990, so behind such a
+  // screen it is invisible. No button, and an already-saved "popped out" is ignored.
+  canPopOut = true,
   className = '',
   // "Directions" tapped on a listing OUTSIDE the map (the search page's or
   // chat's listings card) — see TruegleMap's initialDirectionsTo.
@@ -72,6 +75,7 @@ export default function MapViewWrapper({
   // because it is a preference about how you like to work, not a per-search
   // decision — same reasoning as the player's dock.
   const [poppedOut, setPoppedOut] = useState(() => {
+    if (!canPopOut) return false;
     try {
       const stored = localStorage.getItem(popOutStorageKey);
       return stored === null ? defaultPoppedOut : stored === '1';
@@ -469,7 +473,7 @@ export default function MapViewWrapper({
       locationProblem={locationProblem}
       onClose={handleClose}
       poppedOut={poppedOut}
-      onTogglePopOut={() => setPoppedOut((v) => !v)}
+      onTogglePopOut={canPopOut ? () => setPoppedOut((v) => !v) : null}
       nearbyStatus={nearbyStatus}
       initialQuery={detectedLocation?.query || ''}
       listings={listings}

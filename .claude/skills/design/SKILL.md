@@ -30,6 +30,17 @@ alternative, Purple = skeptical, Ocean = privacy/OSINT, Green = simplified,
 Yellow = extract. Components accept a `mode` prop and theme from the
 `MODE_THEME` map — never hardcode a mode color.
 
+## Official o87 footer (standing rule)
+
+Every page of every o87-built site ends with the official o87 footer — never
+skip it, never reword or restyle it. On Truegle it lives in
+`apps/frontend/src/components/Footer.jsx` (shared layout, so every route gets it).
+Truegle omits the "Sponsored by Truegle" half (self-link); everything else is exact.
+Full rule, links, phone, and checklist: `o87-portfolio/o87-footer/DESIGN-NOTE.md`
+(https://github.com/o87enterprises-ai/o87-portfolio). New pages must render inside
+the layout that includes `Footer`; standalone HTML pages (`public/*.html`) need the
+snippet from `o87-footer/o87-footer.html` themselves.
+
 ## Never static
 
 Every page must live: ambient background motion, entrance animations, and

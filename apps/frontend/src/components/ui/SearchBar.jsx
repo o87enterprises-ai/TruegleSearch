@@ -1296,7 +1296,18 @@ export default function SearchBar({
   }, []);
 
   // Handle suggestion click
+  //
+  // THE SUBMIT RUNS AFTER THE PARENT HAS RE-RENDERED WITH THE PICKED TEXT, not
+  // from this click's closure. The parent's onSubmit (`() => submitSearch()`)
+  // reads its own `searchValue` state, so calling the onSubmit captured here
+  // searched the few letters typed before the pick (or nothing at all, when
+  // the box was empty) — "tapping an autocomplete sometimes does nothing".
+  // The effect below fires once the picked text is committed, with the props
+  // of that render.
+  const pickedRef = useRef(null);
+  const [pickSeq, setPickSeq] = useState(0);
   const handleSuggestionClick = useCallback((suggestion) => {
+    pickedRef.current = suggestion.text;
     setLocalValue(suggestion.text);
     onChange?.(suggestion.text);
     userTypedRef.current = false; // picked, not typing → keep dropdown closed
@@ -1305,12 +1316,15 @@ export default function SearchBar({
     // Picking a suggestion IS the submit, so let the keyboard go rather than
     // re-focusing the input behind the results.
     inputRef.current?.blur();
-    // Trigger search
-    setTimeout(() => {
-      onSubmit?.();
-      onSearch?.();
-    }, 100);
-  }, [onChange, onSubmit, onSearch, saveToRecentSearches]);
+    setPickSeq((n) => n + 1); // forces the effect even if the text is unchanged
+  }, [onChange, saveToRecentSearches]);
+
+  useEffect(() => {
+    if (pickedRef.current === null) return;
+    pickedRef.current = null;
+    onSubmit?.();
+    onSearch?.();
+  }, [pickSeq]); // once per pick
 
   // Close suggestions when clicking outside
   useEffect(() => {
@@ -1704,6 +1718,26 @@ const handleChange = useCallback((e) => {
     }
   }, [hasValue, handleClear, showSuggestions, suggestions, selectedSuggestionIndex,
     handleSuggestionClick, trySubmit, ghost, localValue, handleChange, openHistory]);
+
+  // ENTER ON A PHONE KEYBOARD. Android's soft keyboard reports Enter while it
+  // is composing (predictive text / autocorrect) as keydown `Unidentified`
+  // (keyCode 229) — never `Enter` — and the textarea just takes a line break.
+  // The only reliable signal is the native `beforeinput` line break, so it is
+  // turned into the same Enter the keydown handler runs. A real Enter keydown
+  // is preventDefault()ed above, so this never fires twice for one press.
+  const keyDownRef = useRef(handleKeyDown);
+  keyDownRef.current = handleKeyDown;
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return undefined;
+    const onBeforeInput = (e) => {
+      if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return;
+      e.preventDefault();
+      keyDownRef.current({ key: 'Enter', shiftKey: false, target: el, preventDefault() {} });
+    };
+    el.addEventListener('beforeinput', onBeforeInput);
+    return () => el.removeEventListener('beforeinput', onBeforeInput);
+  }, []);
 
   // Calculate dynamic right padding based on icons
   const getRightPadding = () => {
@@ -2385,6 +2419,11 @@ const handleChange = useCallback((e) => {
                   <button
                     type="button"
                     data-suggestion={suggestion.type}
+                    // Keep focus in the input while the tap lands. Without this
+                    // the touch blurs the box first, the keyboard collapses, the
+                    // dropdown shifts under the finger and the click never
+                    // arrives on the row — the "sometimes does nothing" half.
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleSuggestionClick(suggestion)}
                     className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left"
                   >

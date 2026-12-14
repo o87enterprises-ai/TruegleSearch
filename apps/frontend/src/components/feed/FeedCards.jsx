@@ -29,6 +29,13 @@ import { postShape, posterFor } from '../../utils/postShape';
 
 /** 1200 → 1.2k. Returns null for null so a missing count renders nothing at
  *  all rather than "0", which would be a claim rather than a gap. */
+/** Set by the server's Viral sort: true = ranked on a real number, false = this network shares none. */
+export const ViralTag = ({ post }) => {
+  if (post?.viral === true) return <span data-viral="ranked" className="text-orange-300 font-semibold">🔥</span>;
+  if (post?.viral === false) return <span data-viral="none" title="This network does not share likes or views, so it cannot be ranked" className="text-white/30">no count</span>;
+  return null;
+};
+
 export function fmt(n) {
   if (n == null) return null;
   if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
@@ -54,6 +61,7 @@ export const RedditCard = ({ post }) => (
     </p>
     {post.snippet && <p className="text-white/50 text-xs line-clamp-2 mb-2">{post.snippet}</p>}
     <div className="flex items-center gap-3 text-xs text-white/40">
+      <ViralTag post={post} />
       {post.score != null && (
         <span className="flex items-center gap-1"><ArrowUp size={11} className="text-orange-400" />{fmt(post.score)}</span>
       )}
@@ -223,6 +231,7 @@ export const GenericCard = ({ post }) => {
             {/* Rendered only where the source actually reports one. These are
                 null rather than 0 for sources that do not publish a score, so
                 a real zero and "no such number" stay distinguishable. */}
+            <ViralTag post={post} />
             {typeof post.score === 'number' && <span>▲ {fmt(post.score)}</span>}
             {typeof post.comments === 'number' && <span>{fmt(post.comments)} comments</span>}
           </div>
@@ -293,6 +302,7 @@ export const MediaPostCard = ({ post, shape, poster }) => {
         <p className="text-sm font-medium text-white leading-snug line-clamp-3 drop-shadow">{post.title}</p>
         <div className="flex items-center gap-2 mt-1 text-[11px] text-white/60">
           {post.author && <span className="truncate">{post.author}</span>}
+          <ViralTag post={post} />
           {typeof post.score === 'number' && <span>▲ {fmt(post.score)}</span>}
           {typeof post.comments === 'number' && <span>{fmt(post.comments)} comments</span>}
         </div>

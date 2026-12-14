@@ -1,4 +1,6 @@
 import { useRef, useCallback, useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { DONATE_LINE } from '../../config/donate';
 import { createPortal } from 'react-dom';
 import { X, Bookmark, SkipBack, SkipForward, Play, Pause, ChevronUp, ChevronDown, VolumeX } from 'lucide-react';
 import { usePlayer } from '../../context/PlayerContext';
@@ -44,6 +46,7 @@ import { trace, installTapRecorder } from '../../utils/playerTrace';
 import PlayerTraceOverlay from './PlayerTraceOverlay';
 import { useDeliberateTap } from '../../hooks/useDeliberateTap';
 import { useRadioSession, startRadioFrom, useRadio, isRadioOn, asStreamPick, isStreamPick, claimSeed } from '../../utils/radio';
+import { themeFor, PlatformBadge } from './platformTheme';
 
 // THE player. There is only one, and this is it.
 //
@@ -61,7 +64,7 @@ import { useRadioSession, startRadioFrom, useRadio, isRadioOn, asStreamPick, isS
 // through docking, popping out and navigating between pages.
 export default function TrueglePlayer({
   presentation = 'expanded',
-  accent = '#f43f5e',
+  accent: hostAccent = '#f43f5e',
   query = '',
   scope = 'all',
   provider = 'all',
@@ -87,6 +90,9 @@ export default function TrueglePlayer({
     queueStandby, listStandby, currentStandby, resumeStandby, setPaused, jump: jumpToQueued, stopFeed,
     clearQueue, enqueueMany,
   } = usePlayer();
+  // Platform skin: same layout, the playing platform's colours + corner glyph.
+  const theme = themeFor(current?.kind);
+  const accent = theme?.accent || hostAccent;
   const pageMode = usePageMode();
   // ONE PLAYER, AND ON THE FEED PAGE IT NEVER AUTOPLAYS RANDOM LINKS. Feed
   // plays the feed's own timeline in order; Up Next (Tube's corpus of
@@ -438,11 +444,8 @@ export default function TrueglePlayer({
     if (justOn && !current?.src && !onFeedPage && likedArtists(1).length) {
       stopFeed(); clearQueue();
       trace('stream', { seed: 'liked' });
-      upNext.streamFill(null, 10).then((picks) => {
-        if (!isRadioOn() || !picks.length) return;
-        const [first, ...rest] = picks.map(asStreamPick);
-        play(first);
-        if (rest.length) enqueueMany(rest, undefined, { quiet: true });
+      upNext.pick(null).then((first) => {
+        if (first && isRadioOn()) play(asStreamPick(first));
       }).catch(() => {});
       return;
     }
@@ -454,16 +457,15 @@ export default function TrueglePlayer({
     // Stream already on when the page loaded: the restored song is not a pick.
     if (!justOn && key === streamRestored.current) { streamRestored.current = null; return; }
     if (!claimSeed(key)) return;
+    // No up-next list: Stream just takes over "next". Each time a song ends (or
+    // Next is pressed) ONE song is drawn at random from the artists/features of
+    // the song playing then — see advance()/goNext() and useUpNext.pick.
     stopFeed();
     clearQueue();
     startRadioFrom(current);
     streamPlayed.current = new Set([key]);
     trace('stream', { seed: true });
-    upNext.streamFill(current, 10).then((picks) => {
-      if (!isRadioOn() || !picks.length) return;
-      enqueueMany(picks.map(asStreamPick), undefined, { quiet: true });
-    }).catch(() => { /* nothing found: Up Next carries on when the clip ends */ });
-  }, [radioOn, current, onFeedPage, stopFeed, clearQueue, enqueueMany, upNext, play]);
+  }, [radioOn, current, onFeedPage, stopFeed, clearQueue, upNext, play]);
   // A feed run outranks the queue while it has clips left.
   const followFeed = feedActive && feedRest.length > 0;
   // A feed run that has played its last clip. The queue is still parked
@@ -964,9 +966,47 @@ export default function TrueglePlayer({
   // note on why this is its own thing, not `onInteract`. Off for every new
   // track: it is a deliberate, temporary choice about THIS clip, never a
   // setting that should silently carry into the next one.
-  const [clickThrough, setClickThrough] = useState(false);
-  const toggleClickThrough = useCallback(() => setClickThrough((v) => !v), []);
-  useEffect(() => { setClickThrough(false); }, [current?.src]);
+  const [manualThrough, setManualThrough] = useState(false);
+  // TAP-THROUGH (owner, 2026-12-13): "when a user taps on the screen they
+  // should be able to interact with the bottom layer. After a 3 second delay,
+  // a swipe on the screen allows swiping forward and backward again." The
+  // manual toggle above only exists where the embed takes commands
+  // (`embed.canCommand`) — a Reddit or X post does not, so those had NO way to
+  // be pressed at all. A tap now does the same thing on EVERY kind, for
+  // TAP_THROUGH_MS, then the swipe sheet comes back by itself.
+  // The tap that starts it is consumed by our sheet (a page cannot forward a
+  // touch into a cross-origin frame), so it is the NEXT touch that lands.
+  const TAP_THROUGH_MS = 3000;
+  const [autoThrough, setAutoThrough] = useState(false);
+  const [autoTick, setAutoTick] = useState(0); // restarts the countdown bar
+  const autoTimer = useRef(null);
+  const armAutoThrough = useCallback(() => {
+    clearTimeout(autoTimer.current);
+    setAutoThrough(true);
+    setAutoTick((n) => n + 1);
+    autoTimer.current = setTimeout(() => setAutoThrough(false), TAP_THROUGH_MS);
+  }, []);
+  const endAutoThrough = useCallback(() => {
+    clearTimeout(autoTimer.current);
+    setAutoThrough(false);
+  }, []);
+  useEffect(() => () => clearTimeout(autoTimer.current), []);
+  const clickThrough = manualThrough || autoThrough;
+  // The pill's button: ends a timed window early, else flips the sticky mode.
+  const toggleClickThrough = useCallback(() => {
+    if (autoThrough) { endAutoThrough(); setManualThrough(false); return; }
+    setManualThrough((v) => !v);
+  }, [autoThrough, endAutoThrough]);
+  useEffect(() => { setManualThrough(false); endAutoThrough(); }, [current?.src, endAutoThrough]);
+  // A touch INSIDE an iframe never reaches us, but the browser moves focus
+  // into it: the window blurs with an iframe active. That means the viewer is
+  // using the post, so the 3 s restarts rather than closing under their finger.
+  useEffect(() => {
+    if (!autoThrough) return undefined;
+    const onBlur = () => { if (document.activeElement?.tagName === 'IFRAME') armAutoThrough(); };
+    window.addEventListener('blur', onBlur);
+    return () => window.removeEventListener('blur', onBlur);
+  }, [autoThrough, armAutoThrough]);
   // The HUD itself sits ON TOP of the picture (z-20) — its own centred
   // Play/Pause chief among them — so leaving it up while clickThrough is on
   // would put OUR button back in the way of exactly the press this is for.
@@ -1031,7 +1071,9 @@ export default function TrueglePlayer({
     // A touch on the picture only brings up the controls. Pausing takes a
     // deliberate tap on a play button; seeking takes a 1.5s hold in a top
     // corner (holdSeek, below). Anything else on the glass does nothing.
-    onTap: () => overlay.reveal(),
+    // A tap on the glass now hands the picture to the platform for 3 s
+    // (armAutoThrough above); the HUD stands down for the same window.
+    onTap: armAutoThrough,
     doubleTap: false,
   });
 
@@ -1137,7 +1179,7 @@ export default function TrueglePlayer({
     if (!link) return; // a device file has no shareable URL
     try {
       if (navigator.share) {
-        await navigator.share({ title: current?.title || 'Watch on Truegle', url: link });
+        await navigator.share({ title: current?.title || 'Watch on Truegle', text: DONATE_LINE, url: link });
       } else if (!(await copyText(link))) {
         // Say so rather than showing a tick over a clipboard that still holds
         // the last thing copied.
@@ -1298,8 +1340,21 @@ export default function TrueglePlayer({
       className={pseudoFullscreen
         ? 'fixed inset-0 z-[2147483000] flex flex-col bg-black'
         : `relative ${fullscreen ? 'flex flex-col w-full h-full bg-black' : className}`}
+      data-platform={theme ? current.kind : undefined}
+      style={theme ? {
+        background: `linear-gradient(180deg, ${theme.bg}, #000 85%)`,
+        boxShadow: `inset 0 0 0 1px ${theme.accent}55`,
+      } : undefined}
     >
       <PlayerTraceOverlay />
+      {/* PLATFORM GLYPH, top-left, on every page and in full screen. */}
+      {current && !locked && (
+        <PlatformBadge
+          kind={current.kind}
+          size={fullscreen ? 36 : 28}
+          className={`absolute z-40 ${fullscreen ? 'top-3 left-3' : 'top-2 left-2'}`}
+        />
+      )}
       {/* THE WAY BACK TO THE FEED, one press, top corner. The feed player's
           full screen IS the feed card blown up, so leaving it has to feel
           like closing a card rather than exiting a video player — the
@@ -1334,7 +1389,7 @@ export default function TrueglePlayer({
           aria-label={savedState === 'already' ? 'Already in your feed saves' : 'Save to your feed playlist'}
           title={savedState === 'already' ? 'Already saved' : 'Save to Feed saves'}
           onClick={saveToFeedList}
-          className={`absolute ${fullscreen ? 'top-3 left-3 w-10 h-10' : 'top-2 left-2 w-8 h-8'} z-40 rounded-full
+          className={`absolute ${fullscreen ? (theme ? 'top-3 left-16 w-10 h-10' : 'top-3 left-3 w-10 h-10') : (theme ? 'top-2 left-12 w-8 h-8' : 'top-2 left-2 w-8 h-8')} z-40 rounded-full
                       bg-black/60 backdrop-blur-sm flex items-center justify-center transition-colors
                       hover:bg-black/80 ${savedState === 'idle' ? 'text-white/80 hover:text-white' : 'text-emerald-300'}`}
         >
@@ -1472,16 +1527,46 @@ export default function TrueglePlayer({
             is the one thing that stays clickable regardless, so there is
             always a way back even though the HUD's own hover/hold reveal no
             longer fires (its layer is gone too). */}
-        {clickThrough && current && !clipScreen && (
+        {/* WHERE IT SITS, AND WHY IT MUST NOT CATCH A TAP (owner, 2026-12-13:
+            "the click to control button [is] blocking the YouTube controls").
+            YouTube keeps its own buttons (share, watch later, more) in the
+            top corners, and this pill used to sit in the top-right one as a
+            real button — so the very press the interact window exists for
+            could land on OUR pill instead. Now:
+              • the timed window (after a tap) is a LABEL with
+                pointer-events:none — nothing to press, every touch goes
+                through to the embed, and it ends by itself;
+              • the sticky mode (the HUD's toggle) still needs a way out, so
+                it keeps a button, but small, translucent and top-CENTRE, away
+                from the corners where platform controls live. */}
+        {clickThrough && current && !clipScreen && (autoThrough ? (
+          <div
+            data-clickthrough-exit=""
+            data-clickthrough-mode="timed"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 z-30 flex flex-col items-stretch gap-1 px-2.5 py-1 rounded-full bg-amber-500/85 text-black text-[10px] font-semibold shadow-lg"
+          >
+            <span className="text-center whitespace-nowrap">Interacting · swiping returns shortly</span>
+            <motion.span
+              key={autoTick}
+              data-clickthrough-countdown=""
+              className="block h-0.5 rounded-full bg-black/70 origin-left"
+              initial={{ scaleX: 1 }}
+              animate={{ scaleX: 0 }}
+              transition={{ duration: TAP_THROUGH_MS / 1000, ease: 'linear' }}
+            />
+          </div>
+        ) : (
           <button
             type="button"
             data-clickthrough-exit=""
+            data-clickthrough-mode="sticky"
             onClick={toggleClickThrough}
-            className="absolute top-2 right-2 z-30 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-500/90 text-black text-[11px] font-semibold shadow-lg"
+            className="absolute top-2 left-1/2 -translate-x-1/2 z-30 px-2 py-0.5 rounded-full bg-amber-500/80 text-black text-[10px] font-semibold shadow"
           >
-            Interacting — tap to get controls back
+            Interacting — tap here for controls
           </button>
-        )}
+        ))}
 
         {/* TAP THE PICTURE TO SEE WHAT'S PLAYING, outside full screen — never
             to pause (only the play buttons pause here). Click-only: no
@@ -1582,7 +1667,7 @@ export default function TrueglePlayer({
             aria-hidden={!hudVisible}
             className={`absolute inset-0 z-20 flex flex-col justify-between pointer-events-none transition-opacity duration-200 ${hudVisible ? 'opacity-100' : 'opacity-0'}`}
           >
-            <div className={`flex items-center gap-2 p-2 pr-14 bg-gradient-to-b from-black/75 to-transparent ${onFeedPage ? (fullscreen ? 'pl-16' : 'pl-12') : ''}`}>
+            <div className={`flex items-center gap-2 p-2 pr-14 bg-gradient-to-b from-black/75 to-transparent ${theme ? (onFeedPage ? (fullscreen ? 'pl-32' : 'pl-24') : (fullscreen ? 'pl-14' : 'pl-12')) : (onFeedPage ? (fullscreen ? 'pl-16' : 'pl-12') : '')}`}>
               {current.poster && (
                 <img src={current.poster} alt="" className="w-12 h-8 rounded object-cover shrink-0 border border-white/15" />
               )}
@@ -1719,7 +1804,8 @@ export default function TrueglePlayer({
           order, just pinned to the bottom of the screen instead of the card. */}
       {/* relative z-30 keeps the controls ABOVE the frame's move overlay (z-20).
           Without it, arming move mode covered the very button that disarms it. */}
-      <div className="relative z-30 shrink-0 px-1.5 py-1 border-t border-white/10 bg-black/20">{transport}</div>
+      <div className="relative z-30 shrink-0 px-1.5 py-1 border-t border-white/10 bg-black/20"
+        style={theme ? { borderTopColor: `${theme.accent}66`, background: `${theme.accent}14` } : undefined}>{transport}</div>
       {listVisible && (
         <div className={fullscreen ? 'shrink-0 max-h-[45vh] overflow-y-auto' : ''}>
           <PlayerListSlot

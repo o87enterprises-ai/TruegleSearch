@@ -1,59 +1,63 @@
-import { useState, useCallback, useEffect } from 'react';
-import axios from 'axios';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import api from '../services/api';
 
-const BACKEND = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
+// What has been fetched, per channel, for this session.
+// `next`: '' = nothing fetched yet, a token = more to come, null = the end.
+const cache = new Map(); // channelId -> { videos, next }
+
+// A page that remounts mid-request joins it instead of asking twice.
+const pending = new Map(); // url + token -> promise
+function getOnce(url, params) {
+  const key = `${url} ${params.pageToken || ''}`;
+  if (!pending.has(key)) pending.set(key, api.get(url, { params }).finally(() => pending.delete(key)));
+  return pending.get(key);
+}
 
 /**
- * Fetch all of a creator's channel videos with pagination support.
+ * A creator's uploads, fetched ON DEMAND to spare YouTube quota.
  *
- * Returns { videos, hasMore, loadMore, loading, error }
+ * Browsing fetches one page of 50 at a time (1 quota unit), and only once
+ * `want` goes past what is already here. `all` (a search) fetches the rest of
+ * the channel, 500 per request, because searching only covers loaded videos.
+ *
+ * Returns { videos, done, loading, error, retry }
  */
-export function useAllChannelVideos(channelId, enabled = true) {
-  const [videos, setVideos] = useState([]);
-  const [nextPageToken, setNextPageToken] = useState(null);
+export function useAllChannelVideos(channelId, { want, all }) {
+  const [data, setData] = useState(() => cache.get(channelId) || { videos: [], next: '' });
   const [loading, setLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(false);
+  const busy = useRef(false);
 
-  // Fetch one page
-  const fetchPage = useCallback(async (pageToken) => {
-    if (!enabled || !channelId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const params = {};
-      if (pageToken) params.pageToken = pageToken;
-      const res = await axios.get(`${BACKEND}/api/creators/${channelId}/videos/all`, { params });
-      const newVideos = res.data.videos || [];
-      setVideos((prev) => pageToken ? [...prev, ...newVideos] : newVideos);
-      setNextPageToken(res.data.nextPageToken || null);
-      setHasMore(!!res.data.nextPageToken);
-    } catch (err) {
-      setError(err.message || 'Failed to fetch videos');
-      setHasMore(false);
-    } finally {
-      setLoading(false);
-    }
-  }, [channelId, enabled]);
+  const done = data.next === null;
+  const need = !done && !error && (all || data.videos.length < want);
 
-  // Load more
-  const loadMore = useCallback(() => {
-    if (nextPageToken && !loading) {
-      fetchPage(nextPageToken);
-    }
-  }, [nextPageToken, loading, fetchPage]);
-
-  // Initial load
   useEffect(() => {
-    if (enabled && channelId) {
-      setVideos([]);
-      setNextPageToken(null);
-      setHasMore(true);
-      fetchPage(null);
-    }
-  }, [channelId, enabled, fetchPage]);
+    if (!channelId || !need || busy.current) return;
+    // Another copy of the page may have fetched since this one first rendered.
+    const known = cache.get(channelId);
+    if (known && known !== data) { setData(known); return; }
+    busy.current = true;
+    setLoading(true);
+    const params = data.next ? { pageToken: data.next, pages: all ? 10 : 1 } : { pages: 1 };
+    getOnce(`/creators/${channelId}/videos/all`, params)
+      .then(({ data: res }) => {
+        if (res?.unavailable) throw new Error('unavailable');
+        // A new upload shifts the server's offsets by one, so drop repeats.
+        const seen = new Set(data.videos.map((v) => v.videoId));
+        const fresh = (res?.videos || []).filter((v) => !seen.has(v.videoId));
+        const merged = { videos: [...data.videos, ...fresh], next: res?.nextPageToken || null };
+        cache.set(channelId, merged);
+        setData(merged);
+        // The same token back means that page failed server-side.
+        if (merged.next && merged.next === data.next) setError(true);
+      })
+      .catch(() => setError(true))
+      .finally(() => { busy.current = false; setLoading(false); });
+  }, [channelId, need, all, data, loading]);
 
-  return { videos, hasMore, loadMore, loading, error };
+  const retry = useCallback(() => setError(false), []);
+
+  return { videos: data.videos, done, loading, error, retry };
 }
 
 export default useAllChannelVideos;

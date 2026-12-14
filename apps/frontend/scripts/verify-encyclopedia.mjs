@@ -14,7 +14,8 @@
  *
  * Run it:  npm run vault:test
  */
-import { BOOK, RAW, search, toDocument, blocks } from '../src/utils/encyclopedia.js';
+import { BOOK, RAW, search, toDocument, toPlainText, blocks, NUKE_MAP_ENTRY } from '../src/utils/encyclopedia.js';
+import { zonesFor } from '../src/components/map/nuke/nukeModel.js';
 
 const ok = []; const bad = [];
 const check = (c, l, e = '') => (c ? ok : bad).push(`${c ? 'PASS' : 'FAIL'} ${l}${e ? ` — ${e}` : ''}`);
@@ -147,6 +148,25 @@ check(blocks('**bold** and *thin*') === '<p><strong>bold</strong> and <em>thin</
 // The source is ours, but the renderer must still not be a hole.
 check(blocks('<img src=x onerror=alert(1)>') === '<p>&lt;img src=x onerror=alert(1)&gt;</p>',
   'raw HTML in the source is escaped, not executed', blocks('<img src=x>'));
+
+// ── 5. Part IX — Surviving a Nuclear Detonation ────────────────────────────
+// Its tables are expanded from the SAME model that draws the rings on every map, so the
+// checks here are that the expansion happened, that nothing raw leaks into any copy, and
+// that the diagram (the one non-text thing) is self-contained.
+const nukePart = BOOK.letters.find((l) => l.letter === 'IX');
+check(!!nukePart && nukePart.entries.length >= 10, 'Part IX (nuclear detonation) is in the book',
+  nukePart ? `${nukePart.entries.length} entries` : 'missing');
+check(BOOK.entries.some((e) => e.id === NUKE_MAP_ENTRY), 'the entry the app puts the "Open the blast map" button on exists', NUKE_MAP_ENTRY);
+check(!/\{\{nuke:/.test(BOOK.entries.map((e) => e.body).join('\n').replace(/\{\{nuke:diagram\}\}/g, '')), 'no unexpanded {{nuke:…}} marker is left in the book');
+check(!/\{\{nuke:/.test(toPlainText()), 'the plain-text copy has no marker (and no diagram line)');
+check(/<svg viewBox/.test(doc) && /Damage zones of a one-megaton air burst/.test(doc), 'the saved file carries the zones diagram, as inline SVG');
+const mt = Object.fromEntries(zonesFor({ kt: 1000, burst: 'air' }).map((z) => [z.id, z.radiusKm]));
+const near = (a, b) => Math.abs(a - b) < 1e-6;
+check(near(mt.moderate, 6.2) && near(mt.heavy, 2.4) && near(mt.light, 17) && near(mt.burn, 12), 'the 1 Mt radii are the published Glasstone & Dolan values (6.2 / 2.4 / 17 / 12 km)',
+  `${mt.moderate} / ${mt.heavy} / ${mt.light} / ${mt.burn}`);
+check(/6\.2 km \(3\.9 mi\)/.test(docText) && /17 km \(11 mi\)/.test(docText), 'the saved book quotes the same 1 Mt distances the map draws');
+check(search('fallout').some((e) => e.title.startsWith('Fallout')), 'searching "fallout" finds the fallout entry');
+check(search('shelter').some((e) => e.title.startsWith('Shelter Quality')), 'searching "shelter" finds Shelter Quality');
 
 function escapeHtml(s) {
   return s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));

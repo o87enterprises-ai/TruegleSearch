@@ -79,7 +79,7 @@ async function open(viewport, mobile, { expanded = true, human = false } = {}) {
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));");
   const asked = [];
   // Generic first: Playwright tries the LAST-registered matching route first.
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
   await ctx.route('**/api/news/**', (r) => {
     const u = new URL(r.request().url()); asked.push(u.pathname);
     const body = u.pathname.endsWith('/videos') ? { videos: VIDEOS, country: 'US' } : u.pathname.endsWith('/markets') ? MARKETS : { country: 'US', print: { local: [], world: [] }, markets: MARKETS };

@@ -10,43 +10,48 @@ pinned: false
 
 # Truegle OSINT service
 
-The Python-only half of Truegle's OSINT toolkit. See
-`docs/OSINT-SERVICE-PLAN.md` in the main repo for why it exists and what it
-deliberately does not do.
+Runs the extended OSINT packages (**PhoneInfoga**, **Sherlock**, **Maigret**, **Holehe**, **GHunt**, **Mosint**, plus **phonenumbers** and **dnstwist**) behind one Bearer-authenticated HTTP API so both Render and Vercel backends stay lightweight and $0.
 
-## Deploy
+## Option 1 — 100% Free Local + Cloudflare Tunnel (No Credit Card)
 
-1. Create a **private** Space at https://huggingface.co/new-space, SDK **Docker**.
-2. Push the contents of this directory to it (this README's frontmatter is what
-   tells Spaces to build the Dockerfile and expose port 7860).
-3. Space → **Settings → Variables and secrets** → add secret
-   `OSINT_SERVICE_TOKEN` with a long random value.
+```bash
+cd services/osint-python
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1  |  Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
 
-The service **refuses to start serving** without that token rather than run as
-an open OSINT API on a public URL.
+# Optional one-time GHunt login (stores session in ~/.malfrats)
+ghunt login
+
+# Generate a token and start the service locally
+export OSINT_SERVICE_TOKEN="replace-with-long-random-hex"
+uvicorn app:app --host 127.0.0.1 --port 7860
+
+# Expose over HTTPS to your Render/Vercel backend via free Cloudflare Tunnel:
+cloudflared tunnel --url http://localhost:7860
+```
+
+Set `OSINT_SERVICE_URL` to the `https://*.trycloudflare.com` URL and `OSINT_SERVICE_TOKEN` to the same token in Render/Vercel env vars.
+
+## Option 2 — Docker (Local or Free Container Host)
+
+```bash
+docker build -t truegle-osint services/osint-python
+docker run -d --name truegle_osint \
+  -p 7860:7860 \
+  -e OSINT_SERVICE_TOKEN="replace-with-long-random-hex" \
+  -v osint-ghunt-data:/tmp/.malfrats \
+  truegle-osint
+```
 
 ## Verify
 
 ```bash
-TOKEN=...   SPACE=https://<user>-<space>.hf.space
+TOKEN=...   URL=http://127.0.0.1:7860
 
-curl -s -H "Authorization: Bearer $TOKEN" $SPACE/health
+curl -s -H "Authorization: Bearer $TOKEN" $URL/health
 
-# Offline, instant, and strictly more than the Node side can produce —
-# the right first call to prove the wiring without waiting on any upstream.
-curl -s -X POST $SPACE/phone \
+curl -s -X POST $URL/phone \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"phone":"5416230460","region":"US"}'
 ```
-
-`/health` reports which libraries actually imported, so a partial build is
-visible immediately instead of surfacing later as an empty result.
-
-## Notes
-
-- Free Spaces sleep after extended inactivity — expect a cold start on the
-  first call. Never put this on a user's critical path.
-- Every endpoint takes `budget_ms` and returns `partial: true` rather than
-  running past it.
-- A well-formed request that fails upstream returns HTTP 200 with
-  `ok: false`, so the Node caller can treat it as one more settled promise.

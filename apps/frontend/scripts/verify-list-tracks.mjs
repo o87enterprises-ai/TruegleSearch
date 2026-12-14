@@ -37,7 +37,7 @@ await ctx.addInitScript(`localStorage.setItem('truegle_tutorials', JSON.stringif
   localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));
   if (!localStorage.getItem('truegle_playlists_v1')) localStorage.setItem('truegle_playlists_v1', ${JSON.stringify(JSON.stringify(SAVED))});`);
 
-await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [], results: [], videos: [], playlists: [] }) }));
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [], results: [], videos: [], playlists: [] }) }));
 for (const h of ['**/*youtube*.com/**', '**/*.ytimg.com/**']) await ctx.route(h, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }));
 
 const page = await ctx.newPage();

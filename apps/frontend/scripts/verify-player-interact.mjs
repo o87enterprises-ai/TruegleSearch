@@ -69,7 +69,20 @@ async function tubeContext() {
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_swipe_hint_seen', '1');"
     + "localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));");
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
+  await ctx.route('**/www.youtube-nocookie.com/embed/**', (r) => {
+    const id = new URL(r.request().url()).pathname.split('/').pop();
+    return r.fulfill({ status: 200, contentType: 'text/html', body: stub(id) });
+  });
+  await ctx.route('**/*.ytimg.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/gif', body: Buffer.from('R0lGODlhAQABAAAAACw=', 'base64') }));
+  return ctx;
+}
+async function tubeContext2() {
+  const ctx = await testContext(browser, { viewport: { width: 1366, height: 820 }, hasTouch: true });
+  await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
+    + "localStorage.setItem('truegle_swipe_hint_seen', '1');"
+    + "localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));");
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"keys":[]}' }));
   await ctx.route('**/www.youtube-nocookie.com/embed/**', (r) => {
     const id = new URL(r.request().url()).pathname.split('/').pop();
     return r.fulfill({ status: 200, contentType: 'text/html', body: stub(id) });
@@ -85,7 +98,7 @@ const nowPlaying = (page) => page.locator('iframe[src*="youtube-nocookie"]').fir
   const ctx = await testContext(browser, DESKTOP);
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));");
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
   // Registered AFTER the generic fallback above: Playwright tries the LAST
   // matching route first, so this specific one wins for /api/search.
   await ctx.route('**/api/search', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
@@ -209,6 +222,54 @@ const nowPlaying = (page) => page.locator('iframe[src*="youtube-nocookie"]').fir
   await ctx.close();
 }
 
+// ── C2. Tap-through: a TAP on the full-screen picture opens it for 3 s ─────
+// Owner, 2026-12-13: "when a user taps on the screen they should be able to
+// interact with the bottom layer. After a 3 second delay, a swipe on the
+// screen allows swiping forward and backward again." (A Reddit/X embed has no
+// command channel, so the old toggle button never showed for them.)
+{
+  const ctx = await tubeContext2();
+  const page = await ctx.newPage();
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  await openApp(page, `${BASE}${SHARE}`);
+  await until(() => page.locator('[data-share-gate]').count(), { what: 'the play door' });
+  await page.locator('[data-share-gate]').click();
+  await until(async () => (await nowPlaying(page)) === A, { what: 'the first clip', timeout: 8000 });
+  if (!(await page.evaluate('!!document.fullscreenElement'))) {
+    await page.locator('button[aria-label="Full screen"]').click().catch(() => {});
+  }
+  await until(() => page.locator('[data-swipe-sheet]').count(), { what: 'the swipe sheet (full screen)', timeout: 5000 }).catch(() => {});
+  const sheet = page.locator('[data-swipe-sheet]');
+  if (await sheet.count()) {
+    const b = await sheet.boundingBox();
+    // Lower-left of the band: clear of the HUD's centred Play/Pause (z-20)
+    // and the top-corner seek strips, so the touch lands on OUR sheet.
+    const c = [b.x + b.width * 0.25, b.y + b.height * 0.75];
+    const topEl = () => page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, c);
+    check(await topEl() !== 'IFRAME', 'before the tap: our swipe sheet covers the picture', await topEl());
+
+    await page.touchscreen.tap(...c);
+    await until(() => page.locator('[data-clickthrough-exit]').count(), { what: 'the interact pill after a tap', timeout: 3000 });
+    check(await topEl() === 'IFRAME', 'after a tap: the next touch reaches the embed itself', await topEl());
+    check(await page.locator('[data-clickthrough-countdown]').count() === 1, '…and a countdown shows the window closing');
+    // The label must never be the thing a press lands on (it used to be a
+    // button in the corner where YouTube keeps its own controls).
+    const pill = page.locator('[data-clickthrough-exit]');
+    check(await pill.evaluate((el) => getComputedStyle(el).pointerEvents) === 'none', '…the label itself takes no touches (pointer-events none)');
+    const pb = await pill.boundingBox();
+    const vw = page.viewportSize().width;
+    check(pb && pb.x > vw * 0.2 && pb.x + pb.width < vw * 0.8, '…and sits top-centre, clear of the corners where YouTube keeps its buttons', pb ? `x ${Math.round(pb.x)}–${Math.round(pb.x + pb.width)} of ${vw}` : 'none');
+
+    await page.waitForTimeout(3300);
+    check(await page.locator('[data-clickthrough-exit]').count() === 0, '3 s later: the interact pill is gone by itself');
+    check(await topEl() !== 'IFRAME', '…and our swipe sheet is back over the picture', await topEl());
+  } else {
+    check(false, 'swipe sheet present in full screen', 'headless Chromium may have refused full screen');
+  }
+  check(errs.length === 0, 'nothing threw', errs.join(' | ') || 'clean');
+  await ctx.close();
+}
+
 // ── D. Reels (desktop): buttons AND the wheel change the video ─────────────
 {
   const id = (seed, n) => `${seed.replace(/[^a-z]/gi, '').slice(0, 6).padEnd(6, 'x')}${String(n).padStart(5, '0')}`;
@@ -225,7 +286,7 @@ const nowPlaying = (page) => page.locator('iframe[src*="youtube-nocookie"]').fir
   for (const host of ['**/*youtube*.com/**', '**/*tiktok.com/**', '**/*ytimg.com/**']) {
     await ctx.route(host, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }));
   }
-  await ctx.route('**/api/**', (route) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (route) => {
     const u = new URL(route.request().url());
     let body = {}; try { body = JSON.parse(route.request().postData() || '{}'); } catch { /* GET */ }
     if (u.pathname === '/api/search') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, results: /#shorts/.test(body.query) ? webRows(body.query) : [] }) });

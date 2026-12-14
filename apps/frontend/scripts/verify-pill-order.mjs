@@ -41,7 +41,7 @@ const ctx = await testContext(browser, { viewport: { width: 1280, height: 900 } 
 await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
   + "localStorage.setItem('truegle_pill_mode_pref', 'tube'); localStorage.setItem('truegle_last_search_pill', 'tube');"
   + "localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));");
-await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"videos":[]}' }));
+await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"videos":[]}' }));
 const page = await ctx.newPage();
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 await openApp(page, `${BASE}/`);

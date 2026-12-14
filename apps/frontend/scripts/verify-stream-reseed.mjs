@@ -5,7 +5,7 @@ const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1300, height: 1000 } });
 const calls = [];
 const vid = (q, i) => { const id = `${q.replace(/\W/g, '').slice(0, 6)}${i}`.padEnd(11, 'x').slice(0, 11); return { title: `${q} - Song ${i}`, url: `https://www.youtube.com/watch?v=${id}`, iframeSrc: `https://www.youtube-nocookie.com/embed/${id}`, image: `https://img.youtube.com/vi/${id}/hqdefault.jpg`, channel: `${q} - Topic`, category: 'videos' }; };
-await p.route('**/api/**', (r) => {
+await p.route(/^https?:\/\/[^/]+\/api\//, (r) => {
   const u = r.request().url();
   let body = { success: true, results: [] };
   if (u.includes('/api/search')) {

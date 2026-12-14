@@ -47,7 +47,7 @@ const RESULTS = {
 
 async function open(path) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  await ctx.route('**/api/**', (r) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     const u = r.request().url();
     if (u.includes('/api/search')) {
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(RESULTS) });

@@ -10,7 +10,7 @@ import LegalPage, { LegalSection } from '../components/LegalPage';
  */
 
 const PrivacyPolicy = () => (
-  <LegalPage title="Privacy Policy" lastUpdated="November 19, 2026">
+  <LegalPage title="Privacy Policy" lastUpdated="December 8, 2026">
     <p>
       Truegle Search ("Truegle", "we", "us") is a privacy-first search engine. This
       policy explains what information we do and do not collect when you use{' '}
@@ -53,6 +53,29 @@ const PrivacyPolicy = () => (
         results, no affiliate placements, and no ad-network code. There are no advertising
         partners, so none can set cookies, read this page, or receive anything about you. This
         is enforced by an automated check that fails our build if ad-network code reappears.
+      </p>
+    </LegalSection>
+
+    <LegalSection heading="Nearby location sharing (Android app)">
+      <p>
+        Off unless you pair with another phone and choose to share. While sharing, your GPS
+        positions are recorded on your phone and sent <strong>encrypted, directly over
+        Bluetooth</strong>, to that person only. They never reach our servers. Trails older than
+        24 hours are dropped, and you can clear them at any time. The person you share with keeps
+        what they received on their own phone. If your phone backs up app data, the backup may
+        include these trails. While you share, the app runs a background service with a visible
+        notification (and a Stop button) so sharing continues with the screen off.
+      </p>
+    </LegalSection>
+
+    <LegalSection heading="Emergency board and relay (Android app)">
+      <p>
+        When Nearby is on, your phone may carry short posts from other phones and hand them to
+        phones it meets, so they can travel further than one Bluetooth hop. Posts on the emergency
+        board are <strong>public</strong>: every phone that carries one can read it, together with
+        who posted it (a random device code, not your name) and when. Posts you make are kept on
+        your phone for up to 24 hours and handed to nearby phones; we never receive them. You can
+        clear the board at any time, but copies already carried by other phones are theirs.
       </p>
     </LegalSection>
 

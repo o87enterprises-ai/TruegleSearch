@@ -40,7 +40,7 @@ async function open({ history = [], pill = 'blue', phone = true } = {}) {
     localStorage.setItem('truegle_swipe_hint_seen', '1'); localStorage.setItem('truegle_pill_mode_pref', '${pill}');
     localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));
     if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); ${history.length ? `localStorage.setItem('truegle_recent_searches', ${JSON.stringify(JSON.stringify(history))});` : ''} }`);
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"videos":[],"response":"ok","content":"ok"}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[],"videos":[],"response":"ok","content":"ok"}' }));
   const page = await ctx.newPage();
   const errs = []; page.on('pageerror', (e) => errs.push(e.message));
   return { ctx, page, errs };

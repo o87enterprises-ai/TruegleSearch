@@ -112,7 +112,7 @@ Manual steps:
 ## 4. API health check
 
 Run the backend and verify:
-- `GET /api/health` → `{ status: "OK" }`
+- `GET /api/health` → `{ status: "OK", database: "healthy" }`. Always HTTP 200 (Render's `healthCheckPath`); if the DB is down the body says `status: "DEGRADED"` — alert on the body, not the status code.
 - `GET /api/search/health` → per-provider search health
 
 Provider keys are configured in `apps/backend/config/env.js` (env vars). Confirm which of these are set

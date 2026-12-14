@@ -14,6 +14,7 @@
 // link above still works.
 //   short: https://truegle.info/#move=<id>.<key>
 
+import { shareOrigin } from './shareOrigin';
 import { playlists, upsertImportedPlaylist } from './playlists';
 import { vaultTier, findVault } from './vault';
 import api from '../services/api';
@@ -57,7 +58,7 @@ export async function exportProfile(onlyId) {
   return PREFIX + toB64(await pipe(bytes, new CompressionStream('deflate-raw')));
 }
 
-export const profileLink = (code) => `${window.location.origin}/${PROFILE_HASH}${code}`;
+export const profileLink = (code) => `${shareOrigin()}/${PROFILE_HASH}${code}`;
 
 /** Parses a code (or a whole link) without applying it. Throws on anything unreadable. */
 export async function readProfile(input) {
@@ -95,7 +96,7 @@ export async function shortProfileLink(code) {
   blob.set(iv); blob.set(ct, iv.length);
   const { data } = await api.post('/move', { blob: toB64(blob) });
   const raw = new Uint8Array(await crypto.subtle.exportKey('raw', key));
-  return `${window.location.origin}/${MOVE_HASH}${data.id}.${toB64(raw)}`;
+  return `${shareOrigin()}/${MOVE_HASH}${data.id}.${toB64(raw)}`;
 }
 
 /** The best link we can make: short if the server answers, otherwise the long self-contained one. */

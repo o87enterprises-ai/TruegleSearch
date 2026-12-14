@@ -35,7 +35,7 @@ async function context() {
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));"
     + "localStorage.setItem('truegle_swipe_hint_seen', '1');");
   // Generic first: Playwright tries the LAST registered match first.
-  await ctx.route('**/api/**', (r) => {
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => {
     const u = new URL(r.request().url());
     let body = {};
     try { body = JSON.parse(r.request().postData() || '{}'); } catch { /* GET */ }

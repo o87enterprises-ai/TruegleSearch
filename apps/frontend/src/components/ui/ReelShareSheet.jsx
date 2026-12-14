@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, Check, Copy, Share2, ShieldCheck, Smartphone } from 'lucide-react';
 import { PLATFORMS } from '../../config/sharePlatforms';
+import { DONATE_LINE } from '../../config/donate';
 
 // Share a reel out to the rest of the internet as a Truegle player link.
 //
@@ -39,7 +40,7 @@ export default function ReelShareSheet({ open, onClose, link, title, platform })
 
   if (!open || !link) return null;
 
-  const text = `${title || 'Watch this'} — on Truegle`;
+  const text = `${title || 'Watch this'} — on Truegle\n${DONATE_LINE}`;
 
   const nativeShare = async () => {
     try {

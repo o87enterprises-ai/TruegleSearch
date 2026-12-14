@@ -20,6 +20,9 @@
 # target sidesteps both; _headers sets its Content-Type since Pages can't
 # infer one without an extension.
 
+# Donations. Paste the Stripe Payment Link here - the only place it lives.
+/donate           https://donate.stripe.com/6oU14n6F64H9bM54mi2go01  302
+
 /search           /_index  200
 /search/*         /_index  200
 /chat             /_index  200
@@ -28,6 +31,7 @@
 /v/*              /_index  200
 /shorts           /_index  200
 /tube             /_index  200
+/embed/player     /_index  200
 /l                /_index  200
 /extract          /_index  200
 /feed             /_index  200
@@ -53,6 +57,7 @@
 /guide            /_index  200
 /offline          /_index  200
 /nearby           /_index  200
+/arcade           /_index  200
 /rewards          /_index  200
 
 # Retired 2026-09-28: Truegle carries no ads (docs/AD-POLICY.md), so the ad-sales

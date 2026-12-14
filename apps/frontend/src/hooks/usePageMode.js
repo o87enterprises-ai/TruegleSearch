@@ -25,7 +25,7 @@ export function usePageMode() {
   // /shorts redirects to Tube; this only colours the frame for the instant
   // before the redirect lands, so it should be Tube's colour, not OSINT's.
   if (pathname === '/shorts') return 'tube';
-  if (pathname === '/tube') return 'tube';
+  if (pathname === '/tube' || pathname === '/embed/player') return 'tube';
   // /feed/tube is TUBE, not Feed — it is Tube's content on the feed layout, and
   // it sets mode="tube" on the shell itself, so anything reading the page mode
   // for chrome has to agree or the two disagree on screen. Checked BEFORE the

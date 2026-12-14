@@ -55,7 +55,7 @@ const ROW = ['fb', 'rd', 'tx', 'gh'];
 async function open(viewport, mobile, path) {
   const ctx = await testContext(browser, { viewport, isMobile: mobile, hasTouch: mobile });
   await ctx.addInitScript("localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));");
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"data":[],"results":[]}' }));
   await ctx.route('**/api/social/feed', (r) => r.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ results: POSTS, errors: {}, nextCursor: {} }),

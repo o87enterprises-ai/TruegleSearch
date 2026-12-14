@@ -40,7 +40,7 @@ const browser = await launchChromium();
  */
 async function pageWith({ permission = 'prompt', errorCode = 0, noGeo = false }) {
   const ctx = await browser.newContext();
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   const page = await ctx.newPage();
   await page.addInitScript(({ permission: perm, errorCode: code, noGeo: none }) => {
     if (none) {
@@ -147,7 +147,7 @@ const ask = (page) => page.evaluate(async () => {
 // Safari user into a "you blocked us" message.
 {
   const ctx = await browser.newContext();
-  await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   const page = await ctx.newPage();
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'geolocation', {

@@ -53,6 +53,7 @@ User-agent: CCBot
 Allow: /
 
 # LLMs.txt: https://truegle.info/llms.txt
+# Support Truegle: https://truegle.info/donate
 # AI Licensing Policy: https://truegle.info/ai-licensing
 # Answer engines (search + user-initiated fetch) are unrestricted. Training/bulk
 # crawlers: free tier 10 requests/day per IP; commercial use requires a license.

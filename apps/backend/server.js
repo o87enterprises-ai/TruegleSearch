@@ -8,6 +8,7 @@ require('dotenv').config();
 const config = require('./config/env');
 const { generalLimiter, authLimiter, mapsLimiter, suspiciousBotLimiter, apiClientLimiter, searchLimiter } = require('./middleware/rateLimit');
 const { botDetection, blockBadBots } = require('./middleware/botDetection');
+const { isAllowedOrigin, corsRejection } = require('./middleware/corsOrigins');
 const { privacyMiddleware, noTrackMiddleware, searchPrivacyMiddleware } = require('./middleware/privacy');
 const { securityHeaders, contentPolicyMiddleware } = require('./middleware/security');
 const { attributionMiddleware } = require('./middleware/attribution');
@@ -21,38 +22,18 @@ const PORT = config.port;
 // (and req.ip / secure cookies) read the real client IP from X-Forwarded-For.
 app.set('trust proxy', 1);
 
-// CORS - must run before all other middleware
-const ALLOWED_ORIGINS = [
-  config.frontendUrl,
-  'http://localhost:3000',
-  'http://localhost:5173',
-  'http://localhost:3001',
-  'https://trumpafi.online',
-  'https://www.trumpafi.online',
-  'https://truegle.info',
-  'https://www.truegle.info',
-  // The Android app (Capacitor, apps/android) serves its bundled web build from this origin.
-  'https://localhost',
-  /\.ngrok-free\.app$/,
-  /\.ngrok\.io$/,
-  /\.vercel\.app$/,
-  /\.pages\.dev$/,
-].filter(Boolean);
-
+// CORS - must run before all other middleware. The allow-list and the reasoning behind
+// it live in middleware/corsOrigins.js (no wildcards on hosts anyone can publish to).
 const corsOptions = {
   origin: function (origin, callback) {
-    if (!origin) {
+    if (isAllowedOrigin(origin, {
+      frontendUrl: config.frontendUrl,
+      isProduction: process.env.NODE_ENV === 'production',
+    })) {
       return callback(null, true);
     }
-    const isAllowed = ALLOWED_ORIGINS.some((allowed) =>
-      allowed instanceof RegExp ? allowed.test(origin) : allowed === origin
-    );
-    if (isAllowed) {
-      callback(null, true);
-    } else {
-      logger.warn(`CORS blocked origin: ${origin}`);
-      callback(new Error('Not allowed by CORS'));
-    }
+    logger.warn(`CORS blocked origin: ${String(origin).slice(0, 120)}`);
+    callback(corsRejection(origin));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH', 'HEAD'],
@@ -156,6 +137,7 @@ app.use(requestLogger(logger.stream));
 // Ngrok bypass header
 app.use((req, res, next) => {
   res.setHeader('ngrok-skip-browser-warning', 'true');
+  res.setHeader('Link', '<https://truegle.info/donate>; rel="payment"');
   next();
 });
 
@@ -163,8 +145,11 @@ app.use((req, res, next) => {
 app.use('/api/payment/webhook', express.raw({ type: 'application/json' }));
 
 // Body parsing middleware
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
+// 10mb was the old JSON ceiling on every route, unauthenticated, held in memory.
+// The biggest legitimate body is a shared thread (256 KB, services/ShareService.js);
+// audio uploads go through multer, not this parser.
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb', parameterLimit: 1000 }));
 
 // Serve static files from public directory (for test.html)
 app.use(express.static('public'));
@@ -266,15 +251,22 @@ app.get(['/', '/api'], (req, res) => {
 // Health check endpoint
 app.get('/api/health', async (req, res) => {
   try {
-    const dbStatus = await database.healthCheck();
+    const db = await database.healthCheck();
+    const healthy = db.status === 'healthy';
 
+    // Always HTTP 200: Render's healthCheckPath is this route, and a non-200 during a
+    // brief database blip would fail the deploy / restart the service. The BODY is the
+    // signal — uptime monitors should alert on status !== 'OK'. Only the state word is
+    // exposed, never the driver's error message.
     res.status(200).json({
-      status: 'OK',
+      status: healthy ? 'OK' : 'DEGRADED',
+      database: db.status,
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
     res.status(200).json({
       status: 'DEGRADED',
+      database: 'unknown',
       timestamp: new Date().toISOString(),
     });
   }
@@ -347,6 +339,7 @@ app.use('/api/unsplash', require('./routes/unsplash'));
 app.use('/api/osint-tools', require('./routes/osint-proxy'));
 app.use('/api/payment', require('./routes/payment'));
 app.use('/api/extract', require('./routes/extract'));
+app.use('/api/link', require('./routes/link'));
 app.use('/api/share', require('./routes/share'));
 app.use('/api/move', require('./routes/moveLists'));
 app.use('/api/reels', require('./routes/reels'));
@@ -366,6 +359,13 @@ app.use('*', (req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
+  // A browser from an origin we don't allow. Already warned about once in the cors()
+  // origin check; answering it as a server error (500 + error log) was misleading and
+  // let any such page fill the error log.
+  if (err.corsRejected) {
+    return res.status(403).json({ error: 'Forbidden', message: 'Origin not allowed' });
+  }
+
   logger.logError(err, req);
 
   if (err.type === 'entity.parse.failed') {
