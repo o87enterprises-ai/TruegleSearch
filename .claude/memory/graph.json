@@ -5258,6 +5258,14 @@
         "body": "Full frontend vitest prints 'requestAnimationFrame is not defined' unhandled errors (Prism/LaserFlow/BackgroundAnimation schedule frames after jsdom teardown). 0-5 per run, all tests still pass; exists without any 2026-12-13 changes.",
         "ts": "2026-12-13",
         "created": "2026-12-13"
+      },
+      "ops-shallow-clone-and-handoff-2026-12-14": {
+        "Id": "ops-shallow-clone-and-handoff-2026-12-14",
+        "Type": "fact",
+        "Label": "New containers clone SHALLOW (merge says 'unrelated histories'): run git fetch --unshallow; HANDOFF.md is now one consolidated file",
+        "body": "2026-12-14 (new cloud container): origin/main was fetched with ~91 commits, so 'git merge origin/main' failed with 'refusing to merge unrelated histories' although history is intact. FIX: git rev-parse --is-shallow-repository -> git fetch --unshallow origin, then merge normally. Files outside the repo (e.g. scratchpad merge scripts) do not survive a container change. Also main consolidated HANDOFF.md (#278): ONE lean file (state of the world / open tasks / future / procedures), not a diary: when finishing a task delete its line and mem.mjs done; do not re-add session-log sections. PR #147 (memory-only) conflicts every time other sessions push memory/HANDOFF to main; graph.json merges by id with a small 3-way script (nodes[type][id], edges[rel][key]; take the side that changed; report ids both changed), HANDOFF conflicts: take main's and re-apply only still-true corrections.",
+        "ts": "2026-12-14",
+        "created": "2026-12-14"
       }
     }
   },
