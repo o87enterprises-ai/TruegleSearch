@@ -2832,6 +2832,14 @@
         "body": "Owner chose laptops/tablets/iPhone first. Manifest orientation lock removed; id, launch_handler, install screenshots added; layout audit npm run devices:audit shows no overflow 390-1920px. Open: pinch-zoom blocked by viewport meta, maskable icon crops wordmark. Owner still hasn't answered the unsigned-desktop/$0 question.",
         "ts": "2026-12-15",
         "created": "2026-12-15"
+      },
+      "pinch-zoom-2026-12-15": {
+        "Id": "pinch-zoom-2026-12-15",
+        "Type": "decision",
+        "Label": "Pinch-zoom restored",
+        "body": "Removed user-scalable=no/maximum-scale from index.html viewport (WCAG 1.4.4). index.css @media (pointer:coarse) forces input/select/textarea to 16px !important so iOS focus-zoom does not fire (maximum-scale=1 used to hide it). Guarded by src/viewport.test.js and devices:audit. public/doom/index.html still locked on purpose. Not yet tested on a real iPhone.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
       }
     },
     "thread": {

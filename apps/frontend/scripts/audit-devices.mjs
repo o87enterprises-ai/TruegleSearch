@@ -41,6 +41,10 @@ for (const [name, d] of DEVICES) {
       })()`);
       const over = r.sw > r.vw + 2;
       if (over) problems++;
+      if (hasTouch) { // iOS zooms the page into a focused field under 16px
+        const small = await page.evaluate(`[...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit]):not([type=color]), select, textarea')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16 && e.getBoundingClientRect().width > 0).map((e) => e.tagName.toLowerCase() + ':' + (e.placeholder || e.getAttribute('aria-label') || e.name || '?').slice(0, 24))`);
+        if (small.length) { problems++; console.log(`SMALL ${name.padEnd(17)} ${path.padEnd(16)} fields under 16px: ${small.join(', ')}`); }
+      }
       console.log(`${over ? 'OVER' : 'ok  '} ${name.padEnd(17)} ${path.padEnd(16)} scrollW=${r.sw} viewW=${r.vw}${over ? ' ' + r.wide.join(' | ') : ''}`);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}${path.replace(/[^a-z0-9]+/gi, '_')}.png` });
     } catch (e) { problems++; console.log(`ERR  ${name} ${path}: ${String(e.message).split('\n')[0]}`); }

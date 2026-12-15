@@ -7,7 +7,7 @@
 - [x] 2.1 Remove `orientation: portrait-primary` from the manifest; add `id`, `launch_handler`, install screenshots (guarded by `manifest.test.js`)
 - [x] 2.2 Layout audit (`npm run devices:audit`): 6 pages x 5 sizes, no overflow, nothing to fix
 - [ ] 2.2b Keyboard and gamepad focus pass (belongs with Tier 1 remote mode, 3.2)
-- [ ] 2.2c Pinch-zoom: viewport meta has `user-scalable=no, maximum-scale=1`, which blocks zoom for low-vision users on tablets and laptops. Needs a decision: iOS zooms into inputs under 16px, so inputs must be checked first
+- [x] 2.2c Pinch-zoom restored: viewport tag no longer blocks zoom; touch text fields forced to 16px so iPhone does not zoom into them (`viewport.test.js`, `devices:audit` checks fields). `public/doom/index.html` keeps its own lock (a game page, left alone)
 - [x] 2.3 Per-platform install copy already exists in `InstallTruegle.jsx` (iPhone, Android, Safari on Mac, Firefox, Edge, Chrome); no change needed
 - [ ] 2.4 Check the maskable icon: `/truegle.png` is used for both `any` and `maskable`, so Android may crop the wordmark. Needs a padded icon
 

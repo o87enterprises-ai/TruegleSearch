@@ -5,7 +5,10 @@
     <!-- The square logo, not the 1200x630 OG card — that wide card was what
          the phone was cropping into a home-screen icon. -->
     <link rel="icon" type="image/png" href="/truegle.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+    <!-- Pinch-zoom stays ON (WCAG 1.4.4): no user-scalable=no / maximum-scale. The old lock was also
+         what stopped iPhone zooming into small text boxes; index.css now keeps every field at 16px
+         on touch screens instead, so that zoom never fires. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Truegle is a private, unbiased search engine with no tracking. Explore video, social feeds, and isolated perspectives in one secure, transparent experience." />
     <meta name="keywords" content="Truegle, unbiased search, private search engine, no tracking search, anonymous browsing, OSINT tools, True Tube, video search, social feed, Wonderland, perspective search, zero AI search, green search, self-hosted search, SearXNG, multiple perspectives, privacy search" />
     <meta name="author" content="Truegle Team" />
