@@ -22,4 +22,13 @@ describe('web app manifest fits every device', () => {
       expect(() => readFileSync(pub(s.src))).not.toThrow();
     }
   });
+
+  it('uses dedicated padded maskable icons, not the full-bleed logo (circle crops clip the wordmark)', () => {
+    const maskable = manifest.icons.filter((i) => i.purpose === 'maskable');
+    expect(maskable.length).toBeGreaterThan(0);
+    for (const i of maskable) {
+      expect(i.src).not.toBe('/truegle.png');
+      expect(() => readFileSync(pub(i.src))).not.toThrow();
+    }
+  });
 });

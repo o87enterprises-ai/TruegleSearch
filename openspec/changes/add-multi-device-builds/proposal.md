@@ -25,7 +25,7 @@ installs can ship ahead of the radio work.
   for Windows, macOS and Linux. Needed mainly for a desktop Bluetooth relay; plain use is already
   covered by Tier 0. Unsigned builds show a one-time OS warning. macOS signing needs the Apple
   account below.
-- **Tier 3, native iPhone / iPad app ($99/yr, NOT approved).** Listed so the cost is visible. Needs
+- **Tier 3, native iPhone / iPad app ($99/yr). WON'T DO: the owner pays for nothing (`NO-PAYMENT.md`).** Listed so the cost is visible. Needs
   the owner's explicit spend approval, and App Store review is likely to scrutinise the adult-content
   toggle and the OSINT tools. iOS background Bluetooth is also too limited for a relay node.
 - **Tier 4, Samsung / LG smart TVs (viewer only, lowest priority).** A web wrapper for Tizen and

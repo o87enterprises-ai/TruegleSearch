@@ -18,16 +18,17 @@ const DEVICES = [
   ['tablet-landscape', { width: 1180, height: 820, isMobile: true, hasTouch: true }],
   ['laptop', { width: 1366, height: 768 }],
   ['desktop', { width: 1920, height: 1080 }],
+  ['tv-1080p', { width: 1920, height: 1080, tv: true }], // Fire TV / Android TV: remote mode, 125% type
 ];
 const PAGES = ['/', '/search?q=test', '/feed', '/tube', '/tools', '/settings'];
 const SHOTS = process.env.SHOTS_DIR;
 let problems = 0;
 
 for (const [name, d] of DEVICES) {
-  const { isMobile, hasTouch, ...viewport } = d;
+  const { isMobile, hasTouch, tv, ...viewport } = d;
   const ctx = await testContext(browser, { viewport, isMobile, hasTouch });
   await ctx.addInitScript(`localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));
-    localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));`);
+    localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));${tv ? "localStorage.setItem('truegle_tv', '1');" : ''}`);
   await ctx.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [], results: [], videos: [] }) }));
   for (const path of PAGES) {
     const page = await ctx.newPage();
