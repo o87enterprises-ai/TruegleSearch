@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X, Smartphone, Search, MessageCircle, Copy, Check, ChevronDown, Download } from 'lucide-react';
+import { X, Smartphone, Search, MessageCircle, Copy, Check, ChevronDown, Download, Tv } from 'lucide-react';
 import ApkDownload from './ApkDownload';
 import IosDownload from './IosDownload';
-import { showApkLink } from '../../utils/apk';
+import { showApkLink, APK_URL } from '../../utils/apk';
 import { showIosLink } from '../../utils/ios';
 import { useInstallState, promptInstall } from '../../utils/installPrompt';
 import { copyText } from '../../utils/clipboard';
@@ -209,6 +209,20 @@ export default function InstallTruegle() {
                   <ApkDownload />
                 </Section>
               )}
+
+              {/* Shown on EVERY device: a Fire Stick has no good way to type a long address, so people
+                  open this on a laptop or phone, copy the link, and enter it on the stick. */}
+              <Section id="tv" open={section === 'tv'} onToggle={toggle} icon={Tv} accent="#06b6d4"
+                title="Fire Stick, Fire TV & Android TV" subtitle="Free app, remote-friendly, no account">
+                <Steps items={[
+                  'On the TV, install “Downloader” from the app store (free).',
+                  'In Settings, allow “Install unknown apps” for Downloader.',
+                  'Open Downloader, type the address below, then choose Install.',
+                  'Open Truegle from your apps row. Use the arrow keys and OK on your remote.',
+                ]} />
+                <CopyField value={APK_URL} label="the Truegle app download address" />
+                <p className="mt-2 text-white/40">Works on Fire OS 6 and newer (most sticks from about 2017) and Android TV 6+.</p>
+              </Section>
 
               {showIosLink() && (
                 <Section id="ios" open={section === 'ios'} onToggle={toggle} icon={Download} accent="#f97316"
