@@ -20,7 +20,7 @@ const express = require('express');
 const logger = require('../utils/logger');
 const TopFeedCache = require('../services/TopFeedCache');
 const ContentLang = require('../services/ContentLang');
-const { PREWARM_REQUEST, TOP_NETWORKS, pillRequest } = require('../config/topFeed');
+const { PREWARM_REQUEST, VIBES_REQUEST, TOP_NETWORKS, pillRequest } = require('../config/topFeed');
 const { isRefreshHour, epochId } = require('../utils/cacheEpoch');
 
 const router = express.Router();
@@ -35,14 +35,18 @@ const PILL_BUDGET_MS = 20 * 1000;
 async function prewarmPills(build, { force, now }) {
   const started = Date.now();
   const out = {};
+  // Vibes first: the landing's Top tab always shows the light-hearted posts.
   for (const network of TOP_NETWORKS) {
-    if (Date.now() - started > PILL_BUDGET_MS) { out[network] = 'skipped'; continue; }
-    const req = pillRequest(network);
-    try {
-      out[network] = (await TopFeedCache.refreshOne(req, () => build(req), { force, now })).status;
-    } catch (err) {
-      out[network] = 'failed';
-      logger.warn(`Pill refresh failed for ${network}:`, err.message);
+    for (const vibes of [true, false]) {
+      const name = vibes ? `${network}:vibes` : network;
+      if (Date.now() - started > PILL_BUDGET_MS) { out[name] = 'skipped'; continue; }
+      const req = pillRequest(network, vibes);
+      try {
+        out[name] = (await TopFeedCache.refreshOne(req, () => build(req), { force, now })).status;
+      } catch (err) {
+        out[name] = 'failed';
+        logger.warn(`Pill refresh failed for ${name}:`, err.message);
+      }
     }
   }
   return out;
@@ -74,9 +78,10 @@ router.get('/refresh-top-feed', async (req, res) => {
     const { buildFeedPayload } = require('./social');
     // Annotated with each post's language exactly as a visitor's build is.
     const build = async (r) => ContentLang.annotate(await buildFeedPayload({
-      q: r.query, requestedPlatforms: r.platforms, cur: r.cursor, limit: r.limit, allowAdult: r.adult,
+      q: r.query, requestedPlatforms: r.platforms, cur: r.cursor, limit: r.limit, allowAdult: r.adult, vibes: !!r.vibes,
     }));
     const result = await TopFeedCache.refreshTop(() => build(PREWARM_REQUEST), { force, now });
+    result.vibes = (await TopFeedCache.refreshOne(VIBES_REQUEST, () => build(VIBES_REQUEST), { force, now })).status;
     result.pills = await prewarmPills(build, { force, now });
     await TopFeedCache.prune();
     logger.info('Top feed refresh', result);

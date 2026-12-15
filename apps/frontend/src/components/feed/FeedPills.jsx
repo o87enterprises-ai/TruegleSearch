@@ -2,6 +2,7 @@ import { Shuffle } from 'lucide-react';
 import { MODE_COLORS } from '../../config/modeTheme';
 import { TABS, TOP_SERVER_IDS, NETWORK_LABELS } from '../../hooks/useFeedTabs';
 import CreatorChips from './CreatorChips';
+import VibesToggle from './VibesToggle';
 import FeedFilters from './FeedFilters';
 import { normalizeFilters } from '../../utils/feedFilters';
 
@@ -63,6 +64,7 @@ export default function FeedPills({ t, dataPrefix = 'feed' }) {
               </button>
             );
           })}
+          <VibesToggle on={t.vibesOn} onChange={t.setVibesOn} locked={t.lockVibes} />
           <button
             type="button"
             data-landing-feed-shuffle=""

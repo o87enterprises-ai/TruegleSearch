@@ -2792,6 +2792,22 @@
         "body": "Live API: only Bluesky/Mastodon/Lemmy send a numeric score so they fill the first 60 posts; Reddit/TikTok/FB/IG/X have score null and follow. Reddit blocked so no counts. Owner to pick: 1 interleave ~3:1 (recommended), 2 keep, 3 strict. See HANDOFF.md section C.",
         "ts": "2026-12-14",
         "created": "2026-12-14"
+      },
+      "top-aggregate-2026-12-15": {
+        "Id": "top-aggregate-2026-12-15",
+        "Type": "decision",
+        "Label": "Landing Top = aggregate",
+        "body": "Owner 2026-12-15: Top tab is social networks + Creators + News video + Markets video, round-robin ONE CARD PER GROUP (utils/roundRobin.js roundRobinGroups), not per source. Server splits the request: only the social half is cached (TopFeedCache), other lanes live. Picking a network pill still narrows to that network.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
+      },
+      "vibes-filter-2026-12-15": {
+        "Id": "vibes-filter-2026-12-15",
+        "Type": "decision",
+        "Label": "Vibes = light-hearted social feed",
+        "body": "Owner 2026-12-15: landing Top's social cards are ALWAYS Vibes (funny/wholesome/epic, no politics/bad news); /feed gets a Vibes switch (default off) on Top and the Soc category. Social lanes ONLY: never News, Markets, Creators, Tube. Implementation: backend/services/VibeFilter.js (vibe seeds + whole-word blocklist, applied AFTER cache; cache key gains v:1). Reddit allowlist is by search seed (subreddit names), not direct subreddit reads, because Reddit blocks our server IP.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
       }
     },
     "thread": {
@@ -3532,6 +3548,15 @@
         "status": "open",
         "ts": "2026-12-14",
         "created": "2026-12-14"
+      },
+      "promote-own-projects": {
+        "Id": "promote-own-projects",
+        "Type": "thread",
+        "Label": "Brainstorm ethical self-promotion of owner's projects",
+        "body": "Owner asked 2026-12-15 to brainstorm an ethical way to promote their own projects on Truegle and in robots.txt/llms.txt for AI. NOT started; discuss before building. Must respect docs/AD-POLICY.md (no ads) so it must be clearly labelled, not paid placement.",
+        "status": "open",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
       }
     },
     "entity": {
@@ -5245,5 +5270,5 @@
       }
     }
   },
-  "updated": "2026-12-14"
+  "updated": "2026-12-15"
 }

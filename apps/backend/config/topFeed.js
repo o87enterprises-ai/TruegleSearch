@@ -1,5 +1,7 @@
 // What the "top posts" cache covers. KEPT IN SYNC BY HAND with the frontend's
-// Top tab (apps/frontend/src/hooks/useFeedTabs.js TOP_NETWORKS and FALLBACK_SEEDS);
+// Top tab (apps/frontend/src/hooks/useFeedTabs.js TOP_NETWORKS and FALLBACK_SEEDS).
+// Top is now an AGGREGATE (social + creators + news + markets): POST /api/social/feed
+// splits it, caches only the social half (this file) and builds the rest live;
 // apps/frontend/scripts/verify-landing-cards.mjs fails if the landing's real
 // request drifts from PREWARM_REQUEST below.
 //
@@ -21,9 +23,13 @@ const PREWARM_REQUEST = Object.freeze({
   adult: false,
 });
 
+// The landing's Top tab always shows the light-hearted (Vibes) social posts, so its
+// social half is pre-built too (owner, 2026-12-15). Same shape, vibes on.
+const VIBES_REQUEST = Object.freeze({ ...PREWARM_REQUEST, vibes: true });
+
 // The request a visitor makes when they pick ONE network pill under Top (Instagram,
 // TikTok, ...): the same shape as PREWARM_REQUEST narrowed to that network. Pre-built
 // each morning too, so a pill click is a cache hit rather than a live scrape.
-const pillRequest = (network) => Object.freeze({ ...PREWARM_REQUEST, platforms: [network] });
+const pillRequest = (network, vibes = false) => Object.freeze({ ...PREWARM_REQUEST, platforms: [network], ...(vibes ? { vibes: true } : {}) });
 
-module.exports = { TOP_NETWORKS, FALLBACK_SEEDS, PREWARM_REQUEST, pillRequest };
+module.exports = { TOP_NETWORKS, FALLBACK_SEEDS, PREWARM_REQUEST, VIBES_REQUEST, pillRequest };
