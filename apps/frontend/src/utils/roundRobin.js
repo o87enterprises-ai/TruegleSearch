@@ -57,6 +57,30 @@ export function roundRobin(bySource, { shuffle = true, rng = Math.random } = {})
   return out;
 }
 
+/**
+ * GROUPS, ONE CARD EACH IN TURN (owner, 2026-12-15 — the aggregate Top tab).
+ *
+ * Top mixes eleven social networks with one Creators, one News and one Markets
+ * lane. Round-robin by SOURCE would make three cards in four social. This rounds
+ * the sources inside each group first (so a group is as fair as it ever was), then
+ * rounds the GROUPS: a social post, a creator upload, a headline, a market item,
+ * again, again. A group that runs dry simply stops contributing.
+ *
+ * @param {Record<string, any[]>} bySource
+ * @param {(source: string) => string} groupOf  source id → group id
+ */
+export function roundRobinGroups(bySource, groupOf, opts = {}) {
+  if (!bySource || typeof bySource !== 'object') return [];
+  const groups = {};
+  for (const [source, rows] of Object.entries(bySource)) {
+    const g = groupOf(source) || source;
+    (groups[g] ||= {})[source] = rows;
+  }
+  const perGroup = {};
+  for (const [g, sources] of Object.entries(groups)) perGroup[g] = roundRobin(sources, opts);
+  return roundRobin(perGroup, opts);
+}
+
 /** Fisher-Yates over a copy. Never mutates the caller's array. */
 function shuffled(arr, rng) {
   const a = [...arr];

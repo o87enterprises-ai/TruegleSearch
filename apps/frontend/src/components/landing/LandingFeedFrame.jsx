@@ -33,6 +33,8 @@ const TopLoadingNote = () => (
 const HEADING_NAMES = { facebook: 'Facebook', truthsocial: 'Truth Social' };
 const headingFor = (tab, server) => {
   if (tab !== 'top') return TABS.find((t) => t.id === tab).label;
+  // Top is the aggregate now (social, creators, news, markets); the heading text is
+  // unchanged on purpose — it still names the whole feed.
   if (server === 'all') return 'Trending posts across all platforms';
   return `Trending Posts on ${HEADING_NAMES[server] || NETWORK_LABELS[server] || server}`;
 };
@@ -61,7 +63,7 @@ const headingFor = (tab, server) => {
 // nothing is fetched while it is retracted.
 export default function LandingFeedFrame({ embedded = false }) {
   const available = useMemo(() => platformsFor(PROVIDERS.filter((p) => isConnectable(p.id)).map((p) => p.id)), []);
-  const t = useFeedTabs({ available });
+  const t = useFeedTabs({ available, lockVibes: true });
   const { tab, server, feed } = t;
   const accent = MODE_COLORS.yellow;
 

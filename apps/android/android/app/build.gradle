@@ -16,10 +16,27 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Release signing. The key never lives in the repo: CI (or a developer) passes it in through
+    // these environment variables. With none set, the build stays debug-signed exactly as before.
+    // Setup steps: apps/android/SIGNING.md.
+    def releaseKeystore = System.getenv('TRUEGLE_KEYSTORE')
+    if (releaseKeystore) {
+        signingConfigs {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv('TRUEGLE_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('TRUEGLE_KEY_ALIAS')
+                keyPassword System.getenv('TRUEGLE_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (releaseKeystore) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

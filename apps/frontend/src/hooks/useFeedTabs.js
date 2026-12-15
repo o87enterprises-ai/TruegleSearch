@@ -10,9 +10,12 @@ import { DEFAULT_FEED_FILTERS, filtersKey } from '../utils/feedFilters';
 // cannot drift: tabs → server pills → blank-never-means-broken fallback →
 // newest-first sort when the fallback is in use.
 //
-// TOP is the social networks ONLY — no headlines, repos or link pools — so the
-// round-robin's first N cards are each network's #1 hot/top post. The other
-// three reuse the Browse categories' sources.
+// TOP IS AN AGGREGATE (owner, 2026-12-15): the social networks, the Creators feed,
+// the News feed and the Markets feed in ONE timeline, one card from each group in
+// turn (social → creator → headline → market → …), so a group with eleven
+// networks does not drown the three with one lane each. Picking a network pill
+// narrows Top to that network alone, exactly as before. The other three tabs
+// reuse the Browse categories' sources.
 export const TOP_NETWORKS = ['instagram', 'facebook', 'tiktok', 'x', 'reddit', 'bluesky',
   'mastodon', 'lemmy', 'truthsocial', 'rumble', 'pinterest'];
 export const NETWORK_LABELS = {
@@ -26,12 +29,18 @@ export const NETWORK_LABELS = {
 export const FALLBACK_SEEDS = ['viral', 'trending', 'breaking', 'funny', 'video', 'news', 'music', 'sports'];
 const byNewest = (a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);
 
+const CREATOR_LANES = categoryById('creators').platforms;
+const NEWS_LANES = categoryById('news').platforms;
+const MARKET_LANES = categoryById('markets').platforms;
 export const TABS = [
-  { id: 'top', label: 'Top', platforms: TOP_NETWORKS },
-  { id: 'creators', label: 'Creators', platforms: categoryById('creators').platforms },
-  { id: 'news', label: 'News', platforms: categoryById('news').platforms },
-  { id: 'markets', label: 'Markets', platforms: categoryById('markets').platforms },
+  { id: 'top', label: 'Top', platforms: [...TOP_NETWORKS, ...CREATOR_LANES, ...NEWS_LANES, ...MARKET_LANES] },
+  { id: 'creators', label: 'Creators', platforms: CREATOR_LANES },
+  { id: 'news', label: 'News', platforms: NEWS_LANES },
+  { id: 'markets', label: 'Markets', platforms: MARKET_LANES },
 ];
+// Which Top group a lane belongs to — the unit the round-robin gives one card each.
+export const topGroupOf = (lane) => (CREATOR_LANES.includes(lane) ? 'creators'
+  : NEWS_LANES.includes(lane) ? 'news' : MARKET_LANES.includes(lane) ? 'markets' : 'social');
 export const TOP_SERVER_IDS = TOP_NETWORKS.filter((p) => NETWORK_LABELS[p]);
 
 /**
@@ -40,8 +49,10 @@ export const TOP_SERVER_IDS = TOP_NETWORKS.filter((p) => NETWORK_LABELS[p]);
  *   connectable source; /feed: what Servers has switched on).
  *   rememberSeen — the never-repeat ledger. OFF on landing (it shows what is on
  *   top right now); ON on /feed, which has always never-repeated.
+ *   lockVibes — landing: Top's social posts are ALWAYS the light-hearted kind
+ *   (owner, 2026-12-15). /feed leaves it off and offers the Vibes switch instead.
  */
-export function useFeedTabs({ available, enabled = true, rememberSeen = false }) {
+export function useFeedTabs({ available, enabled = true, rememberSeen = false, lockVibes = false }) {
   const [tab, setTab] = useState('top');
   const [server, setServer] = useState('all');
   const [creator, setCreator] = useState('');
@@ -51,13 +62,18 @@ export function useFeedTabs({ available, enabled = true, rememberSeen = false })
   const [filters, setFilters] = useState(DEFAULT_FEED_FILTERS);
   // -1 = the plain blank-query pull; 0+ = index into FALLBACK_SEEDS.
   const [seedIdx, setSeedIdx] = useState(-1);
+  // The /feed Vibes switch. Lives here so Home and the Soc category share one setting.
+  const [vibesOn, setVibesOn] = useState(false);
+  const vibes = lockVibes || vibesOn;
 
   const availKey = [...available].sort().join(',');
   const platforms = useMemo(() => {
     const ok = new Set(available);
     const wanted = TABS.find((t) => t.id === tab).platforms;
-    // BROWSE_ONLY shelves are allowed only when their tab asks for them.
-    const list = wanted.filter((p) => ok.has(p) && (tab !== 'top' || !BROWSE_ONLY.has(p)));
+    // Top's own server pills are the social networks; the News / Markets video
+    // shelves are in the Top aggregate on purpose (the 'All' view) and nowhere
+    // else on this tab.
+    const list = wanted.filter((p) => ok.has(p) && (tab !== 'top' || server === 'all' || !BROWSE_ONLY.has(p)));
     return tab === 'top' && server !== 'all' ? list.filter((p) => p === server) : list;
   }, [tab, server, availKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -65,6 +81,9 @@ export function useFeedTabs({ available, enabled = true, rememberSeen = false })
   const raw = useSocialFeed({
     query, platforms, creator: tab === 'creators' ? creator : '', kind: tab === 'creators' ? kind : 'all', filters,
     enabled: enabled && platforms.length > 0, interleave: true, rememberSeen,
+    // Vibes only ever applies to Top (the social lanes); the group round-robin only to the aggregate.
+    vibes: tab === 'top' && vibes,
+    groupOf: tab === 'top' && server === 'all' ? topGroupOf : null,
   });
 
   // New tab, server or creator → start over from the plain blank pull.
@@ -90,5 +109,5 @@ export function useFeedTabs({ available, enabled = true, rememberSeen = false })
     return n;
   });
 
-  return { tab, setTab, server, setServer, creator, setCreator, kind, setKind, filters, setFilters, platforms, query, usingFallback, shuffle, feed };
+  return { vibes, vibesOn, setVibesOn, lockVibes, tab, setTab, server, setServer, creator, setCreator, kind, setKind, filters, setFilters, platforms, query, usingFallback, shuffle, feed };
 }

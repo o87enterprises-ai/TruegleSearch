@@ -20,6 +20,7 @@ import CreatorChips from '../components/feed/CreatorChips';
 import FeedFilters from '../components/feed/FeedFilters';
 import { DEFAULT_FEED_FILTERS } from '../utils/feedFilters';
 import FeedPills from '../components/feed/FeedPills';
+import VibesToggle from '../components/feed/VibesToggle';
 import { useFeedTabs } from '../hooks/useFeedTabs';
 import { useFeedFocus } from '../hooks/useFeedFocus';
 import { useFeedCursor } from '../hooks/useFeedCursor';
@@ -187,6 +188,8 @@ export default function FeedPage() {
     // across a reload. See utils/roundRobin.js and utils/feedSeen.js.
     interleave: true,
     rememberSeen: true,
+    // The Vibes switch also reaches the Soc category (social networks only).
+    vibes: openCategory?.id === 'soc' && tabs.vibesOn,
   });
   // Whichever feed is on screen: Home's pill feed, or the search/category feed.
   const activeFeed = homeTabs ? tabs.feed : feed;
@@ -374,6 +377,9 @@ export default function FeedPage() {
       {openCategory?.id === 'creators'
         ? <CreatorChips value={creator} onChange={setCreator} kind={kind} onKind={setKind} filtersSlot={<FeedFilters filters={filters} onChange={setFilters} />} />
         : view !== 'browse' && !homeTabs && <FeedFilters filters={filters} onChange={setFilters} />}
+      {openCategory?.id === 'soc' && (
+        <div className="max-w-4xl mx-auto mb-2 px-1"><VibesToggle on={tabs.vibesOn} onChange={tabs.setVibesOn} /></div>
+      )}
 
       {/* NO LONGER A GATE.
           This page used to render a full-screen "connect an account first"

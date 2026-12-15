@@ -33,7 +33,7 @@ const inflight = new Map();              // key -> Promise of a live build
 let tableReady = null;
 
 /** Stable key for a cacheable request, or null when the request must not be cached. */
-function keyFor({ platforms, query, cursor, limit, adult }) {
+function keyFor({ platforms, query, cursor, limit, adult, vibes }) {
   if (!Array.isArray(platforms) || !platforms.length || platforms.includes('all')) return null;
   if (!platforms.every((p) => TOP_NETWORKS.includes(p))) return null;
   const q = typeof query === 'string' ? query.trim() : '';
@@ -41,7 +41,8 @@ function keyFor({ platforms, query, cursor, limit, adult }) {
   const cur = cursor && typeof cursor === 'object' ? cursor : {};
   const curStr = JSON.stringify(Object.entries(cur).sort(([a], [b]) => (a < b ? -1 : 1)));
   if (curStr.length > 2000) return null;
-  const raw = JSON.stringify({ p: [...new Set(platforms)].sort(), q, c: curStr, l: limit, a: !!adult });
+  // `v` only when Vibes is on, so every existing (non-vibes) key hashes exactly as before.
+  const raw = JSON.stringify({ p: [...new Set(platforms)].sort(), q, c: curStr, l: limit, a: !!adult, ...(vibes ? { v: 1 } : {}) });
   return crypto.createHash('sha1').update(raw).digest('hex');
 }
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSettings } from '../context/SettingsContext';
 import { authHeader } from '../utils/authHeader';
-import { roundRobin } from '../utils/roundRobin';
+import { roundRobin, roundRobinGroups } from '../utils/roundRobin';
 import { hasSeenPost, markPostsSeen, forgetPostsSeen } from '../utils/feedSeen';
 import { deviceLang, useLangMode } from '../utils/contentLang';
 import { DEFAULT_FEED_FILTERS, filtersActive, filtersKey } from '../utils/feedFilters';
@@ -52,6 +52,12 @@ export function useSocialFeed({
   // wants the server's date-sorted merge it has always had.
   interleave = false,
   rememberSeen = false,
+  // VIBES (owner, 2026-12-15): ask the server for light-hearted social posts only
+  // (funny, wholesome, epic). It touches the social lanes and nothing else.
+  vibes = false,
+  // source id → group id. With it, `interleave` rounds the GROUPS one card each
+  // (see utils/roundRobin.js roundRobinGroups) instead of every source.
+  groupOf = null,
 } = {}) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -94,7 +100,7 @@ export function useSocialFeed({
   const lang = deviceLang(settings?.language);
   const filterOn = filtersActive(filters);
   const sortOn = filters.sortBy !== 'relevance';
-  const key = `${query}\0${[...platforms].sort().join(',')}\0${safeSearch}\0${creator}\0${kind}\0${filtersKey(filters)}\0${lang}\0${langMode}`;
+  const key = `${query}\0${[...platforms].sort().join(',')}\0${safeSearch}\0${creator}\0${kind}\0${filtersKey(filters)}\0${lang}\0${langMode}\0${vibes ? 'v' : ''}`;
   const activeKey = useRef(key);
 
   const fetchPage = useCallback(async (first) => {
@@ -130,6 +136,7 @@ export function useSocialFeed({
           ...(creator ? { creator } : {}),
           ...(kind && kind !== 'all' ? { kind } : {}),
           ...(filterOn ? { filters } : {}),
+          ...(vibes ? { vibes: true } : {}),
           lang,
           langMode,
           limit: PAGE,
@@ -179,7 +186,9 @@ export function useSocialFeed({
       // that has posts must produce posts.
       const merged = data.results || [];
       // A chosen Sort By wants the server's sorted merge, not one-from-each-source.
-      const interleaved = interleave && !sortOn ? roundRobin(data.platforms || {}) : [];
+      const interleaved = interleave && !sortOn
+        ? (groupOf ? roundRobinGroups(data.platforms || {}, groupOf) : roundRobin(data.platforms || {}))
+        : [];
       const ordered = interleaved.length ? interleaved : merged;
 
       const fresh = [];
@@ -263,7 +272,7 @@ export function useSocialFeed({
         if (chase.current) { chase.current = false; setTimeout(() => fetchRef.current?.(false), 0); }
       }
     }
-  }, [enabled, query, platforms.join(','), done, interleave, rememberSeen, safeSearch, creator, kind, filtersKey(filters), lang, langMode]);
+  }, [enabled, query, platforms.join(','), done, interleave, rememberSeen, safeSearch, creator, kind, filtersKey(filters), lang, langMode, vibes]);
   fetchRef.current = fetchPage;
 
   // A new query or a changed provider set is a NEW feed, not more of the old

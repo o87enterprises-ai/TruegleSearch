@@ -2776,6 +2776,86 @@
         "body": "Replaced the 3300-line session log + 3 side handoffs + 2025 UPDATED_TASKS with one ~145-line file: open tasks (owner-only, unverified, decisions, backlog), future BT mesh, standing procedures (APK build, Render/Vercel switch-back). Old text: git show e570ff1:HANDOFF.md. Keep it short: delete finished tasks, no diary.",
         "ts": "2026-12-14",
         "created": "2026-12-14"
+      },
+      "viral-default-off": {
+        "Id": "viral-default-off",
+        "Type": "decision",
+        "Label": "Viral pill stays OFF by default on landing and /feed (2026-12-14)",
+        "body": "Owner tested: Viral Top returned only 3-4 social platforms. Reels viral stays ON. Investigate why so few platforms before revisiting (FeedFilters.js viral sort; no-count networks should follow, marked no count).",
+        "ts": "2026-12-14",
+        "created": "2026-12-14"
+      },
+      "viral-three-networks": {
+        "Id": "viral-three-networks",
+        "Type": "decision",
+        "Label": "Viral Top shows only 3 networks first: cause + options (2026-12-14)",
+        "body": "Live API: only Bluesky/Mastodon/Lemmy send a numeric score so they fill the first 60 posts; Reddit/TikTok/FB/IG/X have score null and follow. Reddit blocked so no counts. Owner to pick: 1 interleave ~3:1 (recommended), 2 keep, 3 strict. See HANDOFF.md section C.",
+        "ts": "2026-12-14",
+        "created": "2026-12-14"
+      },
+      "top-aggregate-2026-12-15": {
+        "Id": "top-aggregate-2026-12-15",
+        "Type": "decision",
+        "Label": "Landing Top = aggregate",
+        "body": "Owner 2026-12-15: Top tab is social networks + Creators + News video + Markets video, round-robin ONE CARD PER GROUP (utils/roundRobin.js roundRobinGroups), not per source. Server splits the request: only the social half is cached (TopFeedCache), other lanes live. Picking a network pill still narrows to that network.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
+      },
+      "vibes-filter-2026-12-15": {
+        "Id": "vibes-filter-2026-12-15",
+        "Type": "decision",
+        "Label": "Vibes = light-hearted social feed",
+        "body": "Owner 2026-12-15: landing Top's social cards are ALWAYS Vibes (funny/wholesome/epic, no politics/bad news); /feed gets a Vibes switch (default off) on Top and the Soc category. Social lanes ONLY: never News, Markets, Creators, Tube. Implementation: backend/services/VibeFilter.js (vibe seeds + whole-word blocklist, applied AFTER cache; cache key gains v:1). Reddit allowlist is by search seed (subreddit names), not direct subreddit reads, because Reddit blocks our server IP.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
+      },
+      "promo-shelved-2026-12-15": {
+        "Id": "promo-shelved-2026-12-15",
+        "Type": "decision",
+        "Label": "Own-project promotion SHELVED",
+        "body": "Owner 2026-12-15: promoting owner's own projects on Truegle / robots.txt / llms.txt is shelved. The projects to promote are NOT in the o87 portfolio yet; revisit once they are. Constraints found: AD-POLICY bans house ads, so any promo must be visitor-opened content (page/tile), never a placement or ranking change; robots.txt cannot promote (access control only); llms.txt + JSON-LD sameAs + reciprocal links are the honest AI-side levers; never promote client work (incl. political campaign sites) on the neutral engine.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
+      },
+      "share-list-2026-12-15": {
+        "Id": "share-list-2026-12-15",
+        "Type": "decision",
+        "Label": "Share whole Tube list",
+        "body": "Share button on saved lists (Tube Lists scope) reuses encrypted #move short link; import hardened (http/https only, 50 lists, 300 items). OpenSpec: add-share-list. Real-phone share-sheet test still open.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
+      },
+      "multi-device-tier0-2026-12-15": {
+        "Id": "multi-device-tier0-2026-12-15",
+        "Type": "decision",
+        "Label": "Tier 0 multi-device (web install)",
+        "body": "Owner chose laptops/tablets/iPhone first. Manifest orientation lock removed; id, launch_handler, install screenshots added; layout audit npm run devices:audit shows no overflow 390-1920px. Open: pinch-zoom blocked by viewport meta, maskable icon crops wordmark. Owner still hasn't answered the unsigned-desktop/$0 question.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
+      },
+      "pinch-zoom-2026-12-15": {
+        "Id": "pinch-zoom-2026-12-15",
+        "Type": "decision",
+        "Label": "Pinch-zoom restored",
+        "body": "Removed user-scalable=no/maximum-scale from index.html viewport (WCAG 1.4.4). index.css @media (pointer:coarse) forces input/select/textarea to 16px !important so iOS focus-zoom does not fire (maximum-scale=1 used to hide it). Guarded by src/viewport.test.js and devices:audit. public/doom/index.html still locked on purpose. Not yet tested on a real iPhone.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
+      },
+      "android-tier1-2026-12-15": {
+        "Id": "android-tier1-2026-12-15",
+        "Type": "decision",
+        "Label": "Android family (Tier 1)",
+        "body": "Owner: $0 all the way, icon at my discretion. Done: LEANBACK launcher + banner, TV-lacking hardware marked optional (else Fire TV install fails), tvMode.js D-pad nav, padded maskable web icons, CI manifest check, optional release-signing in gradle+workflow. minSdk stays 23 (Capacitor) so Fire OS 5 sticks excluded. NOT done: real device test, signing key (owner must create on own machine, apps/android/SIGNING.md, then add 4 ANDROID_* secrets; first signed build forces a one-time uninstall).",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
+      },
+      "android-ci-billing-2026-12-15": {
+        "Id": "android-ci-billing-2026-12-15",
+        "Type": "decision",
+        "Label": "GitHub Actions blocked (permanent)",
+        "body": "Actions jobs fail to start: account billing lock. Owner will not pay or fix it (NO-PAYMENT.md). Do NOT ask owner to check billing. APKs are built by hand in-session (Android SDK installs from dl.google.com; Maven Central can 429, retry) and aapt2-checked.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
       }
     },
     "thread": {
@@ -3133,10 +3213,10 @@
       "unmerged-8-21-branch": {
         "Id": "unmerged-8-21-branch",
         "Type": "thread",
-        "Label": "IN PROGRESS: claude/truegle-sharing-player-ux-t3hi43 (15 commits, deliberately unmerged)",
-        "body": "Branch claude/truegle-sharing-player-ux-t3hi43 (head c07766a) is 15 commits ahead of origin/main. NOT an oversight - owner confirmed 2026-08-24 the work is unfinished and deliberately parked. Both Vercel and Cloudflare build from main so none of it is live yet, which is intended. Contents: Cloudflare fronting SearXNG to close port 8080 (+ scripts/searxng-nginx.conf, docs/SEARXNG-CLOUDFLARE.md), RFC 9116 security.txt, email-to-services OSINT, OSINT phone bare-number fix, player queue UX + wheel-scroll, Overpass nearby provider needing no key, shared OSM category table. 22 files across apps/backend + apps/frontend. Only overlap with the Groq work is .claude/memory/graph.json. Do NOT merge it into main as a side effect of another sync - wait until the owner says it is ready.",
+        "Label": "ON HOLD (owner 2026-12-14): claude/truegle-sharing-player-ux-t3hi43",
+        "body": "15 commits, head c07766a, unmerged since 2026-08-24. Owner wants to review it first. Do not merge, rebase or delete until they say so.",
         "status": "open",
-        "ts": "2026-08-24",
+        "ts": "2026-12-14",
         "created": "2026-08-24"
       },
       "reels-titles-packed": {
@@ -3427,24 +3507,6 @@
         "ts": "2026-11-19",
         "created": "2026-11-19"
       },
-      "gateway-host-cloudflare-worker": {
-        "Id": "gateway-host-cloudflare-worker",
-        "Type": "thread",
-        "Label": "PROPOSED (needs owner go): host the search gateway as a Cloudflare Worker instead of an HF Space",
-        "body": "Cloudflare account already has Workers enabled (workers.dev subdomain 'o87enterprises', 20 existing scripts incl. o87-ollama-proxy, trumpafi-proxy), account id 1052be08b0c9382768667a9254936f9c, creds in env (cloudflare-creds-in-env). Why a Worker: $0 free tier, no card, no sleep/cold start (unlike free Render-style hosts), second egress IP + failure domain separate from Vercel and EC2. Needs: a framework-agnostic core extracted from gatewayServer.js (express wrapper + Worker fetch handler share it), esbuild bundle with axios fetch adapter, deploy via API with the token as a secret_text binding, matching SEARCH_GATEWAY_TOKEN + SEARCH_GATEWAY_URL set on Vercel prod (Vercel connector available) and a redeploy. Limits to respect: 10ms CPU/invocation, 50 subrequests, 100k req/day (fallback traffic is tiny). Risk: some providers may block Cloudflare Worker IPs - test each provider from the deployed Worker before wiring. DO NOT deploy or touch Vercel prod env until the owner says go.",
-        "status": "done",
-        "ts": "2026-11-18",
-        "created": "2026-11-12"
-      },
-      "feed-cron-restore": {
-        "Id": "feed-cron-restore",
-        "Type": "thread",
-        "Label": "Restore the daily 6AM feed refresh (GitHub Actions locked): pick GitHub billing fix or Cloudflare cron Worker",
-        "body": "See fact github-actions-billing-lock. Waiting on owner choice. Cloudflare cron Worker is $0 and also fixes Render idle sleep, but needs the owner to run 'npx wrangler@4 secret put CRON_SECRET' (value from Render dashboard) - do not ask for the value in chat. Optional hardening: make the guard tolerate GitHub's late scheduled runs (e.g. act when today's epoch is unbuilt, not only in the 6 o'clock hour) - cheap, safe because the handler is already idempotent.",
-        "status": "open",
-        "ts": "2026-11-18",
-        "created": "2026-11-18"
-      },
       "cf-origin-lockdown": {
         "Id": "cf-origin-lockdown",
         "Type": "thread",
@@ -3534,6 +3596,51 @@
         "status": "open",
         "ts": "2026-12-14",
         "created": "2026-12-14"
+      },
+      "gateway-host-cloudflare-worker": {
+        "Id": "gateway-host-cloudflare-worker",
+        "Type": "thread",
+        "Label": "PROPOSED (needs owner go): host the search gateway as a Cloudflare Worker instead of an HF Space",
+        "body": "Cloudflare account already has Workers enabled (workers.dev subdomain 'o87enterprises', 20 existing scripts incl. o87-ollama-proxy, trumpafi-proxy), account id 1052be08b0c9382768667a9254936f9c, creds in env (cloudflare-creds-in-env). Why a Worker: $0 free tier, no card, no sleep/cold start (unlike free Render-style hosts), second egress IP + failure domain separate from Vercel and EC2. Needs: a framework-agnostic core extracted from gatewayServer.js (express wrapper + Worker fetch handler share it), esbuild bundle with axios fetch adapter, deploy via API with the token as a secret_text binding, matching SEARCH_GATEWAY_TOKEN + SEARCH_GATEWAY_URL set on Vercel prod (Vercel connector available) and a redeploy. Limits to respect: 10ms CPU/invocation, 50 subrequests, 100k req/day (fallback traffic is tiny). Risk: some providers may block Cloudflare Worker IPs - test each provider from the deployed Worker before wiring. DO NOT deploy or touch Vercel prod env until the owner says go.",
+        "status": "done",
+        "ts": "2026-11-18",
+        "created": "2026-11-12"
+      },
+      "feed-cron-restore": {
+        "Id": "feed-cron-restore",
+        "Type": "thread",
+        "Label": "Restore the daily 6AM feed refresh (GitHub Actions locked): pick GitHub billing fix or Cloudflare cron Worker",
+        "body": "See fact github-actions-billing-lock. Waiting on owner choice. Cloudflare cron Worker is $0 and also fixes Render idle sleep, but needs the owner to run 'npx wrangler@4 secret put CRON_SECRET' (value from Render dashboard) - do not ask for the value in chat. Optional hardening: make the guard tolerate GitHub's late scheduled runs (e.g. act when today's epoch is unbuilt, not only in the 6 o'clock hour) - cheap, safe because the handler is already idempotent.",
+        "status": "open",
+        "ts": "2026-11-18",
+        "created": "2026-11-18"
+      },
+      "promote-own-projects": {
+        "Id": "promote-own-projects",
+        "Type": "thread",
+        "Label": "Brainstorm ethical self-promotion of owner's projects",
+        "body": "Owner asked 2026-12-15 to brainstorm an ethical way to promote their own projects on Truegle and in robots.txt/llms.txt for AI. NOT started; discuss before building. Must respect docs/AD-POLICY.md (no ads) so it must be clearly labelled, not paid placement.",
+        "status": "done",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
+      },
+      "multi-device-builds": {
+        "Id": "multi-device-builds",
+        "Type": "thread",
+        "Label": "Multi-device builds",
+        "body": "Proposal openspec/changes/add-multi-device-builds written (tiers 0-4). Owner has NOT answered: devices-first, OK with unsigned desktop + web-only iPhone at $0. Tier 3 (Apple $99/yr) needs approval. Real Android release key is a one-way door: do first.",
+        "status": "open",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
+      },
+      "android-signing-key": {
+        "Id": "android-signing-key",
+        "Type": "thread",
+        "Label": "Owner: create Android release key",
+        "body": "Follow apps/android/SIGNING.md on your own computer, back it up in 2 places, add the 4 ANDROID_* GitHub secrets. Do before wide distribution: switching key later forces everyone to reinstall. Also test truegle.apk on a real Fire Stick / Android tablet.",
+        "status": "open",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
       }
     },
     "entity": {
@@ -5123,46 +5230,6 @@
         "ts": "2026-11-19",
         "created": "2026-11-19"
       },
-      "prod-verified-2026-11-12": {
-        "Id": "prod-verified-2026-11-12",
-        "Type": "fact",
-        "Label": "PR #145 merged + verified on production 2026-11-12 (open-search, /pricing 301, feed 6AM shipped)",
-        "body": "Merged to main 2026-11-12 (Cloudflare Pages production d1652e7). api.truegle.info/api/open-search/health -> 200, all providers ready. Live from Vercel egress: video q='open source news' answered 3/3 in 1.8s; audio answered 4/4 (itunes OK from Vercel => the 403 was the cloud-sandbox shared IP only; openverse cold ~6s on a novel query: 'jazz piano' took 6.4s on the dedicated route, within its 8s budget); social answered 2/2 in 1.0s. https://truegle.info/pricing -> 301 /about/ (took ~1 min after the merge). /api/news/markets still 200. 6AM cron change shipped in vercel.json (first 6AM-Pacific run = 2026-11-13 ~13:00-14:00 UTC; check feed_cache epoch rolled). NOT YET DONE: HF gateway Space is NOT deployed (owner running README steps); gateway tier is inert until SEARCH_GATEWAY_URL+TOKEN set on Vercel. Branch o87/zealous-archimedes-dbzhwa = empty vs main (no duplicate pricing work).",
-        "ts": "2026-11-12",
-        "created": "2026-11-12"
-      },
-      "owner-machine-windows-powershell": {
-        "Id": "owner-machine-windows-powershell",
-        "Type": "fact",
-        "Label": "Owner's local machine is WINDOWS (PowerShell, C:\\Users\\there\\o87DevMobile\\Builds\\TruegleSearch): give PowerShell commands, not bash",
-        "body": "2026-11-12: owner ran 'bash scripts/stage-search-gateway.sh' in PowerShell and got '/bin/bash: scripts/stage-search-gateway.sh: No such file or directory' even though the file exists (most likely PowerShell's 'bash' is WSL, which does not see the Windows path the same way). Repo clone lives at C:\\Users\\there\\o87DevMobile\\Builds\\TruegleSearch; hf CLI is installed there (login had expired: needed 'hf auth login --force'). RULE: any command meant for the owner's machine must be PowerShell-native: no bash/openssl/printf/export, set env with $env:NAME, make tokens with [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes, build paths with Join-Path $env:TEMP. Piping a string into a CLI from PowerShell adds a trailing newline (the backend .trim()s SEARCH_GATEWAY_TOKEN/URL so that is tolerated, but prefer the Vercel dashboard for pasting values). The stage script has no .ps1 twin yet: add scripts/stage-search-gateway.ps1 once the inline PowerShell version is confirmed working on the owner machine.",
-        "ts": "2026-11-12",
-        "created": "2026-11-12"
-      },
-      "hf-docker-spaces-need-pro": {
-        "Id": "hf-docker-spaces-need-pro",
-        "Type": "fact",
-        "Label": "HF Docker Spaces now REQUIRE PRO (402 Payment Required): free HF host plan is INVALID",
-        "body": "2026-11-12: 'hf repos create truegleai/truegle-search-gateway --type space --sdk docker --public' -> 402 'Static Spaces are free for everyone, but hosting Gradio and Docker Spaces on free cpu-basic requires a PRO subscription' (huggingface.co/pro). HF username = truegleai. Earlier memory/plan claims that a free HF CPU Docker Space (2vCPU/16GB, no card) is available are OUT OF DATE. Violates the $0 budget: do NOT subscribe to PRO. AFFECTED: docs/OSINT-SERVICE-PLAN.md + services/osint-python (thread osint-python-service assumes an HF Docker Space) and services/search-gateway/README.md (Space deploy steps). Static Spaces are free but cannot run server code. The host-agnostic parts survive: openSearch/gatewayServer.js, gateway.js client, pool fallback tier, secrets map names.",
-        "ts": "2026-11-12",
-        "created": "2026-11-12"
-      },
-      "backend-on-render-2026-11-18": {
-        "Id": "backend-on-render-2026-11-18",
-        "Type": "fact",
-        "Label": "Backend now runs on RENDER (api.truegle.info); Vercel backend blocked; Worker gateway exists (PR #148)",
-        "body": "Verified 2026-11-18: api.truegle.info answers with x-render-origin-server: Render. Vercel backend is blocked (402), so Vercel previews/crons/env notes in older memory are stale; HANDOFF 2026-11-16/17 has the Render env list + switch-back checklist (two backends, one codebase, env vars must be set on BOTH). My open-search code runs fine on Render: video 3/3 2.2s, audio 4/4 0.9s (itunes+openverse OK from Render egress), social 2/2 1.3s. Cloudflare Worker search gateway ALREADY EXISTS (PR #148, services/search-worker, live https://truegle-search-gateway.o87enterprises.workers.dev): /health configured:true, unauth search -> 401. It supersedes the HF Space idea (kit services/search-gateway is now unused/optional). The backend gateway client needs BOTH SEARCH_GATEWAY_URL and SEARCH_GATEWAY_TOKEN: HANDOFF's Render env list shows only SEARCH_GATEWAY_URL, so the fallback tier may be inert - owner should confirm the token NAME exists in the Render dashboard.",
-        "ts": "2026-11-18",
-        "created": "2026-11-18"
-      },
-      "github-actions-billing-lock": {
-        "Id": "github-actions-billing-lock",
-        "Type": "fact",
-        "Label": "GitHub account LOCKED for billing: Actions jobs never start => daily feed refresh cron has not run",
-        "body": "2026-11-18: .github/workflows/cron-top-feed.yml (13:00+14:00 UTC = 6AM Pacific, correct) fails on EVERY run since at least 2026-11-15 with annotation 'The job was not started because your account is locked due to a billing issue.' (job has zero steps). Not a code, secret or schedule fault; the endpoint is fine (401 without auth proves CRON_SECRET is set on Render). Vercel crons are dead too (Vercel blocked). EFFECT: the top-feed cache is not pre-built at 6AM; the first visitor each day rebuilds it (10+ s scrape, plus Render free cold start). Also GitHub scheduled runs fire hours late (observed ~21:00 UTC), which would miss the 6AM-hour-only guard even when billing is fixed. FIXES (owner): resolve the GitHub billing lock; OR move the trigger to a free Cloudflare Worker cron trigger (0 13/14 UTC daily, plus a /api/health ping every 10 min to keep Render awake - also closes HANDOFF open item 2) which needs CRON_SECRET stored as a Worker secret (owner must provide it via wrangler secret put; agent never sees it).",
-        "ts": "2026-11-18",
-        "created": "2026-11-18"
-      },
       "map-geocoder-floor": {
         "Id": "map-geocoder-floor",
         "Type": "fact",
@@ -5259,6 +5326,46 @@
         "ts": "2026-12-13",
         "created": "2026-12-13"
       },
+      "prod-verified-2026-11-12": {
+        "Id": "prod-verified-2026-11-12",
+        "Type": "fact",
+        "Label": "PR #145 merged + verified on production 2026-11-12 (open-search, /pricing 301, feed 6AM shipped)",
+        "body": "Merged to main 2026-11-12 (Cloudflare Pages production d1652e7). api.truegle.info/api/open-search/health -> 200, all providers ready. Live from Vercel egress: video q='open source news' answered 3/3 in 1.8s; audio answered 4/4 (itunes OK from Vercel => the 403 was the cloud-sandbox shared IP only; openverse cold ~6s on a novel query: 'jazz piano' took 6.4s on the dedicated route, within its 8s budget); social answered 2/2 in 1.0s. https://truegle.info/pricing -> 301 /about/ (took ~1 min after the merge). /api/news/markets still 200. 6AM cron change shipped in vercel.json (first 6AM-Pacific run = 2026-11-13 ~13:00-14:00 UTC; check feed_cache epoch rolled). NOT YET DONE: HF gateway Space is NOT deployed (owner running README steps); gateway tier is inert until SEARCH_GATEWAY_URL+TOKEN set on Vercel. Branch o87/zealous-archimedes-dbzhwa = empty vs main (no duplicate pricing work).",
+        "ts": "2026-11-12",
+        "created": "2026-11-12"
+      },
+      "owner-machine-windows-powershell": {
+        "Id": "owner-machine-windows-powershell",
+        "Type": "fact",
+        "Label": "Owner's local machine is WINDOWS (PowerShell, C:\\Users\\there\\o87DevMobile\\Builds\\TruegleSearch): give PowerShell commands, not bash",
+        "body": "2026-11-12: owner ran 'bash scripts/stage-search-gateway.sh' in PowerShell and got '/bin/bash: scripts/stage-search-gateway.sh: No such file or directory' even though the file exists (most likely PowerShell's 'bash' is WSL, which does not see the Windows path the same way). Repo clone lives at C:\\Users\\there\\o87DevMobile\\Builds\\TruegleSearch; hf CLI is installed there (login had expired: needed 'hf auth login --force'). RULE: any command meant for the owner's machine must be PowerShell-native: no bash/openssl/printf/export, set env with $env:NAME, make tokens with [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes, build paths with Join-Path $env:TEMP. Piping a string into a CLI from PowerShell adds a trailing newline (the backend .trim()s SEARCH_GATEWAY_TOKEN/URL so that is tolerated, but prefer the Vercel dashboard for pasting values). The stage script has no .ps1 twin yet: add scripts/stage-search-gateway.ps1 once the inline PowerShell version is confirmed working on the owner machine.",
+        "ts": "2026-11-12",
+        "created": "2026-11-12"
+      },
+      "hf-docker-spaces-need-pro": {
+        "Id": "hf-docker-spaces-need-pro",
+        "Type": "fact",
+        "Label": "HF Docker Spaces now REQUIRE PRO (402 Payment Required): free HF host plan is INVALID",
+        "body": "2026-11-12: 'hf repos create truegleai/truegle-search-gateway --type space --sdk docker --public' -> 402 'Static Spaces are free for everyone, but hosting Gradio and Docker Spaces on free cpu-basic requires a PRO subscription' (huggingface.co/pro). HF username = truegleai. Earlier memory/plan claims that a free HF CPU Docker Space (2vCPU/16GB, no card) is available are OUT OF DATE. Violates the $0 budget: do NOT subscribe to PRO. AFFECTED: docs/OSINT-SERVICE-PLAN.md + services/osint-python (thread osint-python-service assumes an HF Docker Space) and services/search-gateway/README.md (Space deploy steps). Static Spaces are free but cannot run server code. The host-agnostic parts survive: openSearch/gatewayServer.js, gateway.js client, pool fallback tier, secrets map names.",
+        "ts": "2026-11-12",
+        "created": "2026-11-12"
+      },
+      "backend-on-render-2026-11-18": {
+        "Id": "backend-on-render-2026-11-18",
+        "Type": "fact",
+        "Label": "Backend now runs on RENDER (api.truegle.info); Vercel backend blocked; Worker gateway exists (PR #148)",
+        "body": "Verified 2026-11-18: api.truegle.info answers with x-render-origin-server: Render. Vercel backend is blocked (402), so Vercel previews/crons/env notes in older memory are stale; HANDOFF 2026-11-16/17 has the Render env list + switch-back checklist (two backends, one codebase, env vars must be set on BOTH). My open-search code runs fine on Render: video 3/3 2.2s, audio 4/4 0.9s (itunes+openverse OK from Render egress), social 2/2 1.3s. Cloudflare Worker search gateway ALREADY EXISTS (PR #148, services/search-worker, live https://truegle-search-gateway.o87enterprises.workers.dev): /health configured:true, unauth search -> 401. It supersedes the HF Space idea (kit services/search-gateway is now unused/optional). The backend gateway client needs BOTH SEARCH_GATEWAY_URL and SEARCH_GATEWAY_TOKEN: HANDOFF's Render env list shows only SEARCH_GATEWAY_URL, so the fallback tier may be inert - owner should confirm the token NAME exists in the Render dashboard.",
+        "ts": "2026-11-18",
+        "created": "2026-11-18"
+      },
+      "github-actions-billing-lock": {
+        "Id": "github-actions-billing-lock",
+        "Type": "fact",
+        "Label": "GitHub account LOCKED for billing: Actions jobs never start => daily feed refresh cron has not run",
+        "body": "2026-11-18: .github/workflows/cron-top-feed.yml (13:00+14:00 UTC = 6AM Pacific, correct) fails on EVERY run since at least 2026-11-15 with annotation 'The job was not started because your account is locked due to a billing issue.' (job has zero steps). Not a code, secret or schedule fault; the endpoint is fine (401 without auth proves CRON_SECRET is set on Render). Vercel crons are dead too (Vercel blocked). EFFECT: the top-feed cache is not pre-built at 6AM; the first visitor each day rebuilds it (10+ s scrape, plus Render free cold start). Also GitHub scheduled runs fire hours late (observed ~21:00 UTC), which would miss the 6AM-hour-only guard even when billing is fixed. FIXES (owner): resolve the GitHub billing lock; OR move the trigger to a free Cloudflare Worker cron trigger (0 13/14 UTC daily, plus a /api/health ping every 10 min to keep Render awake - also closes HANDOFF open item 2) which needs CRON_SECRET stored as a Worker secret (owner must provide it via wrangler secret put; agent never sees it).",
+        "ts": "2026-11-18",
+        "created": "2026-11-18"
+      },
       "ops-shallow-clone-and-handoff-2026-12-14": {
         "Id": "ops-shallow-clone-and-handoff-2026-12-14",
         "Type": "fact",
@@ -5266,6 +5373,14 @@
         "body": "2026-12-14 (new cloud container): origin/main was fetched with ~91 commits, so 'git merge origin/main' failed with 'refusing to merge unrelated histories' although history is intact. FIX: git rev-parse --is-shallow-repository -> git fetch --unshallow origin, then merge normally. Files outside the repo (e.g. scratchpad merge scripts) do not survive a container change. Also main consolidated HANDOFF.md (#278): ONE lean file (state of the world / open tasks / future / procedures), not a diary: when finishing a task delete its line and mem.mjs done; do not re-add session-log sections. PR #147 (memory-only) conflicts every time other sessions push memory/HANDOFF to main; graph.json merges by id with a small 3-way script (nodes[type][id], edges[rel][key]; take the side that changed; report ids both changed), HANDOFF conflicts: take main's and re-apply only still-true corrections.",
         "ts": "2026-12-14",
         "created": "2026-12-14"
+      },
+      "no-payment-2026-12-15": {
+        "Id": "no-payment-2026-12-15",
+        "Type": "fact",
+        "Label": "OWNER PAYS FOR NOTHING",
+        "body": "Owner, 2026-12-15, final: no payment of any kind. Do not propose spend, ask approval for spend, or ask the owner to fix billing blocks. GitHub Actions is billing-locked and Vercel is blocked: permanent, do not re-raise. Route around: build locally/in-session, free no-card tiers, or shelve in one line. See NO-PAYMENT.md in repo root. Apple $99 iOS app = won't do; iPhone stays web-install.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
       }
     }
   },
@@ -5295,5 +5410,5 @@
       }
     }
   },
-  "updated": "2026-12-14"
+  "updated": "2026-12-15"
 }

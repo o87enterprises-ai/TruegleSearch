@@ -78,11 +78,67 @@ test('the next page (its cursor) is cached separately from the first', async () 
 test('things that must stay live are never cached: a typed search, non-social lanes, other sources', async () => {
   const typed = await request(app()).post('/api/social/feed').send({ ...top, query: 'raspberry pi' });
   expect(typed.headers['x-truegle-cache']).toBe('bypass');
-  const mixed = await request(app()).post('/api/social/feed').send({ platforms: ['reddit', 'github'], limit: 20 });
-  expect(mixed.headers['x-truegle-cache']).toBe('bypass');
+  const nonSocial = await request(app()).post('/api/social/feed').send({ platforms: ['github', 'hackernews'], limit: 20 });
+  expect(nonSocial.headers['x-truegle-cache']).toBe('bypass');
   const creators = await request(app()).post('/api/social/feed').send({ platforms: ['creators'], limit: 20 });
   expect(creators.headers['x-truegle-cache']).toBe('bypass');
   expect(mockRows.size).toBe(0);
+});
+
+// THE AGGREGATE TOP (owner, 2026-12-15): social networks + other lanes in one request.
+// Only the social half is cached; the other lanes are always live.
+test('a mixed request caches its social half only, and the other lanes stay live', async () => {
+  const mixed = { platforms: ['reddit', 'github'], limit: 20 };
+  const a = await request(app()).post('/api/social/feed').send(mixed);
+  expect(a.headers['x-truegle-cache']).toBe('split-miss');
+  expect(mockRows.size).toBe(1); // the reddit half, under the same key a reddit-only request uses
+  const b = await request(app()).post('/api/social/feed').send(mixed);
+  expect(b.headers['x-truegle-cache']).toBe('split-hit');
+  const solo = await request(app()).post('/api/social/feed').send(top);
+  expect(solo.headers['x-truegle-cache']).toBe('hit');
+  // Every lane keeps its own cursor: the social half's must not be wiped by the live half's nulls.
+  expect(b.body.nextCursor.reddit).toBe('t3_next');
+  expect(b.body.platforms.reddit.length).toBeGreaterThanOrEqual(8);
+});
+
+describe('vibes (owner, 2026-12-15): light-hearted social posts only', () => {
+  const mixedPage = () => ({
+    data: { data: { after: null, children: [
+      ...Array.from({ length: 9 }, (_, i) => ({ data: { id: `ok${i}`, title: `Dog learns to skateboard ${i}`, subreddit: 'funny', permalink: `/r/funny/comments/ok${i}/`, created_utc: 1700000000 + i } })),
+      { data: { id: 'p1', title: 'Trump signs new order', subreddit: 'pics', permalink: '/r/pics/comments/p1/', created_utc: 1700000100 } },
+      { data: { id: 'p2', title: 'A lovely sunset', subreddit: 'politics', permalink: '/r/politics/comments/p2/', created_utc: 1700000101 } },
+    ] } },
+  });
+  beforeEach(() => { axios.get.mockImplementation((url) => (String(url).includes('reddit.com') ? Promise.resolve(mixedPage()) : Promise.reject(new Error('x')))); });
+
+  test('politics is dropped from the social lane, and Vibes is cached apart from the plain feed', async () => {
+    const plain = await request(app()).post('/api/social/feed').send(top);
+    expect(plain.body.results.map((r) => r.id)).toEqual(expect.arrayContaining(['p1', 'p2']));
+    const lit = await request(app()).post('/api/social/feed').send({ ...top, vibes: true });
+    expect(lit.headers['x-truegle-cache']).toBe('miss'); // its own key, not the plain feed's hit
+    const ids = lit.body.results.map((r) => r.id);
+    expect(ids).not.toContain('p1');
+    expect(ids).not.toContain('p2');
+    expect(ids.filter((i) => i.startsWith('ok')).length).toBe(9);
+    expect(lit.body.platforms.reddit.map((r) => r.id)).not.toContain('p1');
+    // The cached payload itself is untouched; the filter runs per request, after the cache.
+    const again = await request(app()).post('/api/social/feed').send({ ...top, vibes: true });
+    expect(again.headers['x-truegle-cache']).toBe('hit');
+  });
+
+  test('Vibes never touches the non-social lanes', async () => {
+    const VibeFilter = require('../services/VibeFilter');
+    const payload = {
+      results: [{ platform: 'News', id: 'n1', title: 'Trump signs new order' }, { platform: 'Reddit', id: 'r1', title: 'Trump rally' }],
+      platforms: { news: [{ platform: 'News', id: 'n1', title: 'Trump signs new order' }], reddit: [{ platform: 'Reddit', id: 'r1', title: 'Trump rally' }], creators: [{ platform: 'Creators', id: 'c1', title: 'War stories' }] },
+    };
+    const out = VibeFilter.apply(payload);
+    expect(out.platforms.news).toHaveLength(1);
+    expect(out.platforms.creators).toHaveLength(1);
+    expect(out.platforms.reddit).toHaveLength(0);
+    expect(out.results.map((r) => r.id)).toEqual(['n1']);
+    expect(payload.platforms.reddit).toHaveLength(1); // input never mutated
+  });
 });
 
 test('a thin answer is served as-is and is not cached', async () => {

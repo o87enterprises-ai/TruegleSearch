@@ -15,7 +15,8 @@ _Old text is not lost: `git show e570ff1:HANDOFF.md` (also `SESSION-HANDOFF-2026
 - **Web:** `truegle.info` on Cloudflare Pages, auto-deploys from `main`. **Backend:** Render (`api.truegle.info`), auto-deploys from `main`. Vercel standby is blocked ("Account is blocked"); its red status on every PR is expected, ignore it.
 - **Shipped this week (all in `main`):** 3D "slab" landing cards (#274); tap-through in the full-screen player and Reels (a tap lifts the swipe layer 3 s; the "Interacting" label is non-pressable, top-centre, #276); Viral feed sort + 🔥 pill (landing/`/feed`, default OFF) and Reels viral mode (🔥 button, default ON); Nearby panel simplified to **Pair / Share location / Stop sharing** (one share = 8 h, `SHARE_HOURS`; code-match step kept; SMS share removed from the UI); Android bumped to **0.3.3 / 303** (#277).
 - **APK:** 0.3.3 was built on the owner's laptop 2026-12-14 and installed on their phone over the old app (`adb install -r` → Success). **Latest GitHub release is still `android-v0.3.2`**: 0.3.3 is not released, so other phones get no update prompt (see task A1).
-- **Tests:** frontend vitest 184 passing. Known noise: intermittent `requestAnimationFrame is not defined` from background animations (tests still pass); ESLint `rules-of-hooks` errors in `LandingModules.jsx` `Tile` (early return before hooks, pre-existing).
+- **Top tab + Vibes (2026-12-15, branch `o87/kind-dirac-8iwufm`, UNVERIFIED in production):** landing Top is now an aggregate (social + Creators + News video + Markets video, one card per group in turn); landing's social posts are always Vibes (light-hearted: funny/wholesome/epic, no politics); `/feed` has a ✨ Vibes switch on Top and the Soc category. Filter = `apps/backend/services/VibeFilter.js` (seeds + blocklist, post-cache). The 6 AM cron now also pre-builds the Vibes entries (`:vibes` pills). No new env vars. Pre-existing, not mine: `landing:test` "gap 24px" check and `feedpage:test` typed-query timeout fail on baseline too.
+- **Tests:** frontend vitest 191 passing (was 184). Known noise: intermittent `requestAnimationFrame is not defined` from background animations (tests still pass); ESLint `rules-of-hooks` errors in `LandingModules.jsx` `Tile` (early return before hooks, pre-existing).
 
 ---
 
@@ -45,9 +46,12 @@ _Old text is not lost: `git show e570ff1:HANDOFF.md` (also `SESSION-HANDOFF-2026
 - Production: video index (`video_index`, migration 030) verified on PGlite only, not on Neon; whether the Render deploy loads the Linkup/Firecrawl keys.
 
 ### C. Decisions waiting on the owner
-- Should the 🔥 Viral pill be **on by default** for the landing and `/feed`? (One-line change; currently off there, on in Reels.)
+- **Viral pill default: DECIDED 2026-12-14, stays OFF** on the landing and `/feed` (owner tested: only Bluesky, Mastodon and Lemmy showed). Reels viral stays ON.
+  - **Cause found 2026-12-14 (live API, Top networks, `sortBy:'viral'`): 156 posts, 8 platforms.** Only Bluesky, Mastodon and Lemmy (20 each) send a numeric `score`; they are `viral:true` and fill the first 60 posts. Reddit, TikTok, Facebook, Instagram, X are `viral:false` (score `null`) and start at post 61. Working as designed ("mixed" = ranked first, rest after), but it reads as only 3 networks.
+  - **Reddit has no count** because we cannot read Reddit's API (blocked), so its score is `null` and it sorts last. Real Reddit counts need a credential or another route (blocked).
+  - **Owner to pick:** (1) *interleave*, about 3 counted posts then 1 no-count, repeating, so every network appears near the top (recommended); (2) keep as is; (3) strict, counted networks only. Code: `apps/backend/services/FeedFilters.js` `viralOrder`, `apps/frontend/src/utils/feedFilters.js`.
 - Nearby share length: 8 h (`SHARE_HOURS`) is the default. Change?
-- Is the `claude/truegle-sharing-player-ux-t3hi43` branch (15 commits, head `c07766a`, deliberately unmerged since 2026-08-24: Cloudflare in front of SearXNG so port 8080 can close, `security.txt`, player queue UX, key-free Overpass provider) still wanted? It is far behind `main`; merge it, rebase it, or retire it.
+- **ON HOLD (owner, 2026-12-14): `claude/truegle-sharing-player-ux-t3hi43`** (15 commits, head `c07766a`, unmerged since 2026-08-24: Cloudflare in front of SearXNG so port 8080 can close, `security.txt`, player queue UX, key-free Overpass provider). Owner wants to review it first. Do not merge, rebase or delete it until they say so.
 - Photon geocoder is called from the browser (same exposure as Nominatim); proxy it through the backend for privacy?
 - Stale threads that are probably moot now that ads are gone: `adsterra-adult-confirm`, Games page "blocked on AD-POLICY". Confirm and close.
 
