@@ -2,7 +2,7 @@
 - [ ] 1.1 OWNER: create the release keystore on your own computer and add the 4 `ANDROID_*` GitHub secrets (steps in `apps/android/SIGNING.md`). CI + Gradle already sign releases when the secrets exist; until then builds stay debug-signed
 - [ ] 1.2 Turn `android.yml` into one tagged release that builds every artifact
 - [x] 1.3a Fire Stick / Android TV install steps + copyable APK address in the Get Truegle dialog, shown on every device (`InstallTruegle.test.jsx`)
-- [ ] 1.3 Device-aware "Get Truegle" page replacing the four separate install components
+- [x] 1.3 Device-aware `/get` page (`pages/GetTruegle.jsx`, `utils/device.js`): this device's install first, every device below, `?device=` to view another (copy the Fire Stick address on a laptop). Reuses the existing install pieces, so the four components stay (dialog links to `/get`). `npm run get:test` (14 checks)
 
 ## 2. Tier 0: install quality everywhere
 - [x] 2.1 Remove `orientation: portrait-primary` from the manifest; add `id`, `launch_handler`, install screenshots (guarded by `manifest.test.js`)

@@ -52,6 +52,7 @@
     "listshare:test": "node scripts/verify-list-share.mjs",
     "devices:audit": "node scripts/audit-devices.mjs",
     "tv:test": "node scripts/verify-tv-mode.mjs",
+    "get:test": "node scripts/verify-get-page.mjs",
     "searchradio:test": "node scripts/verify-search-radio.mjs",
     "tubephone:test": "node scripts/verify-tube-phone.mjs",
     "iphone:test": "node scripts/verify-iphone-player.mjs",

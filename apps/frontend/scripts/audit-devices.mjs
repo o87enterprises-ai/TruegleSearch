@@ -20,7 +20,7 @@ const DEVICES = [
   ['desktop', { width: 1920, height: 1080 }],
   ['tv-1080p', { width: 1920, height: 1080, tv: true }], // Fire TV / Android TV: remote mode, 125% type
 ];
-const PAGES = ['/', '/search?q=test', '/feed', '/tube', '/tools', '/settings'];
+const PAGES = ['/', '/search?q=test', '/feed', '/tube', '/tools', '/settings', '/get'];
 const SHOTS = process.env.SHOTS_DIR;
 let problems = 0;
 
