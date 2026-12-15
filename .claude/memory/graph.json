@@ -2856,6 +2856,14 @@
         "body": "Actions jobs fail to start: account billing lock. Owner will not pay or fix it (NO-PAYMENT.md). Do NOT ask owner to check billing. APKs are built by hand in-session (Android SDK installs from dl.google.com; Maven Central can 429, retry) and aapt2-checked.",
         "ts": "2026-12-15",
         "created": "2026-12-15"
+      },
+      "swr-and-local-apk-2026-12-15": {
+        "Id": "swr-and-local-apk-2026-12-15",
+        "Type": "decision",
+        "Label": "Route around the GitHub Actions lock",
+        "body": "cron-top-feed.yml has been dead since 2026-11-15 (billing lock). TopFeedCache now serves yesterday's feed instantly (stale, up to 48h) and rebuilds in the background, so no cron is needed. APKs: bash apps/android/build-apk.sh (no CI). Optional free extra: Cloudflare Workers Cron Trigger to call /api/cron/refresh-top-feed.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
       }
     },
     "thread": {

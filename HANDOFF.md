@@ -23,6 +23,7 @@ _Old text is not lost: `git show e570ff1:HANDOFF.md` (also `SESSION-HANDOFF-2026
 ## 2. Open tasks
 
 ### A. Owner-only (needs the laptop, a browser, or an account login)
+0. **Billing lock routed around (2026-12-15):** the daily Top-feed cron (`cron-top-feed.yml`) has been dead since 2026-11-15, so `TopFeedCache` now serves the previous feed instantly (stale, up to 48 h) and rebuilds in the background: no cron needed. APKs build with `bash apps/android/build-apk.sh` (no Actions). Nothing here asks the owner for anything; see `NO-PAYMENT.md`.
 1. **Release APK 0.3.3** (optional, enables the in-app update prompt for other phones): GitHub release tag `android-v0.3.3`, asset renamed exactly `truegle.apk`, marked **latest**. Any other tag format marked latest silences the prompt. Actions is billing-locked; releases are by hand.
 2. **Real release keystore before any wide launch.** The APK is DEBUG-signed; a new key forces everyone to reinstall once. Add its SHA-256 to `public/.well-known/assetlinks.json`.
 3. **Search Console + Bing:** set up, submit the sitemap (45 URLs). For the API: create a service account and add it as a GSC user. (Not re-checked: some threads say done, some open.)
