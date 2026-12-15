@@ -2848,6 +2848,14 @@
         "body": "Owner: $0 all the way, icon at my discretion. Done: LEANBACK launcher + banner, TV-lacking hardware marked optional (else Fire TV install fails), tvMode.js D-pad nav, padded maskable web icons, CI manifest check, optional release-signing in gradle+workflow. minSdk stays 23 (Capacitor) so Fire OS 5 sticks excluded. NOT done: real device test, signing key (owner must create on own machine, apps/android/SIGNING.md, then add 4 ANDROID_* secrets; first signed build forces a one-time uninstall).",
         "ts": "2026-12-15",
         "created": "2026-12-15"
+      },
+      "android-ci-billing-2026-12-15": {
+        "Id": "android-ci-billing-2026-12-15",
+        "Type": "decision",
+        "Label": "GitHub Actions blocked by billing lock",
+        "body": "2026-12-15: every Actions job fails to start: 'account is locked due to a billing issue'. Not caused by code. Owner must check GitHub Settings > Billing. Until fixed no tag APK builds and no CI. Workaround used: Android SDK installed in sandbox (dl.google.com, maven reachable; Maven Central can 429, retry) and APK built + aapt2-checked by hand. Original manifest required bluetooth/faketouch/location (Fire TV install blocker); new APK requires none.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
       }
     },
     "thread": {

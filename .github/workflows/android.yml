@@ -66,9 +66,10 @@ jobs:
         run: |
           AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           "$AAPT2" dump badging truegle.apk > badging.txt
-          grep -E "^(package|sdkVersion|launchable-activity|leanback-launchable-activity|uses-feature|uses-implied-feature|uses-feature-not-required)" badging.txt
+          grep -E "^[[:space:]]*(package|sdkVersion|launchable-activity|leanback-launchable-activity|uses-feature|uses-implied-feature|uses-feature-not-required)" badging.txt
           grep -q "^leanback-launchable-activity" badging.txt || { echo "::error::No TV launcher entry (LEANBACK_LAUNCHER)"; exit 1; }
-          bad=$(grep -E "^uses-(implied-)?feature: name='android\.hardware\.(touchscreen|faketouch|location|location\.gps|location\.network|bluetooth|camera|telephony)'" badging.txt || true)
+          # aapt2 indents features inside a "feature-group:" block, so allow leading spaces
+          bad=$(grep -E "^[[:space:]]*uses-(implied-)?feature: name='android\.hardware\.(touchscreen|faketouch|location|location\.gps|location\.network|bluetooth|camera|telephony)'" badging.txt || true)
           if [ -n "$bad" ]; then echo "::error::Hardware a TV may lack is marked required:"; echo "$bad"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with: { name: truegle-apk, path: truegle.apk }
