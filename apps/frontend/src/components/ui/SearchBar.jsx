@@ -1334,8 +1334,20 @@ export default function SearchBar({
         setShowSuggestions(false);
       }
     };
+    // Also close when keyboard / TV-remote focus walks out of the box and its list. A mouse click
+    // already did; arrow keys and Tab never fire mousedown, so the list used to stay open.
+    const handleFocusOutside = (event) => {
+      const t = event.target;
+      if (!(t instanceof Node)) return;
+      if (suggestionsRef.current?.contains(t) || inputRef.current?.contains(t)) return;
+      setShowSuggestions(false);
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('focusin', handleFocusOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('focusin', handleFocusOutside);
+    };
   }, []);
 
   // Use external state if provided, otherwise use internal state
