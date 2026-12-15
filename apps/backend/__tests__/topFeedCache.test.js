@@ -27,6 +27,7 @@ const NEXT_6_00 = Date.parse('2026-11-10T14:00:00Z');     // 6:00 AM next day: n
 
 const posts = (n, tag = 'a') => Array.from({ length: n }, (_, i) => ({ id: `${tag}${i}`, title: `Post ${tag}${i}` }));
 const payload = (n = 12, errors = {}, tag = 'a') => ({ query: '', results: posts(n, tag), platforms: {}, nextCursor: {}, errors });
+const flush = async () => { for (let i = 0; i < 5; i += 1) await new Promise((r) => setImmediate(r)); };
 const req = (over = {}) => ({ platforms: TOP_NETWORKS, query: '', cursor: {}, limit: 20, adult: false, ...over });
 
 beforeEach(() => {
@@ -103,7 +104,9 @@ describe('serve', () => {
     await TopFeedCache.serve(key, build, { now: MORNING });
     expect((await TopFeedCache.serve(key, build, { now: NEXT_5_59 })).cache).toBe('hit');
     expect(build).toHaveBeenCalledTimes(1);
-    expect((await TopFeedCache.serve(key, build, { now: NEXT_6_00 })).cache).toBe('miss');
+    // At 6:00 the old entry is served instantly (stale) and ONE background rebuild starts.
+    expect((await TopFeedCache.serve(key, build, { now: NEXT_6_00 })).cache).toBe('stale');
+    await flush();
     expect(build).toHaveBeenCalledTimes(2);
     expect((await TopFeedCache.serve(key, build, { now: NEXT_6_00 + 60000 })).cache).toBe('hit');
     expect(build).toHaveBeenCalledTimes(2);
@@ -139,7 +142,9 @@ describe('serve', () => {
     const build = jest.fn(async () => payload(12, { reddit: 'HTTP 429' }));
     await TopFeedCache.serve(key, build, { platforms: TOP_NETWORKS, now: MORNING });
     expect((await TopFeedCache.serve(key, build, { platforms: TOP_NETWORKS, now: MORNING + 60 * 60 * 1000 })).cache).toBe('hit');
-    expect((await TopFeedCache.serve(key, build, { platforms: TOP_NETWORKS, now: MORNING + 2.5 * 60 * 60 * 1000 })).cache).toBe('miss');
+    // Past two hours it is no longer fresh: served stale at once, rebuilt in the background.
+    expect((await TopFeedCache.serve(key, build, { platforms: TOP_NETWORKS, now: MORNING + 2.5 * 60 * 60 * 1000 })).cache).toBe('stale');
+    await flush();
     expect(build).toHaveBeenCalledTimes(2);
   });
 
