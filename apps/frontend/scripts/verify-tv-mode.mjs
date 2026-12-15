@@ -142,6 +142,18 @@ const describeActive = (page) => page.evaluate(`(() => { const a = document.acti
   await ctx.close();
 }
 
+// 9: the Samsung (Tizen) remote's Back key (keyCode 10009) goes back in the site's own history
+{
+  const { ctx, page } = await fresh('?tv=1');
+  const before = await page.evaluate('location.pathname');
+  await page.evaluate(`history.pushState({}, '', '/about'); window.dispatchEvent(new PopStateEvent('popstate'))`);
+  await page.waitForTimeout(300);
+  await page.evaluate(`(() => { const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true }); Object.defineProperty(e, 'keyCode', { get: () => 10009 }); window.dispatchEvent(e); })()`);
+  await page.waitForTimeout(500);
+  check(await page.evaluate('location.pathname') === before, 'Samsung Back key (10009) steps back one page', `${before} -> /about -> ${await page.evaluate('location.pathname')}`);
+  await ctx.close();
+}
+
 await browser.close(); await server.close();
 console.log([...ok, ...bad].join('\n'));
 console.log(`\n${ok.length} passed, ${bad.length} failed`);

@@ -2872,6 +2872,14 @@
         "body": "apps/desktop: Tauri 2 window onto https://truegle.info, zero native permissions, excluded from npm workspaces (like apps/reddit) so site builds are untouched. Linux .deb built+launched in-session; Windows/macOS need their own OS (CI locked), README has steps. Unsigned, $0.",
         "ts": "2026-12-15",
         "created": "2026-12-15"
+      },
+      "tv-apps-2026-12-15": {
+        "Id": "tv-apps-2026-12-15",
+        "Type": "decision",
+        "Label": "Samsung/LG TV apps = launcher onto truegle.info",
+        "body": "apps/tv: LG .ipk + unsigned Samsung .wgt via apps/tv/build.sh, no CI/accounts. Not run on real TVs; Samsung must sign with a free cert; site targets Chrome 87+ so likely 2022+ TVs only; store listings not attempted (wrapper apps may be rejected). Tizen Back keyCode 10009 handled in tvMode.js.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
       }
     },
     "thread": {

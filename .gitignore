@@ -28,3 +28,4 @@ shots/
 # Tauri desktop shell
 apps/desktop/src-tauri/target/
 apps/desktop/src-tauri/gen/
+apps/tv/dist/

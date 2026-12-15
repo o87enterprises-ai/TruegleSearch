@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truegle</title>
+<style>
+  html,body{height:100%;margin:0;background:#0b0e14;color:#e5e7eb;font:28px/1.5 sans-serif}
+  body{display:flex;align-items:center;justify-content:center;text-align:center}
+  img{width:128px;height:128px;border-radius:24px}
+  p{color:#9ca3af;margin:8px 0 0}
+</style>
+</head>
+<body>
+<main>
+  <img src="icon.png" alt="">
+  <h1 id="t">Opening Truegle…</h1>
+  <p id="m"></p>
+</main>
+<script>
+  // This TV app is a window onto https://truegle.info (always current, nothing to update here).
+  // It runs first: hands over when online, and says so plainly when not, retrying by itself.
+  var SITE = 'https://truegle.info/?tv=1';
+  function go() {
+    if (navigator.onLine === false) {
+      document.getElementById('t').textContent = 'No internet connection';
+      document.getElementById('m').textContent = 'Truegle needs a connection. It will open as soon as the TV is online.';
+      return;
+    }
+    location.replace(SITE);
+  }
+  window.addEventListener('online', go);
+  go();
+</script>
+</body>
+</html>
