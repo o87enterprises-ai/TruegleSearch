@@ -1,5 +1,5 @@
 ## 1. Shared enablers
-- [ ] 1.1 Create the real Android release keystore; store it as a GitHub secret AND an offline backup
+- [ ] 1.1 OWNER: create the release keystore on your own computer and add the 4 `ANDROID_*` GitHub secrets (steps in `apps/android/SIGNING.md`). CI + Gradle already sign releases when the secrets exist; until then builds stay debug-signed
 - [ ] 1.2 Turn `android.yml` into one tagged release that builds every artifact
 - [ ] 1.3 Device-aware "Get Truegle" page replacing the four separate install components
 
@@ -9,13 +9,16 @@
 - [ ] 2.2b Keyboard and gamepad focus pass (belongs with Tier 1 remote mode, 3.2)
 - [x] 2.2c Pinch-zoom restored: viewport tag no longer blocks zoom; touch text fields forced to 16px so iPhone does not zoom into them (`viewport.test.js`, `devices:audit` checks fields). `public/doom/index.html` keeps its own lock (a game page, left alone)
 - [x] 2.3 Per-platform install copy already exists in `InstallTruegle.jsx` (iPhone, Android, Safari on Mac, Firefox, Edge, Chrome); no change needed
-- [ ] 2.4 Check the maskable icon: `/truegle.png` is used for both `any` and `maskable`, so Android may crop the wordmark. Needs a padded icon
+- [x] 2.4 Maskable icon: dedicated padded `truegle-maskable-512/192.png` (logo inside the 80% safe zone, blended into a blurred copy of itself); `any` icon unchanged. Guarded by `manifest.test.js`
 
 ## 3. Tier 1: Android family
-- [ ] 3.1 `LEANBACK_LAUNCHER`, banner image, `uses-feature` flags (touchscreen, leanback optional)
-- [ ] 3.2 Remote-friendly mode: D-pad focus order, focus ring, 10-foot sizing
-- [ ] 3.3 Decide the minSdk floor for older Fire sticks
-- [ ] 3.4 Test on a real Fire Stick and an Android tablet
+- [x] 3.1 `LEANBACK_LAUNCHER`, 320x180 banner, `uses-feature` optional for touchscreen, leanback, GPS/location, Bluetooth (otherwise Fire TV refuses the install: INSTALL_FAILED_MISSING_FEATURE)
+- [x] 3.2 Remote-friendly mode (`utils/tvMode.js`): D-pad focus walking, OK presses div-buttons, 4px focus ring, 125% type; on for Fire TV / Android TV / any Android with no pointer, or `?tv=1`. `npm run tv:test` (13 checks)
+- [x] 3.3 minSdk stays 23 (Android 6.0): Capacitor requires it. Excludes only Fire OS 5 sticks (2014-2016 models); every Fire TV from about 2017 (Fire OS 6/7) works. Not changeable at $0 without dropping Capacitor
+- [x] 3.4 CI (`android.yml`) builds on PRs touching `apps/android` and fails if the TV launcher is missing or any TV-lacking hardware is marked required (`aapt2 dump badging`)
+- [ ] 3.5 Test on a real Fire Stick and an Android tablet (nothing replaces this): sideload `truegle.apk`, check the launcher row, D-pad walk, typing in search with the on-screen keyboard
+- [ ] 3.6 Follow-up: the Trending suggestions list stays open after focus leaves the search box (it only closes on a mouse click). Fix for remote use
+- [ ] 3.7 Follow-up: YouTube/iframe players swallow arrow keys, so focus can get stuck inside a player on TV
 
 ## 4. Tier 2: desktop wrapper
 - [ ] 4.1 Tauri shell for Windows, macOS, Linux, built in CI

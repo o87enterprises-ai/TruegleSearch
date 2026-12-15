@@ -1,16 +1,28 @@
 name: Android APK
-# Builds the Capacitor Android shell (apps/android) into a debug-signed APK, free on GitHub's runners.
+# Builds the Capacitor Android shell (apps/android) into an APK, free on GitHub's runners.
 # Run it by hand (Actions -> Android APK -> Run workflow) or push a tag like android-v0.1.0,
 # which also attaches the APK to a GitHub Release (Obtainium / IzzyOnDroid read that).
+#
+# Pull requests that touch apps/android build a debug APK and check that it still installs on
+# TVs and streaming sticks (see "Check the APK installs on TVs"). PR builds are never signed.
+#
+# Signing: with no secrets this builds a DEBUG-signed APK, as before. Once the owner adds the four
+# ANDROID_* secrets (apps/android/SIGNING.md), tag and manual builds are RELEASE-signed instead.
+# Switching keys makes Android refuse updates over older installs, so that is a one-time uninstall
+# and reinstall: do it before the app is widely distributed.
 on:
   workflow_dispatch:
   push:
     tags: ['android-v*']
+  pull_request:
+    paths: ['apps/android/**', '.github/workflows/android.yml']
 permissions:
   contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,9 +34,42 @@ jobs:
       - run: npm --prefix apps/android install --no-audit --no-fund
       - run: npx cap sync android
         working-directory: apps/android
-      - run: chmod +x gradlew && ./gradlew assembleDebug
+      - name: Load the release key (only if the secret exists, never on pull requests)
+        if: env.KEYSTORE_B64 != '' && github.event_name != 'pull_request'
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/truegle-release.jks"
+          {
+            echo "TRUEGLE_KEYSTORE=$RUNNER_TEMP/truegle-release.jks"
+            echo "TRUEGLE_KEYSTORE_PASSWORD=$KS_PASS"
+            echo "TRUEGLE_KEY_ALIAS=$KEY_ALIAS"
+            echo "TRUEGLE_KEY_PASSWORD=$KEY_PASS"
+          } >> "$GITHUB_ENV"
+      - name: Build the APK (release-signed if a key was loaded, otherwise debug-signed)
         working-directory: apps/android/android
-      - run: cp apps/android/android/app/build/outputs/apk/debug/app-debug.apk truegle.apk
+        run: |
+          chmod +x gradlew
+          if [ -n "$TRUEGLE_KEYSTORE" ]; then
+            ./gradlew assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../../../truegle.apk
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../../../truegle.apk
+          fi
+      - name: Check the APK installs on TVs and streaming sticks
+        # Android refuses to install an app that REQUIRES hardware the device lacks
+        # (INSTALL_FAILED_MISSING_FEATURE). Fire TV sticks have no touchscreen or GPS, so none of
+        # these may be required, and the TV launcher entry must exist.
+        run: |
+          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT2" dump badging truegle.apk > badging.txt
+          grep -E "^(package|sdkVersion|launchable-activity|leanback-launchable-activity|uses-feature|uses-implied-feature|uses-feature-not-required)" badging.txt
+          grep -q "^leanback-launchable-activity" badging.txt || { echo "::error::No TV launcher entry (LEANBACK_LAUNCHER)"; exit 1; }
+          bad=$(grep -E "^uses-(implied-)?feature: name='android\.hardware\.(touchscreen|faketouch|location|location\.gps|location\.network|bluetooth|camera|telephony)'" badging.txt || true)
+          if [ -n "$bad" ]; then echo "::error::Hardware a TV may lack is marked required:"; echo "$bad"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with: { name: truegle-apk, path: truegle.apk }
       - if: startsWith(github.ref, 'refs/tags/android-v')

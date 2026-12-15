@@ -625,6 +625,18 @@ label, .label {
 }
 
 /* Smooth scrolling */
+/* TV / remote-control mode (utils/tvMode.js adds html.tv on Fire TV, Android TV, Google TV). Viewed
+   from a sofa: everything sized in rem grows 25%, and the focused item gets a ring that stays
+   visible on both dark and bright backgrounds (white outline + blue halo). */
+html.tv {
+  font-size: 125%;
+}
+html.tv :focus {
+  outline: 4px solid #fff !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 8px #2563eb !important;
+}
+
 /* Touch screens: text fields are never smaller than 16px. iOS Safari zooms the whole page into any
    focused field under 16px; the viewport tag used to hide that by locking zoom, which also blocked
    pinch-zoom for low-vision users. Fields are all <=16px at every size, so this only raises the

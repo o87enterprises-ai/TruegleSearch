@@ -2840,6 +2840,14 @@
         "body": "Removed user-scalable=no/maximum-scale from index.html viewport (WCAG 1.4.4). index.css @media (pointer:coarse) forces input/select/textarea to 16px !important so iOS focus-zoom does not fire (maximum-scale=1 used to hide it). Guarded by src/viewport.test.js and devices:audit. public/doom/index.html still locked on purpose. Not yet tested on a real iPhone.",
         "ts": "2026-12-15",
         "created": "2026-12-15"
+      },
+      "android-tier1-2026-12-15": {
+        "Id": "android-tier1-2026-12-15",
+        "Type": "decision",
+        "Label": "Android family (Tier 1)",
+        "body": "Owner: $0 all the way, icon at my discretion. Done: LEANBACK launcher + banner, TV-lacking hardware marked optional (else Fire TV install fails), tvMode.js D-pad nav, padded maskable web icons, CI manifest check, optional release-signing in gradle+workflow. minSdk stays 23 (Capacitor) so Fire OS 5 sticks excluded. NOT done: real device test, signing key (owner must create on own machine, apps/android/SIGNING.md, then add 4 ANDROID_* secrets; first signed build forces a one-time uninstall).",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
       }
     },
     "thread": {
@@ -3595,6 +3603,15 @@
         "Type": "thread",
         "Label": "Multi-device builds",
         "body": "Proposal openspec/changes/add-multi-device-builds written (tiers 0-4). Owner has NOT answered: devices-first, OK with unsigned desktop + web-only iPhone at $0. Tier 3 (Apple $99/yr) needs approval. Real Android release key is a one-way door: do first.",
+        "status": "open",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
+      },
+      "android-signing-key": {
+        "Id": "android-signing-key",
+        "Type": "thread",
+        "Label": "Owner: create Android release key",
+        "body": "Follow apps/android/SIGNING.md on your own computer, back it up in 2 places, add the 4 ANDROID_* GitHub secrets. Do before wide distribution: switching key later forces everyone to reinstall. Also test truegle.apk on a real Fire Stick / Android tablet.",
         "status": "open",
         "ts": "2026-12-15",
         "created": "2026-12-15"

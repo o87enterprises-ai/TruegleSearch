@@ -8,6 +8,7 @@ import {
 import { initAnalytics } from './utils/analytics';
 import { initInstallPrompt } from './utils/installPrompt';
 import { applyLite } from './utils/liteMode';
+import { initTvMode } from './utils/tvMode';
 import { initPip } from './utils/pip';
 import { initBeacon } from './mesh/useBeacon';
 import { initRelay } from './mesh/useRelay';
@@ -19,6 +20,9 @@ installGlobalErrorHandlers();
 
 // Lite mode class goes on <html> before first paint so heavy effects never flash on.
 applyLite();
+
+// Fire TV / Android TV: remote-control navigation + 10-foot sizing. Does nothing on other devices.
+initTvMode();
 
 // Android app only: keep receiving friends' locations whichever page is open.
 initBeacon();
