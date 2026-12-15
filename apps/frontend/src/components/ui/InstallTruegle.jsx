@@ -29,7 +29,7 @@ const SEARCH_URL = 'https://truegle.info/search?q=%s';
 const CHAT_URL = 'https://truegle.info/chat?q=%s';
 export const OPEN_INSTALL_EVENT = 'truegle:open-install';
 
-function detect() {
+export function detect() {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
   const ios = /iPhone|iPad|iPod/.test(ua)
     || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -43,7 +43,7 @@ function detect() {
   return { ios, android, samsung, edge, firefox, chrome, safari, mobile: ios || android };
 }
 
-function homeSteps(b) {
+export function homeSteps(b) {
   if (b.ios) return ['Tap the Share button (the square with an arrow).', 'Scroll down and tap “Add to Home Screen”, then “Add”.'];
   if (b.android && b.firefox) return ['Tap the ⋮ menu.', 'Tap “Add to Home screen” (or “Install”).'];
   if (b.android && b.samsung) return ['Tap the ≡ menu.', 'Tap “Add page to” → “Home screen”.'];
@@ -72,7 +72,7 @@ function assistantSteps(b) {
   return ['Add an address-bar shortcut, the same way as the search engine above:', 'Name TrueGLE Chat, shortcut “ask”, and the chat address below.', 'Then type “ask” + your question in the address bar.'];
 }
 
-function CopyField({ value, label }) {
+export function CopyField({ value, label }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -244,8 +244,11 @@ export default function InstallTruegle() {
               </Section>
             </div>
 
+            <a href="/get" className="mt-4 block text-center text-xs text-emerald-300/80 hover:text-emerald-200 underline">
+              See every device (phone, tablet, TV, computer)
+            </a>
             <button type="button" onClick={close}
-              className="mt-4 w-full py-2 text-xs text-white/40 hover:text-white/70">
+              className="mt-1 w-full py-2 text-xs text-white/40 hover:text-white/70">
               Not now
             </button>
           </motion.div>

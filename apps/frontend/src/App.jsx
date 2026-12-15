@@ -80,6 +80,7 @@ const Blog = lazy(() => import('./pages/Blog'));
 const BlogPost = lazy(() => import('./pages/BlogPost'));
 const GuidePage = lazy(() => import('./pages/GuidePage'));
 const OfflineHub = lazy(() => import('./pages/OfflineHub'));
+const GetTruegle = lazy(() => import('./pages/GetTruegle'));
 const NearbyPage = lazy(() => import('./pages/NearbyPage'));
 const ArcadePage = lazy(() => import('./pages/ArcadePage'));
 if (typeof window !== 'undefined') {
@@ -462,6 +463,7 @@ const AppContent = () => {
         />
         {/* The guide's own address, and the offline hub (guide, games, map, lists). */}
         <Route path="/guide" element={<RouteBoundary><GuidePage /></RouteBoundary>} />
+        <Route path="/get" element={<RouteBoundary><GetTruegle /></RouteBoundary>} />
         <Route path="/offline" element={<RouteBoundary><OfflineHub /></RouteBoundary>} />
         <Route path="/nearby" element={<RouteBoundary><NearbyPage /></RouteBoundary>} />
         <Route path="/arcade" element={<RouteBoundary><ArcadePage /></RouteBoundary>} />
