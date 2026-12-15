@@ -10,8 +10,10 @@ const { fetchCreatorsFeed } = require('./creators');
 const { fetchVideoLane } = require('../services/NewsVideoService');
 const { fetchPodcastLane } = require('../services/PodcastVideoService');
 const TopFeedCache = require('../services/TopFeedCache');
+const { TOP_NETWORKS } = require('../config/topFeed');
 const ContentLang = require('../services/ContentLang');
 const FeedFilters = require('../services/FeedFilters');
+const VibeFilter = require('../services/VibeFilter');
 const { shared: serverGuard } = require('../services/feed/ServerGuard');
 
 // EVERY INDIVIDUAL FEED SERVER GOES THROUGH THE GUARD (owner, 2026-11-10:
@@ -1005,7 +1007,7 @@ async function fetchGitHub(query, limit, page = 1) {
  * returns the response body. Its own function so the daily top-posts rebuild
  * (routes/cron.js) can run exactly what a visitor's request runs.
  */
-async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult, creator, kind = 'all', since = 'any', order = 'mix' }) {
+async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult, creator, kind = 'all', since = 'any', order = 'mix', vibes = false }) {
   const all = !requestedPlatforms || requestedPlatforms.includes('all');
   const want = (p) => all || requestedPlatforms.includes(p);
   const NONE = { items: [], next: null };
@@ -1019,14 +1021,17 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
   // Listing it here too would fetch it twice.
   const SEARX_IDS = Object.keys(PLATFORM_DOMAINS).filter((id) => id !== 'reddit');
   const needSeeds = !q && SEARX_IDS.some((id) => want(id));
-  const seeds = needSeeds ? await seedTopics(6) : [];
+  // VIBES (owner, 2026-12-15): with no typed query the social lanes ask for funny /
+  // wholesome / epic posts instead of today's headlines — see services/VibeFilter.js.
+  const seeds = needSeeds ? (vibes ? VibeFilter.VIBE_SEEDS : await seedTopics(6)) : [];
+  const redditQ = q || (vibes && want('reddit') ? VibeFilter.seedFor('reddit', 1) : '');
 
   // Kick off all requested platform fetches in parallel; each is
   // independently fault-tolerant — a single failure doesn't kill the rest.
   const [redditResult, hnResult, ghResult, newsResult, communityResult,
          mastodonResult, blueskyResult, lemmyResult, creatorsResult,
          newsVideoResult, marketsVideoResult, podcastResult, channelsResult, ...searxResults] = await Promise.allSettled([
-    want('reddit') ? guarded('reddit', q, limit, cur.reddit, () => fetchRedditBest(q, limit, cur.reddit)) : Promise.resolve(NONE),
+    want('reddit') ? guarded('reddit', redditQ, limit, cur.reddit, () => fetchRedditBest(redditQ, limit, cur.reddit)) : Promise.resolve(NONE),
     want('hackernews') ? guarded('hackernews', q, limit, cur.hackernews, () => fetchHackerNews(q, limit, cur.hackernews)) : Promise.resolve(NONE),
     want('github') ? guarded('github', q, limit, cur.github, () => fetchGitHub(q, limit, cur.github)) : Promise.resolve(NONE),
     want('news') ? guarded('news', q, limit, cur.news, () => fetchNews(q, limit, cur.news)) : Promise.resolve(NONE),
@@ -1163,6 +1168,28 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
   };
 }
 
+// THE AGGREGATE "TOP" (owner, 2026-12-15) asks for social networks AND the Creators /
+// News / Markets lanes in one request. Only the social half is cacheable (config/topFeed
+// — "what is on top right now"), so the two halves are built separately and joined here:
+// the slow scrape keeps its daily cache and the fast lanes stay live.
+function mergePayloads(social, rest, socialIds) {
+  const pick = (key) => {
+    const out = {};
+    for (const k of new Set([...Object.keys(social[key] || {}), ...Object.keys(rest[key] || {})])) {
+      out[k] = socialIds.includes(k) ? social[key]?.[k] : rest[key]?.[k];
+      if (key === 'platforms' && out[k] === undefined) out[k] = [];
+    }
+    return out;
+  };
+  const results = [...(social.results || []), ...(rest.results || [])].sort((a, b) => {
+    if (!a.date && !b.date) return 0;
+    if (!a.date) return 1;
+    if (!b.date) return -1;
+    return new Date(b.date) - new Date(a.date);
+  });
+  return { ...social, results, platforms: pick('platforms'), nextCursor: pick('nextCursor'), errors: pick('errors') };
+}
+
 router.post('/feed', optionalAuth, async (req, res) => {
   try {
     const { query, platforms: requestedPlatforms, cursor, limit: rawLimit } = req.body || {};
@@ -1177,31 +1204,53 @@ router.post('/feed', optionalAuth, async (req, res) => {
     const limit = Math.min(Math.max(parseInt(rawLimit, 10) || 20, 1), 50);
     const cur = cursor && typeof cursor === 'object' ? cursor : {};
     const filters = FeedFilters.normalize(req.body?.filters);
-    const key = TopFeedCache.keyFor({ platforms: requestedPlatforms, query: q, cursor: cur, limit, adult: allowAdult });
-    const { payload, cache } = await TopFeedCache.serve(
-      key,
-      // Each post's language is worked out ONCE, here, before anything is cached;
-      // the per-visitor Local/Global filter below is then just a filter.
-      async () => ContentLang.annotate(await buildFeedPayload({
-        q, requestedPlatforms, cur, limit, allowAdult,
-        // The creators lane's isolate-one-creator and Shorts/Videos filter. A request
-        // that includes that lane is never cacheable (keyFor), so these never need to
-        // be part of a cache key.
-        creator: typeof req.body?.creator === 'string' ? req.body.creator.slice(0, 64) : undefined,
-        kind: ['short', 'video'].includes(req.body?.kind) ? req.body.kind : 'all',
-        // The feed's Sort By / Order / Date filter reaches the Creators lane here
-        // so it is applied BEFORE paging; every lane is then filtered again,
-        // after the cache, by FeedFilters.apply below.
-        ...FeedFilters.creatorsParams(filters),
-      })),
-      { platforms: requestedPlatforms || [] },
-    );
+    // VIBES: the light-hearted social feed. Only the social lanes are changed.
+    const vibes = req.body?.vibes === true;
+    const extra = {
+      // The creators lane's isolate-one-creator and Shorts/Videos filter. A request
+      // that includes that lane is never cacheable (keyFor), so these never need to
+      // be part of a cache key.
+      creator: typeof req.body?.creator === 'string' ? req.body.creator.slice(0, 64) : undefined,
+      kind: ['short', 'video'].includes(req.body?.kind) ? req.body.kind : 'all',
+      // The feed's Sort By / Order / Date filter reaches the Creators lane here
+      // so it is applied BEFORE paging; every lane is then filtered again,
+      // after the cache, by FeedFilters.apply below.
+      ...FeedFilters.creatorsParams(filters),
+    };
+    // Each post's language is worked out ONCE, here, before anything is cached;
+    // the per-visitor Local/Global filter below is then just a filter.
+    const build = async (platformsWanted) => ContentLang.annotate(await buildFeedPayload({
+      q, requestedPlatforms: platformsWanted, cur, limit, allowAdult, vibes, ...extra,
+    }));
+
+    const asked = Array.isArray(requestedPlatforms) ? requestedPlatforms : null;
+    const socialIds = asked && !asked.includes('all') ? asked.filter((p) => TOP_NETWORKS.includes(p)) : [];
+    const restIds = asked ? asked.filter((p) => !socialIds.includes(p)) : [];
+    let payload; let cache;
+    if (socialIds.length && restIds.length) {
+      const [s, rest] = await Promise.all([
+        TopFeedCache.serve(
+          TopFeedCache.keyFor({ platforms: socialIds, query: q, cursor: cur, limit, adult: allowAdult, vibes }),
+          () => build(socialIds), { platforms: socialIds },
+        ),
+        build(restIds),
+      ]);
+      payload = mergePayloads(s.payload, rest, socialIds);
+      cache = `split-${s.cache}`;
+    } else {
+      ({ payload, cache } = await TopFeedCache.serve(
+        TopFeedCache.keyFor({ platforms: requestedPlatforms, query: q, cursor: cur, limit, adult: allowAdult, vibes }),
+        () => build(requestedPlatforms),
+        { platforms: requestedPlatforms || [] },
+      ));
+    }
     res.set('X-Truegle-Cache', cache);
     // LANGUAGE (owner, 2026-11-09): Local = only the visitor's language; Global =
     // the visitor's language first. `lang` is the device's language, sent by the page.
     const lang = typeof req.body?.lang === 'string' ? req.body.lang.slice(0, 12) : '';
     const langMode = req.body?.langMode === 'global' ? 'global' : 'local';
-    return res.json(FeedFilters.apply(lang ? ContentLang.filterByLang(payload, { lang, mode: langMode }) : payload, filters));
+    const lit = vibes ? VibeFilter.apply(payload) : payload;
+    return res.json(FeedFilters.apply(lang ? ContentLang.filterByLang(lit, { lang, mode: langMode }) : lit, filters));
   } catch (error) {
     logger.error('Social feed error:', error);
     return res.status(500).json({ error: 'Social feed unavailable', details: 'Service error' });

@@ -48,7 +48,7 @@ describe('timing', () => {
     expect(r.body).toMatchObject({ status: 'refreshed', epoch: '2026-11-09', results: 12 });
     expect(mockBuild).toHaveBeenNthCalledWith(1, {
       q: PREWARM_REQUEST.query, requestedPlatforms: PREWARM_REQUEST.platforms,
-      cur: PREWARM_REQUEST.cursor, limit: PREWARM_REQUEST.limit, allowAdult: PREWARM_REQUEST.adult,
+      cur: PREWARM_REQUEST.cursor, limit: PREWARM_REQUEST.limit, allowAdult: PREWARM_REQUEST.adult, vibes: false,
     });
     // A visitor asking the same thing is then served from the cache.
     const hit = await TopFeedCache.serve(TopFeedCache.keyFor({ platforms: PREWARM_REQUEST.platforms, query: '', cursor: {}, limit: 20, adult: false }), async () => good(1), { now: SIX_AM_WINTER + 1000 });
@@ -58,15 +58,20 @@ describe('timing', () => {
   test('then each network\'s own pill is pre-built, so picking one is a cache hit (owner, 2026-11-10)', async () => {
     setNow(SIX_AM_WINTER);
     const r = await request(app()).get('/api/cron/refresh-top-feed');
-    expect(Object.keys(r.body.pills)).toEqual(TOP_NETWORKS);
+    // Each network twice: the Vibes build the landing asks for (owner, 2026-12-15) and the plain one /feed asks for.
+    expect(Object.keys(r.body.pills)).toEqual(TOP_NETWORKS.flatMap((n) => [`${n}:vibes`, n]));
     expect(Object.values(r.body.pills).every((v) => v === 'refreshed')).toBe(true);
-    expect(mockBuild).toHaveBeenCalledTimes(1 + TOP_NETWORKS.length);
+    expect(r.body.vibes).toBe('refreshed');
+    expect(mockBuild).toHaveBeenCalledTimes(2 + 2 * TOP_NETWORKS.length);
     // Exactly the request the Feed sends for a pill: one network, empty query, 20, Safe Search on.
-    expect(mockBuild).toHaveBeenCalledWith({ q: '', requestedPlatforms: ['tiktok'], cur: {}, limit: 20, allowAdult: false });
+    expect(mockBuild).toHaveBeenCalledWith({ q: '', requestedPlatforms: ['tiktok'], cur: {}, limit: 20, allowAdult: false, vibes: false });
+    expect(mockBuild).toHaveBeenCalledWith({ q: '', requestedPlatforms: ['tiktok'], cur: {}, limit: 20, allowAdult: false, vibes: true });
     for (const network of TOP_NETWORKS) {
-      const key = TopFeedCache.keyFor({ platforms: [network], query: '', cursor: {}, limit: 20, adult: false });
-      const hit = await TopFeedCache.serve(key, async () => good(1), { now: SIX_AM_WINTER + 1000 });
-      expect(hit.cache).toBe('hit');
+      for (const vibes of [false, true]) {
+        const key = TopFeedCache.keyFor({ platforms: [network], query: '', cursor: {}, limit: 20, adult: false, vibes });
+        const hit = await TopFeedCache.serve(key, async () => good(1), { now: SIX_AM_WINTER + 1000 });
+        expect(hit.cache).toBe('hit');
+      }
     }
   });
 
@@ -95,7 +100,7 @@ describe('timing', () => {
     const again = await request(app()).get('/api/cron/refresh-top-feed');
     expect(again.body).toMatchObject({ status: 'fresh' });
     expect(Object.values(again.body.pills).every((v) => v === 'fresh')).toBe(true);
-    expect(mockBuild).toHaveBeenCalledTimes(1 + TOP_NETWORKS.length); // all from the first call
+    expect(mockBuild).toHaveBeenCalledTimes(2 + 2 * TOP_NETWORKS.length); // all from the first call
   });
 
   test('a thin build is reported and stores nothing; a failing build is a 502, not a crash', async () => {
