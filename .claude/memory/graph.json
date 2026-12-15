@@ -2864,6 +2864,14 @@
         "body": "cron-top-feed.yml has been dead since 2026-11-15 (billing lock). TopFeedCache now serves yesterday's feed instantly (stale, up to 48h) and rebuilds in the background, so no cron is needed. APKs: bash apps/android/build-apk.sh (no CI). Optional free extra: Cloudflare Workers Cron Trigger to call /api/cron/refresh-top-feed.",
         "ts": "2026-12-15",
         "created": "2026-12-15"
+      },
+      "desktop-tauri-2026-12-15": {
+        "Id": "desktop-tauri-2026-12-15",
+        "Type": "decision",
+        "Label": "Desktop app = Tauri shell on truegle.info",
+        "body": "apps/desktop: Tauri 2 window onto https://truegle.info, zero native permissions, excluded from npm workspaces (like apps/reddit) so site builds are untouched. Linux .deb built+launched in-session; Windows/macOS need their own OS (CI locked), README has steps. Unsigned, $0.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
       }
     },
     "thread": {

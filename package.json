@@ -6,6 +6,7 @@
   "workspaces": [
     "apps/*",
     "!apps/reddit",
+    "!apps/desktop",
     "packages/*"
   ],
   "scripts": {

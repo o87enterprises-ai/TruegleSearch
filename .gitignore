@@ -24,3 +24,7 @@ apps/frontend/scripts/player-suite-report.md
 # Local build/test artifacts
 *.apk
 shots/
+
+# Tauri desktop shell
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/

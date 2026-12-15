@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "No native permissions. truegle.info is NOT granted access to any native command.",
+  "windows": ["main"],
+  "permissions": []
+}
