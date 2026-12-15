@@ -2824,6 +2824,14 @@
         "body": "Share button on saved lists (Tube Lists scope) reuses encrypted #move short link; import hardened (http/https only, 50 lists, 300 items). OpenSpec: add-share-list. Real-phone share-sheet test still open.",
         "ts": "2026-12-15",
         "created": "2026-12-15"
+      },
+      "multi-device-tier0-2026-12-15": {
+        "Id": "multi-device-tier0-2026-12-15",
+        "Type": "decision",
+        "Label": "Tier 0 multi-device (web install)",
+        "body": "Owner chose laptops/tablets/iPhone first. Manifest orientation lock removed; id, launch_handler, install screenshots added; layout audit npm run devices:audit shows no overflow 390-1920px. Open: pinch-zoom blocked by viewport meta, maskable icon crops wordmark. Owner still hasn't answered the unsigned-desktop/$0 question.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
       }
     },
     "thread": {
