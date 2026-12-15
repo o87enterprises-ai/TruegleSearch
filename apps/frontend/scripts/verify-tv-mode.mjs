@@ -109,6 +109,39 @@ const describeActive = (page) => page.evaluate(`(() => { const a = document.acti
   await ctx.close();
 }
 
+// 7: the suggestions list closes when focus walks out of the search box (TV remote / Tab)
+{
+  const { ctx, page } = await fresh('?tv=1');
+  await page.locator('textarea').first().click();
+  await page.waitForTimeout(500);
+  const opened = await page.locator('[data-search-history]').count();
+  check(opened > 0, 'focusing the empty search box opens the suggestions list');
+  await page.evaluate(`(() => { const b = document.createElement('button'); b.id = 'elsewhere'; b.textContent = 'elsewhere';
+    b.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:99999'; document.body.appendChild(b); b.focus(); })()`);
+  await page.waitForTimeout(500);
+  check(await page.locator('[data-search-history]').count() === 0, 'focus moving out of the box closes the suggestions list');
+  await ctx.close();
+}
+
+// 8: Back gets you out of an embedded player that has swallowed the keys
+{
+  const { ctx, page } = await fresh('?tv=1');
+  await page.evaluate(`(() => { const b = document.createElement('button'); b.id = 'before'; b.textContent = 'before'; document.body.appendChild(b); b.focus();
+    const f = document.createElement('iframe'); f.id = 'player'; f.srcdoc = '<button id=x>inside</button>'; f.style.cssText = 'position:fixed;right:10px;bottom:10px;width:300px;height:160px;z-index:99999';
+    document.body.appendChild(f); })()`);
+  await page.waitForTimeout(500);
+  await page.evaluate("document.getElementById('player').focus()");
+  await page.waitForTimeout(400);
+  check(await page.evaluate("document.activeElement.id === 'player'"), 'focus is inside the embedded player (keys now go to it)');
+  const before = await page.evaluate('history.length');
+  await page.evaluate('history.back()');
+  await page.waitForTimeout(500);
+  const after = await page.evaluate("({ id: document.activeElement.id, url: location.pathname + location.search })");
+  check(after.id === 'before', 'Back hands focus back to the page instead of leaving it', JSON.stringify(after));
+  check(after.url.startsWith('/') && before >= 1, 'Back did not navigate the app away');
+  await ctx.close();
+}
+
 await browser.close(); await server.close();
 console.log([...ok, ...bad].join('\n'));
 console.log(`\n${ok.length} passed, ${bad.length} failed`);

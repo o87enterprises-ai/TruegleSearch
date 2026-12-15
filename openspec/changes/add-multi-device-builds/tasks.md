@@ -18,8 +18,8 @@
 - [x] 3.3 minSdk stays 23 (Android 6.0): Capacitor requires it. Excludes only Fire OS 5 sticks (2014-2016 models); every Fire TV from about 2017 (Fire OS 6/7) works. Not changeable at $0 without dropping Capacitor
 - [x] 3.4 CI (`android.yml`) builds on PRs touching `apps/android` and fails if the TV launcher is missing or any TV-lacking hardware is marked required (`aapt2 dump badging`)
 - [ ] 3.5 (APK `android-v0.3.3` built from main and handed to the owner; GitHub blocks release creation from Claude sessions, so the owner publishes it) Test on a real Fire Stick and an Android tablet (nothing replaces this): sideload `truegle.apk`, check the launcher row, D-pad walk, typing in search with the on-screen keyboard
-- [ ] 3.6 Follow-up: the Trending suggestions list stays open after focus leaves the search box (it only closes on a mouse click). Fix for remote use
-- [ ] 3.7 Follow-up: YouTube/iframe players swallow arrow keys, so focus can get stuck inside a player on TV
+- [x] 3.6 (done, `tv:test` checks 7) Follow-up: the Trending suggestions list stays open after focus leaves the search box (it only closes on a mouse click). Fix for remote use
+- [x] 3.7 (done: Back hands focus back from a player, `tv:test` checks 8; unproven on a real stick) Follow-up: YouTube/iframe players swallow arrow keys, so focus can get stuck inside a player on TV
 
 ## 4. Tier 2: desktop wrapper
 - [ ] 4.1 Tauri shell for Windows, macOS, Linux, built in CI

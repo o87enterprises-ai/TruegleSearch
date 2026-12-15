@@ -114,6 +114,41 @@ function onKey(e) {
   focusEl(list[i]);
 }
 
+// An embedded player (YouTube etc.) is its own document: once focus is inside it, the page never
+// sees another key, so the D-pad could not walk back out. The remote's Back button still reaches us
+// (as history navigation), so we use it as the way out: when a frame takes focus we park one history
+// entry; Back pops it, and we hand focus back to the page instead of leaving it.
+function guardFrames() {
+  let trapped = false;   // a sentinel history entry is parked
+  let lastOutside = null;
+  const onFocusIn = (e) => { if (e.target?.tagName !== 'IFRAME') lastOutside = e.target; };
+  const onBlur = () => setTimeout(() => {
+    const a = document.activeElement;
+    if (a?.tagName === 'IFRAME' && !trapped) { trapped = true; history.pushState({ tvFrame: 1 }, ''); }
+  }, 0);
+  const onFocus = () => {                       // focus came back to the page by itself
+    if (trapped && document.activeElement?.tagName !== 'IFRAME') { trapped = false; history.back(); }
+  };
+  const onPop = () => {
+    if (!trapped) return;                       // an ordinary Back: let the app handle it
+    trapped = false;
+    const a = document.activeElement;
+    if (a?.tagName === 'IFRAME') a.blur();
+    const back = lastOutside && lastOutside.isConnected ? lastOutside : (a?.parentElement?.closest(CANDIDATES) || focusables()[0]);
+    if (back) focusEl(back);
+  };
+  document.addEventListener('focusin', onFocusIn, true);
+  window.addEventListener('blur', onBlur);
+  window.addEventListener('focus', onFocus);
+  window.addEventListener('popstate', onPop);
+  return () => {
+    document.removeEventListener('focusin', onFocusIn, true);
+    window.removeEventListener('blur', onBlur);
+    window.removeEventListener('focus', onFocus);
+    window.removeEventListener('popstate', onPop);
+  };
+}
+
 /** Starts TV mode if this is a TV. Returns a stop() function, or null when it is not a TV. */
 export function initTvMode() {
   if (typeof window === 'undefined') return null;
@@ -136,8 +171,10 @@ export function initTvMode() {
 
   document.documentElement.classList.add('tv');
   window.addEventListener('keydown', onKey, true);
+  const stopFrames = guardFrames();
   return () => {
     document.documentElement.classList.remove('tv');
     window.removeEventListener('keydown', onKey, true);
+    stopFrames();
   };
 }
