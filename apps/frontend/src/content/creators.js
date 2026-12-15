@@ -173,6 +173,27 @@ export const CREATORS = [
     avatar: null, refCode: 'jaymez', featured: false,
     socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@Jaymez' }],
   },
+  {
+    slug: 'the-maverick-approach', name: 'The Maverick Approach', tagline: '',
+    channelId: 'UC3r98C6gsWvT32s9B-8qIeQ',
+    channelUrl: 'https://www.youtube.com/@maverickapproach',
+    avatar: null, refCode: 'the-maverick-approach', featured: false,
+    socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@maverickapproach' }],
+  },
+  {
+    slug: 'ninjas-are-butterflies', name: 'Ninjas Are Butterflies', tagline: '',
+    channelId: 'UCGo0VEAAJW0o0FZdQ-wmTmQ',
+    channelUrl: 'https://www.youtube.com/@ninjasarebutterfliesshow',
+    avatar: null, refCode: 'ninjas-are-butterflies', featured: false,
+    socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@ninjasarebutterfliesshow' }],
+  },
+  {
+    slug: '607-unc', name: '607 UNC Official Network', tagline: '',
+    channelId: 'UCT9zo93qr8BrAz27Gt0W8Sw',
+    channelUrl: 'https://www.youtube.com/@607unc',
+    avatar: null, refCode: '607-unc', featured: false,
+    socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@607unc' }],
+  },
 ];
 
 export const getCreator = (slug) => CREATORS.find((c) => c.slug === slug) || null;
