@@ -97,6 +97,14 @@ function onKey(e) {
     return;
   }
 
+  // Samsung (Tizen) sends its remote's Back key as keyCode 10009 and nothing handles it for a website,
+  // so walk the site's own history. At the first page, leave it alone so the TV closes the app.
+  // (LG webOS needs nothing: it turns Back into normal history navigation by itself.)
+  if (e.keyCode === 10009 || e.key === 'XF86Back') {
+    if (window.history.length > 1) { e.preventDefault(); window.history.back(); }
+    return;
+  }
+
   const dir = DIRS[e.key];
   if (!dir) return;
   if (active?.tagName === 'IFRAME') return;                                     // an embedded player owns its keys

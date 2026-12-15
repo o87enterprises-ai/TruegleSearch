@@ -27,4 +27,4 @@
 
 ## 5. Dropped or deferred
 - [x] 5.1 Tier 3 (native iOS, $99/yr): WON'T DO. Owner pays for nothing (`NO-PAYMENT.md`). iPhone stays web-install only. Also answered: unsigned desktop builds are fine
-- [ ] 5.2 Tier 4: Samsung / LG TV wrappers and developer accounts
+- [x] 5.2 Tier 4: `apps/tv` builds an LG `.ipk` and an unsigned Samsung `.wgt` (`bash apps/tv/build.sh`), both a launcher onto truegle.info; Tizen Back key handled in TV mode. NOT run on a real TV; Samsung needs a free certificate to sign; store listings not attempted; likely 2022+ TVs only (site targets Chrome 87+)

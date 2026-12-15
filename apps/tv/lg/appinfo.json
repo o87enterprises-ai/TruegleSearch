@@ -1,0 +1,14 @@
+{
+  "id": "info.truegle.tv",
+  "title": "Truegle",
+  "type": "web",
+  "main": "index.html",
+  "icon": "icon80.png",
+  "largeIcon": "icon130.png",
+  "version": "0.1.0",
+  "vendor": "Truegle",
+  "appDescription": "Private, unbiased search. No ads, no tracking.",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": false,
+  "iconColor": "#0b0e14"
+}
