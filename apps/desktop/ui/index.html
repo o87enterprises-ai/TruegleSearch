@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truegle</title>
+<style>
+  html,body{height:100%;margin:0;background:#0b0e14;color:#e5e7eb;font:16px/1.5 system-ui,sans-serif}
+  body{display:flex;align-items:center;justify-content:center;text-align:center}
+  img{width:72px;height:72px;border-radius:16px}
+  button{margin-top:16px;padding:10px 22px;border:0;border-radius:10px;background:#22c55e;color:#04210f;font-weight:600;font-size:15px;cursor:pointer}
+  p{color:#9ca3af;margin:8px 0 0}
+</style>
+</head>
+<body>
+<main>
+  <img src="icon.png" alt="">
+  <h1 id="t">Opening Truegle…</h1>
+  <p id="m"></p>
+  <button id="b" hidden>Try again</button>
+</main>
+<script>
+  // The desktop app is a window onto https://truegle.info. This page only runs first: it hands
+  // over when online, and says so plainly (with a retry) when not.
+  const SITE = 'https://truegle.info/';
+  const go = () => {
+    if (navigator.onLine === false) {
+      document.getElementById('t').textContent = 'You are offline';
+      document.getElementById('m').textContent = 'Truegle needs a connection. Check your network, then try again.';
+      document.getElementById('b').hidden = false;
+      return;
+    }
+    location.replace(SITE);
+  };
+  document.getElementById('b').addEventListener('click', go);
+  window.addEventListener('online', go);
+  go();
+</script>
+</body>
+</html>

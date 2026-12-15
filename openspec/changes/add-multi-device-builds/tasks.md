@@ -22,8 +22,8 @@
 - [x] 3.7 (done: Back hands focus back from a player, `tv:test` checks 8; unproven on a real stick) Follow-up: YouTube/iframe players swallow arrow keys, so focus can get stuck inside a player on TV
 
 ## 4. Tier 2: desktop wrapper
-- [ ] 4.1 Tauri shell for Windows, macOS, Linux, built in CI
-- [ ] 4.2 Unsigned install copy explaining the OS warning
+- [x] 4.1 Tauri shell in `apps/desktop` (window onto truegle.info, zero native permissions). Linux `.deb` built and launched here. Windows/macOS installers can only be built on those systems (CI is locked): `apps/desktop/README.md` has the steps, nothing built yet
+- [x] 4.2 Unsigned install copy explaining the OS warnings (`apps/desktop/README.md`)
 
 ## 5. Dropped or deferred
 - [x] 5.1 Tier 3 (native iOS, $99/yr): WON'T DO. Owner pays for nothing (`NO-PAYMENT.md`). iPhone stays web-install only. Also answered: unsigned desktop builds are fine
