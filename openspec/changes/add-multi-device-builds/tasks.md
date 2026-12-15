@@ -1,6 +1,7 @@
 ## 1. Shared enablers
 - [ ] 1.1 OWNER: create the release keystore on your own computer and add the 4 `ANDROID_*` GitHub secrets (steps in `apps/android/SIGNING.md`). CI + Gradle already sign releases when the secrets exist; until then builds stay debug-signed
 - [ ] 1.2 Turn `android.yml` into one tagged release that builds every artifact
+- [x] 1.3a Fire Stick / Android TV install steps + copyable APK address in the Get Truegle dialog, shown on every device (`InstallTruegle.test.jsx`)
 - [ ] 1.3 Device-aware "Get Truegle" page replacing the four separate install components
 
 ## 2. Tier 0: install quality everywhere
@@ -16,7 +17,7 @@
 - [x] 3.2 Remote-friendly mode (`utils/tvMode.js`): D-pad focus walking, OK presses div-buttons, 4px focus ring, 125% type; on for Fire TV / Android TV / any Android with no pointer, or `?tv=1`. `npm run tv:test` (13 checks)
 - [x] 3.3 minSdk stays 23 (Android 6.0): Capacitor requires it. Excludes only Fire OS 5 sticks (2014-2016 models); every Fire TV from about 2017 (Fire OS 6/7) works. Not changeable at $0 without dropping Capacitor
 - [x] 3.4 CI (`android.yml`) builds on PRs touching `apps/android` and fails if the TV launcher is missing or any TV-lacking hardware is marked required (`aapt2 dump badging`)
-- [ ] 3.5 Test on a real Fire Stick and an Android tablet (nothing replaces this): sideload `truegle.apk`, check the launcher row, D-pad walk, typing in search with the on-screen keyboard
+- [ ] 3.5 (APK `android-v0.3.3` built from main and handed to the owner; GitHub blocks release creation from Claude sessions, so the owner publishes it) Test on a real Fire Stick and an Android tablet (nothing replaces this): sideload `truegle.apk`, check the launcher row, D-pad walk, typing in search with the on-screen keyboard
 - [ ] 3.6 Follow-up: the Trending suggestions list stays open after focus leaves the search box (it only closes on a mouse click). Fix for remote use
 - [ ] 3.7 Follow-up: YouTube/iframe players swallow arrow keys, so focus can get stuck inside a player on TV
 
