@@ -2852,8 +2852,8 @@
       "android-ci-billing-2026-12-15": {
         "Id": "android-ci-billing-2026-12-15",
         "Type": "decision",
-        "Label": "GitHub Actions blocked by billing lock",
-        "body": "2026-12-15: every Actions job fails to start: 'account is locked due to a billing issue'. Not caused by code. Owner must check GitHub Settings > Billing. Until fixed no tag APK builds and no CI. Workaround used: Android SDK installed in sandbox (dl.google.com, maven reachable; Maven Central can 429, retry) and APK built + aapt2-checked by hand. Original manifest required bluetooth/faketouch/location (Fire TV install blocker); new APK requires none.",
+        "Label": "GitHub Actions blocked (permanent)",
+        "body": "Actions jobs fail to start: account billing lock. Owner will not pay or fix it (NO-PAYMENT.md). Do NOT ask owner to check billing. APKs are built by hand in-session (Android SDK installs from dl.google.com; Maven Central can 429, retry) and aapt2-checked.",
         "ts": "2026-12-15",
         "created": "2026-12-15"
       }
@@ -5307,6 +5307,14 @@
         "body": "Full frontend vitest prints 'requestAnimationFrame is not defined' unhandled errors (Prism/LaserFlow/BackgroundAnimation schedule frames after jsdom teardown). 0-5 per run, all tests still pass; exists without any 2026-12-13 changes.",
         "ts": "2026-12-13",
         "created": "2026-12-13"
+      },
+      "no-payment-2026-12-15": {
+        "Id": "no-payment-2026-12-15",
+        "Type": "fact",
+        "Label": "OWNER PAYS FOR NOTHING",
+        "body": "Owner, 2026-12-15, final: no payment of any kind. Do not propose spend, ask approval for spend, or ask the owner to fix billing blocks. GitHub Actions is billing-locked and Vercel is blocked: permanent, do not re-raise. Route around: build locally/in-session, free no-card tiers, or shelve in one line. See NO-PAYMENT.md in repo root. Apple $99 iOS app = won't do; iPhone stays web-install.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
       }
     }
   },

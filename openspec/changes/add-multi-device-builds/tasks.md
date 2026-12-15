@@ -24,6 +24,6 @@
 - [ ] 4.1 Tauri shell for Windows, macOS, Linux, built in CI
 - [ ] 4.2 Unsigned install copy explaining the OS warning
 
-## 5. Needs owner approval (do not start)
-- [ ] 5.1 Tier 3: Apple developer account ($99/yr), native iOS app, App Store review plan
+## 5. Dropped or deferred
+- [x] 5.1 Tier 3 (native iOS, $99/yr): WON'T DO. Owner pays for nothing (`NO-PAYMENT.md`). iPhone stays web-install only. Also answered: unsigned desktop builds are fine
 - [ ] 5.2 Tier 4: Samsung / LG TV wrappers and developer accounts
