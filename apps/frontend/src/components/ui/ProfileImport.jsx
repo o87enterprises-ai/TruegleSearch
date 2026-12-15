@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  readProfile, readMoveLink, applyProfile, extractShare, intentLink, isNativeApp,
+  readProfile, readMoveLink, applyProfile, previewProfile, extractShare, intentLink, isNativeApp,
 } from '../../utils/profileShare';
 
 // Mounted once, so a Truegle share link works NO MATTER WHERE it shows up:
@@ -92,6 +92,10 @@ export default function ProfileImport() {
   if (!data && done === null && !problem) return null;
 
   const onAndroidWeb = !isNativeApp() && /Android/i.test(navigator.userAgent || '');
+  // ONE shared list reads as "Add “Name” (12 videos)", not as a device move. Counted from
+  // what will really be imported (previewProfile), so the number is honest.
+  const preview = data ? previewProfile(data) : [];
+  const one = data && preview.length === 1 && !data.guide ? preview[0] : null;
 
   return createPortal(
     <div className="fixed inset-0 z-[100002] flex items-center justify-center bg-black/70 p-4">
@@ -105,10 +109,11 @@ export default function ProfileImport() {
           </>
         ) : done === null ? (
           <>
-            <h2 className="text-base font-bold">Bring these lists to this device?</h2>
+            <h2 className="text-base font-bold">{one ? `Add “${one.name}” to your lists?` : 'Bring these lists to this device?'}</h2>
             <p className="text-sm text-white/60 mt-2">
-              {data.lists.length} saved {data.lists.length === 1 ? 'list' : 'lists'}
-              {data.guide ? ' and your unlocked survival guide' : ''}. Stored on this device only.
+              {one
+                ? `${one.count} saved ${one.count === 1 ? 'video' : 'videos'}. Stored on this device only.`
+                : `${preview.length} saved ${preview.length === 1 ? 'list' : 'lists'}${data.guide ? ' and your unlocked survival guide' : ''}. Stored on this device only.`}
             </p>
             <div className="flex gap-2 mt-4">
               <button type="button" className="flex-1 rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-black"

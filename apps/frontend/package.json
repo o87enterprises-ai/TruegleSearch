@@ -49,6 +49,7 @@
     "searchbar:test": "node scripts/verify-search-bar.mjs",
     "listsshuffle:test": "node scripts/verify-lists-shuffle.mjs",
     "listtracks:test": "node scripts/verify-list-tracks.mjs",
+    "listshare:test": "node scripts/verify-list-share.mjs",
     "searchradio:test": "node scripts/verify-search-radio.mjs",
     "tubephone:test": "node scripts/verify-tube-phone.mjs",
     "iphone:test": "node scripts/verify-iphone-player.mjs",
