@@ -72,16 +72,50 @@ export async function readProfile(input) {
   return data;
 }
 
+// WHAT A STRANGER'S LINK MAY CARRY (owner, 2026-12-15 — playlists are shared with other
+// people now, so a link can come from anyone, not just the owner's own devices).
+// A code is data, never trusted: only web addresses survive (so `javascript:` or
+// `data:` can never reach a player, a link or an image), text is clamped, a list is
+// capped, and anything malformed is dropped rather than thrown on. Files that only
+// exist on the sender's device (tglocal:) are meaningless here and are dropped too.
+const MAX_ITEMS = 300;
+const MAX_LISTS = 50;
+const webUrl = (u) => (typeof u === 'string' && u.length <= 2048 && /^https?:\/\//i.test(u) ? u : '');
+const text = (t, n) => (typeof t === 'string' ? t.slice(0, n) : '');
+
+/** One list from a code, made safe. Returns { id, name, items } (items may be empty). */
+export function cleanList(l) {
+  const tuples = Array.isArray(l?.i) ? l.i.slice(0, MAX_ITEMS) : [];
+  const items = [];
+  tuples.forEach((t) => {
+    if (!Array.isArray(t)) return;
+    const [src, kind, title, pageUrl, poster, channel, vertical] = t;
+    const safeSrc = webUrl(src);
+    if (!safeSrc) return;
+    const k = typeof kind === 'string' && /^[a-z0-9]{2,20}$/.test(kind) ? kind : '';
+    items.push({
+      src: safeSrc, kind: k || undefined, title: text(title, 200), pageUrl: webUrl(pageUrl), poster: webUrl(poster),
+      channel: text(channel, 100), ...(vertical ? { vertical: true } : {}),
+    });
+  });
+  return { id: text(l?.id, 80), name: text(l?.n, 60).trim(), items };
+}
+
+/** What importing this code would add, for the confirm dialog: [{ name, count }]. */
+export function previewProfile(data) {
+  return (Array.isArray(data?.lists) ? data.lists.slice(0, MAX_LISTS) : [])
+    .map(cleanList).filter((l) => l.id && l.name && l.items.length)
+    .map((l) => ({ name: l.name, count: l.items.length }));
+}
+
 /** Adds the lists (re-importing the same code refreshes them rather than duplicating). */
 export function applyProfile(data) {
   let count = 0;
-  data.lists.forEach((l) => {
-    const items = (l.i || []).map(([src, kind, title, pageUrl, poster, channel, vertical]) => ({
-      src, kind: kind || undefined, title, pageUrl, poster, channel, ...(vertical ? { vertical: true } : {}),
-    }));
-    if (upsertImportedPlaylist(`profile:${l.id}`, l.n, items)) count += 1;
+  (Array.isArray(data?.lists) ? data.lists.slice(0, MAX_LISTS) : []).forEach((raw) => {
+    const l = cleanList(raw);
+    if (l.id && upsertImportedPlaylist(`profile:${l.id}`, l.name, l.items)) count += 1;
   });
-  if (data.guide) findVault(data.guide);
+  if (typeof data?.guide === 'string' && data.guide) findVault(data.guide);
   return count;
 }
 
@@ -144,6 +178,16 @@ export const intentLink = (fragment) =>
 export const openShare = (text) => window.dispatchEvent(new CustomEvent('truegle:share-link', { detail: String(text || '') }));
 
 export const isNativeApp = () => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } };
+/**
+ * What of this list can travel: everything except files added from this device
+ * (tglocal:), which only exist here. `local` is how many stay behind.
+ */
+export function listShareInfo(list) {
+  const items = Array.isArray(list?.items) ? list.items : [];
+  const shareable = items.filter((s) => !String(s?.src || '').startsWith('tglocal:')).length;
+  return { shareable, local: items.length - shareable };
+}
+
 /** Share ONE list: the phone's share sheet if there is one, otherwise copy the link. */
 export async function shareList(id, name) {
   const url = await bestProfileLink(id);

@@ -2816,6 +2816,14 @@
         "body": "Owner 2026-12-15: promoting owner's own projects on Truegle / robots.txt / llms.txt is shelved. The projects to promote are NOT in the o87 portfolio yet; revisit once they are. Constraints found: AD-POLICY bans house ads, so any promo must be visitor-opened content (page/tile), never a placement or ranking change; robots.txt cannot promote (access control only); llms.txt + JSON-LD sameAs + reciprocal links are the honest AI-side levers; never promote client work (incl. political campaign sites) on the neutral engine.",
         "ts": "2026-12-15",
         "created": "2026-12-15"
+      },
+      "share-list-2026-12-15": {
+        "Id": "share-list-2026-12-15",
+        "Type": "decision",
+        "Label": "Share whole Tube list",
+        "body": "Share button on saved lists (Tube Lists scope) reuses encrypted #move short link; import hardened (http/https only, 50 lists, 300 items). OpenSpec: add-share-list. Real-phone share-sheet test still open.",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
       }
     },
     "thread": {
@@ -3563,6 +3571,15 @@
         "Label": "Brainstorm ethical self-promotion of owner's projects",
         "body": "Owner asked 2026-12-15 to brainstorm an ethical way to promote their own projects on Truegle and in robots.txt/llms.txt for AI. NOT started; discuss before building. Must respect docs/AD-POLICY.md (no ads) so it must be clearly labelled, not paid placement.",
         "status": "done",
+        "ts": "2026-12-15",
+        "created": "2026-12-15"
+      },
+      "multi-device-builds": {
+        "Id": "multi-device-builds",
+        "Type": "thread",
+        "Label": "Multi-device builds",
+        "body": "Proposal openspec/changes/add-multi-device-builds written (tiers 0-4). Owner has NOT answered: devices-first, OK with unsigned desktop + web-only iPhone at $0. Tier 3 (Apple $99/yr) needs approval. Real Android release key is a one-way door: do first.",
+        "status": "open",
         "ts": "2026-12-15",
         "created": "2026-12-15"
       }
