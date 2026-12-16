@@ -1119,3 +1119,6 @@ html.tg-lite { scroll-behavior: auto; }
 @media (prefers-reduced-motion: reduce) {
   .tg-slab, .tg-slab-sm:hover, .tg-slab-sm:active, .tg-slab[data-pressed="true"] { transition: none; transform: none; }
 }
+
+/* Tube's Streaming chip has the page: the other player steps aside (one player at a time). */
+html.tube-streaming [data-mini-player] { display: none !important; }

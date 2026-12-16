@@ -322,7 +322,7 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
   const {
     poppedOut, setPoppedOut, current: playerCurrent, minimized: playerMinimized,
     expanded: tubeExpanded, setExpanded, enqueueMany, play,
-    startFeed, stopFeed, feedActive,
+    startFeed, stopFeed, feedActive, setPaused,
   } = usePlayer();
   // The screen drops out of the bar on its own the first time there's
   // something to show, but `expanded` stays authoritative after that — a
@@ -488,7 +488,22 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
   // The URL seeds it; the Tube chip row (TubeScopeBar) changes it from there.
   const [tubeScope, setTubeScope] = useState(urlScope);
   useEffect(() => { setTubeScope(urlScope); }, [urlScope]);
-  // Every provider, always. The picker that used to narrow this is gone (see
+  // Streaming is what a plain visit to Tube opens on. A link that asks for something (a search, a scope,
+  // a shared video) gets that instead. While it is on, the Tube player and its results step aside: one
+  // player on the page at a time.
+  const [streamingPicked, setStreaming] = useState(() => [...searchParams.keys()].every((k) => k === 'tv'));
+  const streaming = mode === 'tube' && !poppedOut && streamingPicked;
+  useEffect(() => {
+    if (!streaming) return undefined;
+    setPaused(true);
+    document.documentElement.classList.add('tube-streaming'); // hides the one player (index.css)
+    return () => document.documentElement.classList.remove('tube-streaming');
+  }, [streaming, setPaused]);
+  // Something else started playing (a link, the queue): hand the page back to the Tube player.
+  const playingAtStart = useRef(playerCurrent);
+  useEffect(() => {
+    if (playerCurrent !== playingAtStart.current) { playingAtStart.current = playerCurrent; setStreaming(false); }
+  }, [playerCurrent]);  // Every provider, always. The picker that used to narrow this is gone (see
   // the note where the chip rows were): a search fans out across all of them
   // and the results say which is which by colour. A bang — !yt, !reddit, !sc —
   // still narrows it per query, inside parsePlayerQuery, which is the version
@@ -2019,7 +2034,13 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
                 steer; up here they read as "what kind of thing to search". */}
             {mode === 'tube' && pillMode !== 'black' && !tubeOneBar && (
               <div className="mb-2 px-1" data-tube-scope-above="">
-                <TubeScopeBar activeScope={tubeScope} onSelectScope={setTubeScope} query={searchValue} />
+                <TubeScopeBar
+                  activeScope={tubeScope}
+                  onSelectScope={setTubeScope}
+                  query={searchValue}
+                  streaming={streaming}
+                  onStreaming={setStreaming}
+                />
               </div>
             )}
             {!tubeOneBar && (
@@ -2070,7 +2091,7 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
               showFileInput={!tubeDocked}
               localMedia={mode === 'tube'}
               singleLine={tubeDocked}
-              belowSlot={mode === 'tube' && !poppedOut ? (
+              belowSlot={mode === 'tube' && !poppedOut && !streaming ? (
                 // The transport gets its OWN row directly under the input
                 // rather than sitting inside it. Crammed into the input row it
                 // left roughly 100px of usable width on a phone and the
@@ -2708,7 +2729,7 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
                   onSelect={playCreatorVideo}
                 />
               )}
-              {mode === 'tube' ? (
+              {mode === 'tube' ? (!streaming && (
                 <TubeResultsGrid
                   docked={tubeDocked}
                   // With one bar the page has no search of its own, so its
@@ -2719,7 +2740,7 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
                   // show your saved lists here.
                   scope={tubeOneBar ? (playerStore.scope || 'all') : tubeScope}
                 />
-              ) : searchLoading ? (
+              )) : searchLoading ? (
                 <div className="space-y-4">
                   <div className="text-sm text-white/60 mb-4">Searching...</div>
                   {[1, 2, 3, 4, 5].map((i) => (

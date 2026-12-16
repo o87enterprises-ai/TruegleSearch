@@ -22,20 +22,31 @@ const chip = (on) => `flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-medi
     : 'bg-neutral-800/40 border-neutral-700/30 text-neutral-400 hover:border-cyan-500/30 hover:text-cyan-400 hover:bg-neutral-800/60'
 }`;
 
-export default function TubeScopeBar({ activeScope = 'all', onSelectScope, query = '' }) {
+export default function TubeScopeBar({ activeScope = 'all', onSelectScope, query = '', streaming = false, onStreaming }) {
   const [stations, setStations] = useState(false);
-  const [streaming, setStreaming] = useState(false);
   return (
     <div className="relative w-full mt-2" data-tube-scope-bar="">
       <div className="overflow-x-auto pb-1 scrollbar-hide">
         <div className="flex gap-1.5 min-w-max px-1">
+          <motion.button
+            type="button"
+            onClick={() => { setStations(false); onStreaming(true); }}
+            aria-pressed={streaming}
+            data-tube-streaming-chip=""
+            whileHover={{ scale: 1.03, y: -1 }}
+            whileTap={{ scale: 0.97 }}
+            className={chip(streaming)}
+          >
+            <Tv size={12} />
+            Streaming
+          </motion.button>
           {SEARCH_SCOPES.map((s) => {
-            const isActive = activeScope === s.id;
+            const isActive = !streaming && activeScope === s.id;
             return (
               <motion.button
                 key={s.id}
                 type="button"
-                onClick={() => onSelectScope(s.id)}
+                onClick={() => { onStreaming(false); onSelectScope(s.id); }}
                 aria-pressed={isActive}
                 whileHover={{ scale: 1.03, y: -1 }}
                 whileTap={{ scale: 0.97 }}
@@ -47,7 +58,7 @@ export default function TubeScopeBar({ activeScope = 'all', onSelectScope, query
           })}
           <motion.button
             type="button"
-            onClick={() => setStations((v) => !v)}
+            onClick={() => { onStreaming(false); setStations((v) => !v); }}
             aria-pressed={stations}
             aria-expanded={stations}
             data-tube-stations-chip=""
@@ -57,19 +68,6 @@ export default function TubeScopeBar({ activeScope = 'all', onSelectScope, query
           >
             <Radio size={12} />
             Stations
-          </motion.button>
-          <motion.button
-            type="button"
-            onClick={() => setStreaming((v) => !v)}
-            aria-pressed={streaming}
-            aria-expanded={streaming}
-            data-tube-streaming-chip=""
-            whileHover={{ scale: 1.03, y: -1 }}
-            whileTap={{ scale: 0.97 }}
-            className={chip(streaming)}
-          >
-            <Tv size={12} />
-            Streaming
           </motion.button>
           {/* Local (this device's language) / Global, shared with the Feed. */}
           <LangModeToggle className="ml-1" />
