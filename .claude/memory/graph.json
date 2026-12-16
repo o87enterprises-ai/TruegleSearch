@@ -2896,6 +2896,14 @@
         "body": "Android wrapper gives the page no Back key event, only a history step; on the first page Capacitor closes the app. So in TV mode on Android, landing '/' parks one history entry (state.tvBack) and treats its popstate as Back: backAction() = close-dialog > to-region > to-top (focus pill, centred) > warn-exit ('Press Back again to exit', entry stays popped so the NEXT Back closes the app; re-parked after 2.6s). history.scrollRestoration='manual' in TV mode (else Back threw the page to the top). Samsung/LG excluded (untested). Landing feed frame is data-tv-region: ONE stop from outside, Up/Down scroll 80% of its height, OK enters cards, arrows stay inside until first/last item, Back steps out. Verified in Playwright with a mocked feed + history.back(); NOT on a real Fire Stick. Needs APK rebuild on owner's laptop.",
         "ts": "2026-12-16",
         "created": "2026-12-16"
+      },
+      "tube-streaming": {
+        "Id": "tube-streaming",
+        "Type": "decision",
+        "Label": "Tube Streaming chip + APK 0.3.4 released",
+        "body": "2026-12-16: Streaming chip frames third-party services' own pages (owner asked), with an ad notice; Tubi/Roku/Plex/Kanopy refuse framing. APK 0.3.4 released and installed on the Fire Stick.",
+        "ts": "2026-12-16",
+        "created": "2026-12-16"
       }
     },
     "thread": {
@@ -3678,7 +3686,7 @@
         "Type": "thread",
         "Label": "Build + release APK 0.3.4 on the owner's laptop",
         "body": "Repo is at 0.3.4/304 with the Fire Stick TV fixes. Not built or released. Must be built on the owner's Windows laptop with the SAME ~/.android/debug.keystore as 0.3.3 (cert SHA-256 A1:0C:A9:57..DB:29:1E); a cloud-built APK uses a different debug key and will not install over it. Steps: HANDOFF.md section 4. Release tag android-v0.3.4, asset truegle.apk, mark latest. Then Fire Stick: Downloader -> truegle.info/apk.",
-        "status": "open",
+        "status": "done",
         "ts": "2026-12-16",
         "created": "2026-12-16"
       },
