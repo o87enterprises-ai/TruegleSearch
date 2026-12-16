@@ -14,6 +14,7 @@ import { TokenProvider } from './context/TokenContext';
 import { RewardsProvider } from './context/RewardsContext';
 import { SearchModeProvider } from './context/SearchModeContext';
 import { PlayerProvider } from './context/PlayerContext';
+import { StreamingProvider } from './context/StreamingContext';
 import { SearchStashProvider } from './context/SearchStashContext';
 import { TutorialProvider } from './context/TutorialContext';
 // Direct file, not the './components/map' barrel: the barrel drags maplibre-gl (1 MB) into the first download.
@@ -37,6 +38,7 @@ import PreProductionBanner from './components/ui/PreProductionBanner';
 import BrandBar from './components/ui/BrandBar';
 import PageClock from './components/ui/PageClock';
 import MiniPlayer from './components/ui/MiniPlayer';
+import StreamingMiniPlayer from './components/ui/StreamingMiniPlayer';
 import InstallTruegle from './components/ui/InstallTruegle';
 import OfflinePrompt from './components/ui/OfflinePrompt';
 import TrailGuideOffer from './components/ui/TrailGuideOffer';
@@ -183,6 +185,7 @@ const App = () => {
           <RewardsProvider>
           <SearchModeProvider>
             <PlayerProvider>
+            <StreamingProvider>
             {/* Inside PlayerProvider: the stash exists so the PLAYER can put a
                 search list down and hand it back (SearchStashContext). */}
             <SearchStashProvider>
@@ -205,6 +208,7 @@ const App = () => {
               </MapProvider>
             </SettingsProvider>
             </SearchStashProvider>
+            </StreamingProvider>
             </PlayerProvider>
           </SearchModeProvider>
           </RewardsProvider>
@@ -353,6 +357,7 @@ const AppContent = () => {
       <OfflinePrompt />
       <PageClock />
       <MiniPlayer />
+      <StreamingMiniPlayer />
       <PreProductionBanner />
       <SafeSearchLockModal />
       <TutorialModalRoot />
