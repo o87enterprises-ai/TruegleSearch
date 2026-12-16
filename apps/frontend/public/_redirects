@@ -23,6 +23,10 @@
 # Donations. Paste the Stripe Payment Link here - the only place it lives.
 /donate           https://donate.stripe.com/6oU14n6F64H9bM54mi2go01  302
 
+# Short address for typing on a TV remote (Downloader on a Fire Stick): truegle.info/apk
+# always lands on the newest Android release asset. Keep in step with APK_URL in src/utils/apk.js.
+/apk              https://github.com/o87enterprises-ai/TruegleSearch/releases/latest/download/truegle.apk  302
+
 /search           /_index  200
 /search/*         /_index  200
 /chat             /_index  200
