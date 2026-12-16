@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { detectTv, pickNext, pickNearest } from './tvMode';
+import { detectTv, pickNext, pickNearest, backAction } from './tvMode';
 
 const box = (left, top, w = 100, h = 50) => ({ left, top, right: left + w, bottom: top + h });
 
@@ -121,5 +121,36 @@ describe('pickNearest', () => {
   });
   it('returns -1 when there is nothing to choose from', () => {
     expect(pickNearest({ x: 0, y: 0 }, [])).toBe(-1);
+  });
+});
+
+describe('backAction (what one press of Back does on the landing page)', () => {
+  it('closes an open dialog before anything else', () => {
+    expect(backAction({ modalOpen: true, insideRegion: true, scrollY: 900 })).toBe('close-dialog');
+  });
+
+  it('steps out of the feed to the feed itself', () => {
+    expect(backAction({ insideRegion: true, focusAway: true, scrollY: 900 })).toBe('to-region');
+  });
+
+  it('backs out to the mode pill when scrolled down or on some other control', () => {
+    expect(backAction({ scrollY: 900, focusAway: true })).toBe('to-top');
+    expect(backAction({ scrollY: 0, focusAway: true })).toBe('to-top');      // on the search box, say
+    expect(backAction({ scrollY: 300 })).toBe('to-top');                      // scrolled, nothing focused
+  });
+
+  it('only warns about exiting once it is back at the pill (or nothing is going on)', () => {
+    expect(backAction({ onPill: true, focusAway: true, scrollY: 29 })).toBe('warn-exit');
+    expect(backAction({ scrollY: 0 })).toBe('warn-exit');                     // freshly opened, nothing focused
+  });
+
+  it('every press moves toward exit: no state loops forever', () => {
+    // from deep in the feed: region -> pill -> warn
+    const steps = [
+      { insideRegion: true, focusAway: true, scrollY: 1500 },
+      { focusAway: true, scrollY: 1500 },
+      { onPill: true, focusAway: true, scrollY: 29 },
+    ];
+    expect(steps.map(backAction)).toEqual(['to-region', 'to-top', 'warn-exit']);
   });
 });
