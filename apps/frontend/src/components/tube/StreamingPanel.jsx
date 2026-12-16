@@ -47,6 +47,10 @@ export default function StreamingPanel({ query = '' }) {
         )))}
       </div>
 
+      <p className="text-[11px] text-neutral-400" data-tube-streaming-notice="">
+        Streaming is provided by third-party services. You may see their ads and cookie prompts; Truegle does not place or control them.
+      </p>
+
       {open && (
         <div className="rounded-lg overflow-hidden border border-neutral-700/40 bg-black">
           <div className="flex items-center justify-between gap-2 px-2 py-1 text-[11px] text-neutral-300">
