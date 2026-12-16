@@ -1285,7 +1285,9 @@ export default function TrueglePlayer({
       fill={fullscreen}
       compact={presentation === 'popped'}
       maxHeight={presentation === 'popped' ? 320 : 420}
-      browse={search.results?.length ? sortedResults : (query.trim().length >= 2 ? search.results : idleDeck)}
+      // Docked on Tube with nothing searched, no deck: PlayerScreen then shows
+      // the creators' 2x2 grid.
+      browse={search.results?.length ? sortedResults : (query.trim().length >= 2 ? search.results : (presentation === 'expanded' ? null : idleDeck))}
       browseLoading={search.loading}
       browseMore={search.more}
       onBrowseMore={search.loadMore}

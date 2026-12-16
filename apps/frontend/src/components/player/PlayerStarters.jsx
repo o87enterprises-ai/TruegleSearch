@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, RefreshCw, ChevronRight } from 'lucide-react';
+import { Play, ChevronRight } from 'lucide-react';
 import api from '../../services/api';
 import { CREATORS } from '../../content/creators';
 import { fallbackVideos } from '../../content/creatorVideosFallback';
@@ -53,25 +53,27 @@ const toSource = (video, creator) => {
 
 export default function PlayerStarters({ compact = false }) {
   const { play, enqueueMany, clearQueue } = usePlayer();
-  const [page, setPage] = useState(0);
+  // Scrolling the grid walks the whole roster, four more at a time, so only the
+  // channels somebody actually reaches are fetched.
+  const [count, setCount] = useState(PER_PAGE);
   const [rows, setRows] = useState(null);
-
-  const start = (page * PER_PAGE) % CREATORS.length;
-  const slice = Array.from({ length: Math.min(PER_PAGE, CREATORS.length) },
-    (_, i) => CREATORS[(start + i) % CREATORS.length]);
-  const key = slice.map((c) => c.channelId).join(',');
 
   useEffect(() => {
     let live = true;
-    setRows(null);
-    Promise.all(slice.map(async (creator) => {
+    Promise.all(CREATORS.slice(0, count).map(async (creator) => {
       const videos = await latestFor(creator);
       const playable = videos.map((v) => toSource(v, creator)).filter(Boolean);
       return playable.length ? { creator, latest: playable[0], rest: playable.slice(1) } : null;
     })).then((list) => { if (live) setRows(list.filter(Boolean)); });
     return () => { live = false; };
-    // `key` is the identity of this page of creators; slice is derived from it.
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [count]);
+
+  const onScroll = (e) => {
+    const el = e.currentTarget;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 40) {
+      setCount((n) => Math.min(n + PER_PAGE, CREATORS.length));
+    }
+  };
 
   // Play the latest, and line the channel up behind it.
   const startChannel = useCallback((row) => {
@@ -80,23 +82,16 @@ export default function PlayerStarters({ compact = false }) {
     if (row.rest.length) enqueueMany(row.rest, 'tube');
   }, [play, enqueueMany, clearQueue]);
 
-  const cardH = compact ? 'h-16' : 'h-20';
+  const cardH = compact ? 'h-16' : 'h-32';
+  // Exactly two rows tall, so it always reads as a 4-way split.
+  const view = compact ? 'auto-rows-[98px] max-h-[204px]' : 'auto-rows-[162px] max-h-[332px]';
 
   return (
     <div className="w-full bg-black/60 p-2">
       <div className="flex items-center gap-1.5 px-1 pb-1.5">
         <span className="text-[10px] uppercase tracking-wider text-white/40">
-          Truegle creators — tap art to play, name to visit
+          Truegle creators — scroll for more, tap art to play
         </span>
-        <button
-          type="button"
-          onClick={() => setPage((n) => n + 1)}
-          title="Show four more creators"
-          aria-label="Show four more creators"
-          className="ml-auto flex items-center gap-1 px-2 h-6 rounded-md text-[10px] uppercase tracking-wider text-white/40 hover:text-white hover:bg-white/10 transition-colors"
-        >
-          <RefreshCw size={11} /> More
-        </button>
       </div>
 
       {rows === null ? (
@@ -111,11 +106,11 @@ export default function PlayerStarters({ compact = false }) {
           Search or paste a link to start watching.
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
+        <div onScroll={onScroll} className={`grid grid-cols-2 gap-2 overflow-y-auto snap-y ${view}`}>
           {rows.map((row) => (
             <div
               key={row.creator.slug}
-              className="group relative overflow-hidden rounded-lg border border-white/10 bg-white/[0.03] text-left hover:border-white/30 transition-colors"
+              className="group relative snap-start overflow-hidden rounded-lg border border-white/10 bg-white/[0.03] text-left hover:border-white/30 transition-colors"
             >
             <button
               type="button"
