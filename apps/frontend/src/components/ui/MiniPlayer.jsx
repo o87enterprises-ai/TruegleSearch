@@ -402,6 +402,15 @@ export default function MiniPlayer() {
   }, [pathname]);
   const parked = minimized && !docked;
 
+  // /tube OPENS WITH THE PLAYER DOWN, so a new visitor sees the creators without
+  // pressing anything. Once per visit: minimizing it afterwards sticks.
+  const openedTube = useRef(false);
+  useEffect(() => {
+    if (openedTube.current || !docked || pathname !== '/tube') return;
+    openedTube.current = true;
+    setMinimized(false);
+  }, [docked, pathname, setMinimized]);
+
   // ── drag + resize ────────────────────────────────────────────────────────
   const onMove = useCallback((e) => {
     const d = drag.current;

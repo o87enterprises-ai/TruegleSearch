@@ -177,6 +177,14 @@ export default function BrandBar() {
                   })}
                   <button
                     type="button"
+                    onClick={() => navigate('/history')}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white/70 hover:bg-white/5 hover:text-white transition-colors"
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full flex-shrink-0 bg-rose-400/80" />
+                    Watch History
+                  </button>
+                  <button
+                    type="button"
                     data-menu-guide=""
                     onClick={() => navigate('/guide')}
                     className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-emerald-300/90 hover:bg-white/5 hover:text-emerald-200 transition-colors border-t border-white/10 mt-2"

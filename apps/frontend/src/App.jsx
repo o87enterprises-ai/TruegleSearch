@@ -69,6 +69,7 @@ const ExtractPage = lazy(() => import('./pages/ExtractPage'));
 const FeedPage = lazy(() => import('./pages/FeedPage'));
 const FeedCallback = lazy(() => import('./pages/FeedCallback'));
 const FeedTubePage = lazy(() => import('./pages/FeedTubePage'));
+const HistoryPage = lazy(() => import('./pages/HistoryPage'));
 const CreatorPage = lazy(() => import('./pages/CreatorPage'));
 const CreatorsPage = lazy(() => import('./pages/CreatorsPage'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
@@ -424,6 +425,7 @@ const AppContent = () => {
         {/* Tube on the new feed layout. A sibling route, not a flag on
             /tube: the player-over-grid shape is not a variant of the
             search results list, and /tube keeps working untouched. */}
+        <Route path="/history" element={<RouteBoundary><HistoryPage /></RouteBoundary>} />
         <Route path="/feed/tube" element={<RouteBoundary><FeedTubePage /></RouteBoundary>} />
         {/* PARKED, not deleted. The yellow pill and the hamburger point at
             /feed now, so nothing links here, but a direct link should still
