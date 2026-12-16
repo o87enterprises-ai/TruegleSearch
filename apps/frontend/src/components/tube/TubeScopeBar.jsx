@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Radio } from 'lucide-react';
+import { Radio, Tv } from 'lucide-react';
 import { SEARCH_SCOPES } from '../../utils/playerQuery';
 import StationsPanel from './StationsPanel';
+import StreamingPanel from './StreamingPanel';
 import LangModeToggle from '../ui/LangModeToggle';
 
 // The chip row on /tube. It replaces the full-search CategoryBar (Local, Maps,
@@ -21,8 +22,9 @@ const chip = (on) => `flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-medi
     : 'bg-neutral-800/40 border-neutral-700/30 text-neutral-400 hover:border-cyan-500/30 hover:text-cyan-400 hover:bg-neutral-800/60'
 }`;
 
-export default function TubeScopeBar({ activeScope = 'all', onSelectScope }) {
+export default function TubeScopeBar({ activeScope = 'all', onSelectScope, query = '' }) {
   const [stations, setStations] = useState(false);
+  const [streaming, setStreaming] = useState(false);
   return (
     <div className="relative w-full mt-2" data-tube-scope-bar="">
       <div className="overflow-x-auto pb-1 scrollbar-hide">
@@ -56,11 +58,25 @@ export default function TubeScopeBar({ activeScope = 'all', onSelectScope }) {
             <Radio size={12} />
             Stations
           </motion.button>
+          <motion.button
+            type="button"
+            onClick={() => setStreaming((v) => !v)}
+            aria-pressed={streaming}
+            aria-expanded={streaming}
+            data-tube-streaming-chip=""
+            whileHover={{ scale: 1.03, y: -1 }}
+            whileTap={{ scale: 0.97 }}
+            className={chip(streaming)}
+          >
+            <Tv size={12} />
+            Streaming
+          </motion.button>
           {/* Local (this device's language) / Global, shared with the Feed. */}
           <LangModeToggle className="ml-1" />
         </div>
       </div>
       {stations && <StationsPanel />}
+      {streaming && <StreamingPanel query={query} />}
     </div>
   );
 }
