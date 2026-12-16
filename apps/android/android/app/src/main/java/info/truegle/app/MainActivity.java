@@ -7,6 +7,7 @@ import android.os.Build;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Rational;
+import android.view.KeyEvent;
 import android.view.View;
 
 import androidx.core.graphics.Insets;
@@ -25,6 +26,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TruegleLinkPlugin.class); // share links that open the app
         registerPlugin(TrueglePipPlugin.class); // Picture-in-Picture (float the app)
         registerPlugin(TruegleSavePlugin.class); // save PDF / text files (WebView can't)
+        registerPlugin(TruegleRemotePlugin.class); // TV remote pointer for framed streaming sites
         super.onCreate(savedInstanceState);
         keepClearOfSystemBars();
         handleLink(getIntent());
@@ -48,6 +50,13 @@ public class MainActivity extends BridgeActivity {
         WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         c.setAppearanceLightStatusBars(false);     // light icons on the dark strip
         c.setAppearanceLightNavigationBars(false);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        com.getcapacitor.PluginHandle h = bridge == null ? null : bridge.getPlugin("TruegleRemote");
+        if (h != null && ((TruegleRemotePlugin) h.getInstance()).onKey(event)) return true;
+        return super.dispatchKeyEvent(event);
     }
 
     @Override

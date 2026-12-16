@@ -94,4 +94,15 @@ function detectLang(text) {
 const SCRIPT_OF = { ko: 'hangul', ja: 'kana', zh: 'han', ru: 'cyrillic', uk: 'cyrillic', bg: 'cyrillic', ar: 'arabic', fa: 'arabic', ur: 'arabic', he: 'hebrew', hi: 'devanagari', mr: 'devanagari', ne: 'devanagari', bn: 'bengali', ta: 'tamil', te: 'telugu', th: 'thai', el: 'greek', ka: 'georgian', hy: 'armenian' };
 const scriptOf = (lang) => SCRIPT_OF[lang] || 'latin';
 
-module.exports = { detectLang, scriptOf };
+/**
+ * Is a real part of this text written in a non-Latin alphabet? detectLang picks ONE language, so a Hindi
+ * title padded with English keywords, or a Japanese post full of English hashtags, came out as English or
+ * undetermined and stayed in an English visitor's Local feed. Links, tags and handles do not count.
+ */
+function hasForeignScript(text) {
+  const s = String(text || '').replace(/https?:\/\/\S+|\S+\.(?:com|be|tv)\/\S*|[#@][A-Za-z0-9_]+/g, ' ');
+  const foreign = SCRIPTS.reduce((n, [, re]) => n + (s.match(re) || []).length, 0);
+  return foreign >= 4 && foreign >= (s.match(LATIN) || []).length * 0.15;
+}
+
+module.exports = { detectLang, scriptOf, hasForeignScript };

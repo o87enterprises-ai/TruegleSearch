@@ -16,7 +16,7 @@
  * would hide a good post. TikTok/Instagram/Facebook/Rumble publish no audio
  * language, so for them the text is all there is.
  */
-const { detectLang, scriptOf } = require('./langDetect');
+const { detectLang, scriptOf, hasForeignScript } = require('./langDetect');
 const AudioLang = require('./AudioLang');
 
 const YT_ID = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
@@ -54,6 +54,9 @@ const annotate = async (payload, opts) => { await annotateItems(itemsOf(payload)
 
 /** 'match' | 'unknown' | 'other' for one post against the visitor's language. */
 function verdict(item, lang) {
+  // What is written on the card counts before what is spoken or labelled: a visitor reading a Latin
+  // alphabet cannot read it whatever the metadata says.
+  if (scriptOf(lang) === 'latin' && hasForeignScript(textOf(item))) return 'other';
   if (item?.audioLang) return item.audioLang === lang ? 'match' : 'other';
   const t = item?.lang && item.lang !== 'und' ? item.lang : detectLang(textOf(item)).lang;
   if (t === lang) return 'match';

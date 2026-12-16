@@ -768,6 +768,7 @@ export default function MiniPlayer() {
       <div
         data-mini
         ref={frameRef}
+        data-mini-player=""
         style={{
           ...style,
           background: ring,
