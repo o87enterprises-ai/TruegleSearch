@@ -112,6 +112,9 @@ export default function PillModeRow({ activeMode, onSelect, onHold, invite = fal
         whileTap={{ scale: 0.96 }}
         title={activeMode === 'black' ? 'Click to switch mode' : 'Click to switch mode — hold to jump to Chat'}
         data-pill-invite={inviting ? '' : undefined}
+        // A TV remote's arrows skip small targets off to one side of bigger ones; this one must always be
+        // reachable (utils/tvMode.js reads data-tv-stop).
+        data-tv-stop=""
         // overflow is NOT clipped on the button any more: the sparkles and the
         // ripple sit outside its edge. What has to be clipped (the highlight and
         // the hold fill) lives in the clip layer below.

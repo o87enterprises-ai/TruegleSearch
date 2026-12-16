@@ -631,6 +631,9 @@ label, .label {
 html.tv {
   font-size: 125%;
 }
+/* Shown only on a TV, only while the landing feed itself is selected (it is the next sibling of the feed). */
+.tv-hint { display: none; }
+html.tv [data-tv-region]:focus + .tv-hint { display: block; font-size: 0.9rem; }
 html.tv :focus {
   outline: 4px solid #fff !important;
   outline-offset: 3px !important;

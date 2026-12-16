@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { detectTv, pickNext } from './tvMode';
+import { detectTv, pickNext, pickNearest, backAction } from './tvMode';
 
 const box = (left, top, w = 100, h = 50) => ({ left, top, right: left + w, bottom: top + h });
 
@@ -64,5 +64,93 @@ describe('pickNext', () => {
 
   it('never picks something level with or behind where it is', () => {
     expect(pickNext(rects[1], 'down', [rects[1]])).toBe(-1);
+  });
+});
+
+// The landing page's real layout (960x540 screen, measured): the mode pill sits left of centre, the
+// search bar's "Safe" toggle sits at the right, and the big logo is straight above "Safe". Going up from
+// "Safe" the pill is the nearest control, but sideways drift used to hand the move to the logo.
+describe('pickNext with a data-tv-stop (pull) target', () => {
+  const safe = { left: 661, top: 590, right: 714, bottom: 617 };
+  const logo = { left: 256, top: 54, right: 704, bottom: 502 };
+  const pill = { left: 412, top: 532, right: 548, bottom: 569 };
+
+  it('without the flag the big logo above steals the move (the bug)', () => {
+    expect(pickNext(safe, 'up', [logo, pill])).toBe(0);
+  });
+
+  it('with the flag the pill is reached going up', () => {
+    expect(pickNext(safe, 'up', [logo, { ...pill, pull: true }])).toBe(1);
+  });
+
+  it('still respects direction: a flagged control behind is never picked', () => {
+    expect(pickNext(safe, 'down', [{ ...pill, pull: true }])).toBe(-1);
+  });
+});
+
+describe('pull applies to up/down only', () => {
+  it('a flagged control is not "in line" for a left/right move', () => {
+    const from = { left: 760, top: 1205, right: 860, bottom: 1237 };
+    const tab = { left: 224, top: 1205, right: 296, bottom: 1237 };
+    const pill = { left: 412, top: 532, right: 548, bottom: 569, pull: true };
+    expect(pickNext(from, 'left', [pill, tab])).toBe(1);
+  });
+});
+
+describe('pickNext prefers the same row or column', () => {
+  // The landing feed header (measured): tabs and the Viral toggle share a row; "Open full feed" is one row up.
+  const viral = { left: 760, top: 1205, right: 860, bottom: 1237 };
+  const openFull = { left: 700, top: 1170, right: 800, bottom: 1190 };
+  const newsTab = { left: 224, top: 1205, right: 296, bottom: 1237 };
+
+  it('Left goes to the far tab in its own row, not the nearer link one row up', () => {
+    expect(pickNext(viral, 'left', [openFull, newsTab])).toBe(1);
+  });
+
+  it('falls back to the weighted score when nothing is in line', () => {
+    const diag = { left: 700, top: 1300, right: 800, bottom: 1330 };
+    expect(pickNext(viral, 'left', [diag])).toBe(0);
+  });
+});
+
+describe('pickNearest', () => {
+  const rects = [box(0, 0), box(300, 0), box(0, 300)];
+  it('returns the control whose centre is closest to the point', () => {
+    expect(pickNearest({ x: 340, y: 20 }, rects)).toBe(1);
+    expect(pickNearest({ x: 20, y: 280 }, rects)).toBe(2);
+  });
+  it('returns -1 when there is nothing to choose from', () => {
+    expect(pickNearest({ x: 0, y: 0 }, [])).toBe(-1);
+  });
+});
+
+describe('backAction (what one press of Back does on the landing page)', () => {
+  it('closes an open dialog before anything else', () => {
+    expect(backAction({ modalOpen: true, insideRegion: true, scrollY: 900 })).toBe('close-dialog');
+  });
+
+  it('steps out of the feed to the feed itself', () => {
+    expect(backAction({ insideRegion: true, focusAway: true, scrollY: 900 })).toBe('to-region');
+  });
+
+  it('backs out to the mode pill when scrolled down or on some other control', () => {
+    expect(backAction({ scrollY: 900, focusAway: true })).toBe('to-top');
+    expect(backAction({ scrollY: 0, focusAway: true })).toBe('to-top');      // on the search box, say
+    expect(backAction({ scrollY: 300 })).toBe('to-top');                      // scrolled, nothing focused
+  });
+
+  it('only warns about exiting once it is back at the pill (or nothing is going on)', () => {
+    expect(backAction({ onPill: true, focusAway: true, scrollY: 29 })).toBe('warn-exit');
+    expect(backAction({ scrollY: 0 })).toBe('warn-exit');                     // freshly opened, nothing focused
+  });
+
+  it('every press moves toward exit: no state loops forever', () => {
+    // from deep in the feed: region -> pill -> warn
+    const steps = [
+      { insideRegion: true, focusAway: true, scrollY: 1500 },
+      { focusAway: true, scrollY: 1500 },
+      { onPill: true, focusAway: true, scrollY: 29 },
+    ];
+    expect(steps.map(backAction)).toEqual(['to-region', 'to-top', 'warn-exit']);
   });
 });

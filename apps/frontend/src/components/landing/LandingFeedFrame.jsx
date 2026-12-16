@@ -88,10 +88,18 @@ export default function LandingFeedFrame({ embedded = false }) {
         role="tabpanel"
         key={`${tab}:${server}`}
         data-landing-feed-frame=""
+        // TV remote: the whole feed is ONE selectable stop (utils/tvMode.js). Up / Down scroll it, OK steps
+        // into the cards, Back steps out. A scroll box should be keyboard-focusable anyway.
+        data-tv-region=""
+        tabIndex={0}
+        aria-label="Feed posts"
         className="tg-recess h-[70vh] max-h-[640px] overflow-y-auto overscroll-y-auto rounded-2xl p-3"
       >
         <FeedList feed={feed} loadingNote={tab === 'top' ? <TopLoadingNote /> : null} />
       </div>
+      <p className="tv-hint mt-2 px-1 text-center text-white/70" aria-hidden="true">
+        ▲ ▼ scroll the feed · OK browse posts · Back to leave
+      </p>
     </section>
   );
 }
