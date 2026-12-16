@@ -3,19 +3,23 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import {
   Bookmark, BookmarkCheck, GripHorizontal, Lock, Maximize2,
-  Minimize2, PictureInPicture2, Shuffle, SkipBack, SkipForward, X,
+  Minimize2, Minus, PictureInPicture2, Shuffle, SkipBack, SkipForward, X,
 } from 'lucide-react';
 import { useStreaming } from '../../context/StreamingContext';
-import { useStreamingHistory, useStreamingPlaylists, addToStreamingPlaylist, recordStreamingWatch } from '../../utils/streamingStore';
+import { useStreamingHistory, useStreamingPlaylists, addToStreamingPlaylist } from '../../utils/streamingStore';
 
-// Visual parity with MiniPlayer (z-[9994], one below native z-[9996])
+// THE one streaming frame. The <iframe> lives here and only here, mounted above
+// <Routes>: removing or re-parenting an iframe reloads it, so docking, popping
+// out, shrinking to the widget and changing page only ever restyle this node.
+// Docked = laid over StreamingPanel's [data-streaming-slot].
+
 const ACCENT = '#9aa7b8';
 const RING   = `${ACCENT}8c`;
 const TINT   = `${ACCENT}1f`;
 
-const UNDER_CLOCK_TOP = 84;
-const HOLD_MS = 350;
 const DEFAULT_W = 380;
+const MINI_W = 280;
+const POS_KEY = 'truegle_streaming_geom';
 
 const FRAME_ATTRS = {
   sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation',
@@ -23,22 +27,42 @@ const FRAME_ATTRS = {
   allowFullScreen: true,
 };
 
-// Identical to MiniPlayer's ctrl class
 const ctrl = 'flex items-center justify-center w-9 h-9 rounded-lg text-white/60 enabled:hover:text-white enabled:hover:bg-white/10 disabled:opacity-25 transition-colors';
 
-function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 function readGeom() {
-  try { return JSON.parse(localStorage.getItem('truegle_streaming_geom') || 'null'); } catch { return null; }
+  try { return JSON.parse(localStorage.getItem(POS_KEY) || 'null') || {}; } catch { return {}; }
 }
-function saveGeom(g) {
-  try { localStorage.setItem('truegle_streaming_geom', JSON.stringify(g)); } catch { /* noop */ }
-}
-function readPark() {
-  try { return JSON.parse(localStorage.getItem('truegle_streaming_park') || 'null'); } catch { return null; }
-}
-function savePark(p) {
-  try { localStorage.setItem('truegle_streaming_park', JSON.stringify(p)); } catch { /* noop */ }
+
+// Where the panel's slot sits, in page coordinates, so an absolute frame scrolls
+// with the page. null = no slot on screen.
+function useSlot(active) {
+  const [slot, setSlot] = useState(null);
+  useEffect(() => {
+    if (!active) { setSlot(null); return undefined; }
+    const measure = () => {
+      const el = document.querySelector('[data-streaming-slot]');
+      if (!el) { setSlot(null); return; }
+      const r = el.getBoundingClientRect();
+      const body = document.body;
+      const o = getComputedStyle(body).position === 'static'
+        ? { left: -window.scrollX, top: -window.scrollY }
+        : body.getBoundingClientRect();
+      const next = { left: r.left - o.left, top: r.top - o.top, width: r.width, height: r.height };
+      setSlot((p) => (p && Object.keys(next).every((k) => Math.abs(p[k] - next[k]) < 0.5) ? p : next));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, { passive: true, capture: true });
+    const poll = setInterval(measure, 250);
+    return () => {
+      clearInterval(poll);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, { capture: true });
+    };
+  }, [active]);
+  return slot;
 }
 
 export default function StreamingMiniPlayer() {
@@ -46,258 +70,186 @@ export default function StreamingMiniPlayer() {
   const history = useStreamingHistory();
   const playlists = useStreamingPlaylists();
 
-  const [geom, setGeomState] = useState(() => {
-    const g = readGeom();
-    return g || { x: window.innerWidth - DEFAULT_W - 16, y: UNDER_CLOCK_TOP, w: DEFAULT_W };
-  });
-  const [parked, setParked] = useState(() => readPark() ?? true);
+  const [geom, setGeom] = useState(readGeom); // { x?, y?, w? } — no x/y = bottom-right
   const [lockHold, setLockHold] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
-
   const dragRef = useRef(null);
-  const resizeRef = useRef(null);
-  const holdRef = useRef(null);
   const lockTimerRef = useRef(null);
   const wrapRef = useRef(null);
 
+  const slot = useSlot(!!current && !floatMode);
+  const docked = !!slot && !floatMode;
+  const popped = floatMode === 'popped';
+  const mini = !docked && !popped; // includes "nowhere to dock"
+
+  // Leaving a page shrinks to the widget, like the native player.
   const { pathname } = useLocation();
   const lastPath = useRef(pathname);
-
-  // Auto-minimize on route change (identical to MiniPlayer)
   useEffect(() => {
-    if (pathname !== lastPath.current) {
-      lastPath.current = pathname;
-      if (current && floatMode === 'popped') setFloat('mini');
-    }
+    if (pathname === lastPath.current) return;
+    lastPath.current = pathname;
+    if (current && floatMode !== 'mini') setFloat('mini');
   }, [pathname, current, floatMode, setFloat]);
 
-  // Fullscreen sync
   useEffect(() => {
-    const onFs = () => setFullscreen(!!document.fullscreenElement);
+    const onFs = () => setFullscreen(!!document.fullscreenElement && document.fullscreenElement === wrapRef.current);
     document.addEventListener('fullscreenchange', onFs);
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
 
-  const updateGeom = useCallback((next) => {
-    setGeomState(next);
-    saveGeom(next);
-  }, []);
+  useEffect(() => {
+    try { localStorage.setItem(POS_KEY, JSON.stringify(geom)); } catch { /* private mode */ }
+  }, [geom]);
 
-  const updateParked = useCallback((v) => {
-    setParked(v);
-    savePark(v);
-  }, []);
+  useEffect(() => () => clearInterval(lockTimerRef.current), []);
 
-  // ── Drag (grab bar) ──────────────────────────────────────────────────────
-  const onGrabDown = useCallback((e) => {
-    if (parked) {
-      // Hold-to-drag for parked widget
-      holdRef.current = setTimeout(() => {
-        updateParked(false);
-        holdRef.current = null;
-      }, HOLD_MS);
-      return;
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 360;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 640;
+  const width = Math.min(mini ? MINI_W : geom.w || DEFAULT_W, vw - 24);
+  const height = Math.round(width * 9 / 16) + 44 + (mini ? 0 : 44);
+
+  // Drag (grab bar) and resize (corner grip) share one pointer tracker.
+  const startDrag = (mode) => (e) => {
+    if (e.target.closest('button')) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const r = wrapRef.current.getBoundingClientRect();
+    dragRef.current = { mode, x: e.clientX, y: e.clientY, left: r.left, top: r.top, w: r.width };
+  };
+  const onDragMove = (e) => {
+    const d = dragRef.current;
+    if (!d) return;
+    if (d.mode === 'move') {
+      setGeom((g) => ({
+        ...g,
+        x: clamp(d.left + e.clientX - d.x, 0, vw - width),
+        y: clamp(d.top + e.clientY - d.y, 0, vh - 60),
+      }));
+    } else {
+      setGeom((g) => ({ ...g, x: d.left, y: d.top, w: clamp(d.w + e.clientX - d.x, 240, 640) }));
     }
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = { startX: e.clientX, startY: e.clientY, ox: geom.x, oy: geom.y };
-  }, [parked, geom, updateParked]);
+  };
+  const endDrag = () => { dragRef.current = null; };
+  const dragHandlers = (mode) => ({
+    onPointerDown: startDrag(mode), onPointerMove: onDragMove, onPointerUp: endDrag, onPointerCancel: endDrag,
+  });
 
-  const onGrabMove = useCallback((e) => {
-    if (holdRef.current) { clearTimeout(holdRef.current); holdRef.current = null; }
-    if (!dragRef.current) return;
-    const dx = e.clientX - dragRef.current.startX;
-    const dy = e.clientY - dragRef.current.startY;
-    const nx = clamp(dragRef.current.ox + dx, 0, window.innerWidth - geom.w);
-    const ny = clamp(dragRef.current.oy + dy, 0, window.innerHeight - 60);
-    updateGeom({ ...geom, x: nx, y: ny });
-  }, [geom, updateGeom]);
-
-  const onGrabUp = useCallback(() => {
-    if (holdRef.current) { clearTimeout(holdRef.current); holdRef.current = null; }
-    dragRef.current = null;
-  }, []);
-
-  // ── Resize (corner grip) ─────────────────────────────────────────────────
-  const onResizeDown = useCallback((e) => {
-    e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    resizeRef.current = { startX: e.clientX, ow: geom.w };
-  }, [geom.w]);
-
-  const onResizeMove = useCallback((e) => {
-    if (!resizeRef.current) return;
-    const dw = e.clientX - resizeRef.current.startX;
-    updateGeom({ ...geom, w: clamp(resizeRef.current.ow + dw, 240, 640) });
-  }, [geom, updateGeom]);
-
-  const onResizeUp = useCallback(() => { resizeRef.current = null; }, []);
-
-  // ── Lock ─────────────────────────────────────────────────────────────────
   const startUnlock = useCallback(() => {
+    clearInterval(lockTimerRef.current);
+    let v = 0;
     lockTimerRef.current = setInterval(() => {
-      setLockHold((v) => {
-        if (v >= 100) { clearInterval(lockTimerRef.current); setLocked(false); return 0; }
-        return v + 10;
-      });
+      v += 10;
+      if (v > 100) { clearInterval(lockTimerRef.current); setLockHold(0); setLocked(false); } else setLockHold(v);
     }, 50);
   }, [setLocked]);
+  const stopUnlock = useCallback(() => { clearInterval(lockTimerRef.current); setLockHold(0); }, []);
 
-  const stopUnlock = useCallback(() => {
-    clearInterval(lockTimerRef.current);
-    setLockHold(0);
-  }, []);
+  if (!current) return null;
 
-  // ── Fullscreen ───────────────────────────────────────────────────────────
-  const toggleFullscreen = useCallback(() => {
-    if (!wrapRef.current) return;
+  const isSaved = playlists.some((p) => p.items.some((i) => i.url === current.url));
+  const save = () => { if (!isSaved && playlists[0]) addToStreamingPlaylist(playlists[0].id, current); };
+  const toggleFullscreen = () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else wrapRef.current.requestFullscreen().catch(() => {});
-  }, []);
-
-  const isSaved = current && playlists.some((p) => p.items.some((i) => i.url === current.url));
-
-  const handleSave = useCallback(() => {
-    if (!current || !playlists.length) return;
-    const first = playlists[0];
-    if (first.items.some((i) => i.url === current.url)) return;
-    addToStreamingPlaylist(first.id, current);
-  }, [current, playlists]);
-
-  const handlePickRandom = useCallback(() => pickRandom(history), [pickRandom, history]);
-
-  // Only render when floating
-  if (!current || (floatMode !== 'popped' && floatMode !== 'mini')) return null;
-
-  const h = Math.round(geom.w * 9 / 16);
-  const totalH = floatMode === 'popped' ? h + 44 + 44 : 44; // header + iframe + controls OR mini bar
-
-  const ring = `${RING}`;
-  const outerStyle = {
-    position: 'fixed',
-    left: geom.x,
-    top: parked ? UNDER_CLOCK_TOP : geom.y,
-    width: geom.w,
-    zIndex: 9994,
-    background: ring,
-    padding: '1.5px',
-    borderRadius: 12,
-    boxShadow: '0 8px 32px rgba(0,0,0,0.7)',
-    touchAction: 'none',
-    userSelect: 'none',
+    else wrapRef.current?.requestFullscreen().catch(() => {});
   };
+  const chrome = !docked || fullscreen; // docked, the panel supplies the controls
 
-  const innerStyle = {
-    background: '#0d0d14',
-    borderRadius: 10,
-    overflow: 'hidden',
-    display: 'flex',
-    flexDirection: 'column',
-  };
+  const place = docked
+    ? { position: 'absolute', left: slot.left, top: slot.top, width: slot.width, height: slot.height, zIndex: 30 }
+    : {
+      position: 'fixed',
+      width,
+      zIndex: 9994,
+      borderRadius: 12,
+      padding: 1.5,
+      background: RING,
+      boxShadow: '0 8px 32px rgba(0,0,0,0.7)',
+      ...(Number.isFinite(geom.x)
+        ? { left: clamp(geom.x, 0, Math.max(0, vw - width - 4)), top: clamp(geom.y, 0, Math.max(0, vh - height - 4)) }
+        : { right: 12, bottom: 12 }),
+    };
 
   return createPortal(
-    <div ref={wrapRef} style={outerStyle} data-streaming-mini="">
-      <div style={innerStyle}>
-        {/* Grab bar */}
+    <>
+      <div ref={wrapRef} style={place} data-streaming-mini={docked ? 'docked' : mini ? 'mini' : 'popped'}>
         <div
-          className="sticky top-0 z-40 flex items-center gap-1 px-2 bg-[#0d0d14]/95"
-          style={{ minHeight: 44, cursor: parked ? 'default' : 'move', touchAction: 'none' }}
-          onPointerDown={onGrabDown}
-          onPointerMove={onGrabMove}
-          onPointerUp={onGrabUp}
-          onPointerCancel={onGrabUp}
+          className="flex flex-col overflow-hidden bg-[#0d0d14]"
+          style={{ height: docked || fullscreen ? '100%' : undefined, borderRadius: docked ? 0 : 10 }}
         >
-          <GripHorizontal size={14} style={{ color: ACCENT, opacity: 0.6, flexShrink: 0 }} />
-          <span className="flex-1 min-w-0 text-[11px] truncate" style={{ color: `${ACCENT}cc` }}>
-            {current.title}
-          </span>
-          {/* Float mode toggle */}
-          <button
-            type="button"
-            className={ctrl}
-            title={floatMode === 'mini' ? 'Pop out' : 'Minimize'}
-            onClick={() => setFloat(floatMode === 'mini' ? 'popped' : 'mini')}
-          >
-            {floatMode === 'mini' ? <PictureInPicture2 size={15} /> : <Minimize2 size={15} />}
-          </button>
-          <button type="button" className={ctrl} title="Close" onClick={() => closeShow()}>
-            <X size={15} />
-          </button>
-        </div>
+          {chrome && (
+            <div
+              className="flex items-center gap-1 px-2 shrink-0 select-none"
+              style={{ minHeight: 44, cursor: fullscreen ? 'default' : 'move', touchAction: 'none' }}
+              {...(fullscreen ? {} : dragHandlers('move'))}
+            >
+              <GripHorizontal size={14} className="shrink-0" style={{ color: ACCENT, opacity: 0.6 }} />
+              <span className="flex-1 min-w-0 text-[11px] truncate" style={{ color: `${ACCENT}cc` }}>
+                {current.title}
+              </span>
+              {fullscreen ? (
+                <button type="button" className={ctrl} title="Exit fullscreen" onClick={toggleFullscreen}>
+                  <Minimize2 size={15} />
+                </button>
+              ) : mini ? (
+                <button type="button" className={ctrl} title="Pop out" onClick={() => setFloat('popped')}>
+                  <PictureInPicture2 size={15} />
+                </button>
+              ) : (
+                <button type="button" className={ctrl} title="Minimize to widget" onClick={() => setFloat('mini')}>
+                  <Minus size={15} />
+                </button>
+              )}
+              <button type="button" className={ctrl} title="Close" onClick={closeShow}>
+                <X size={15} />
+              </button>
+            </div>
+          )}
 
-        {/* iframe — only in popped mode */}
-        {floatMode === 'popped' && (
           <iframe
             key={current.url}
             src={current.url}
             title={current.title}
-            style={{ width: '100%', aspectRatio: '16/9', display: 'block', border: 'none' }}
+            className={`w-full block border-0 ${docked || fullscreen ? 'flex-1 min-h-0' : ''}`}
+            style={docked || fullscreen ? undefined : { aspectRatio: '16/9' }}
             {...FRAME_ATTRS}
           />
-        )}
 
-        {/* Controls */}
-        <div
-          className="flex items-center gap-0.5 px-2"
-          style={{ height: 44, background: '#0d0d14/90', borderTop: `1px solid ${TINT}` }}
-        >
-          <button type="button" className={ctrl} onClick={pickPrev} title="Previous">
-            <SkipBack size={15} />
-          </button>
-          <button type="button" className={ctrl} onClick={handlePickRandom} title="Random unwatched">
-            <Shuffle size={15} />
-          </button>
-          <button type="button" className={ctrl} onClick={pickNext} title="Next">
-            <SkipForward size={15} />
-          </button>
-          <button type="button" className={ctrl} onClick={handleSave} title="Save to first playlist">
-            {isSaved ? <BookmarkCheck size={15} style={{ color: ACCENT }} /> : <Bookmark size={15} />}
-          </button>
-          {floatMode === 'popped' && (
-            <>
-              <button type="button" className={ctrl} onClick={toggleFullscreen} title={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}>
-                {fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+          {chrome && !mini && !fullscreen && (
+            <div className="flex items-center gap-0.5 px-2 shrink-0" style={{ height: 44, borderTop: `1px solid ${TINT}` }}>
+              <button type="button" className={ctrl} onClick={pickPrev} title="Previous"><SkipBack size={15} /></button>
+              <button type="button" className={ctrl} onClick={() => pickRandom(history)} title="Random unwatched"><Shuffle size={15} /></button>
+              <button type="button" className={ctrl} onClick={pickNext} title="Next"><SkipForward size={15} /></button>
+              <button type="button" className={ctrl} onClick={save} title="Save to first playlist">
+                {isSaved ? <BookmarkCheck size={15} style={{ color: ACCENT }} /> : <Bookmark size={15} />}
               </button>
-              <button type="button" className={ctrl} title="Lock screen" onClick={() => setLocked(true)}>
-                <Lock size={15} />
-              </button>
-            </>
-          )}
-          {/* Corner resize grip */}
-          {floatMode === 'popped' && (
-            <div
-              style={{ marginLeft: 'auto', cursor: 'nwse-resize', padding: 4, touchAction: 'none' }}
-              onPointerDown={onResizeDown}
-              onPointerMove={onResizeMove}
-              onPointerUp={onResizeUp}
-              onPointerCancel={onResizeUp}
-            >
-              <svg width={10} height={10} viewBox="0 0 10 10" fill="none">
-                <path d="M9 1L1 9M9 5L5 9M9 9" stroke={`${ACCENT}66`} strokeWidth={1.5} strokeLinecap="round" />
-              </svg>
+              <button type="button" className={ctrl} onClick={toggleFullscreen} title="Fullscreen"><Maximize2 size={15} /></button>
+              <button type="button" className={ctrl} title="Lock screen" onClick={() => setLocked(true)}><Lock size={15} /></button>
+              <div style={{ marginLeft: 'auto', cursor: 'nwse-resize', padding: 8, touchAction: 'none' }} title="Drag to resize" {...dragHandlers('resize')}>
+                <span className="block w-3 h-3 border-r-2 border-b-2" style={{ borderColor: `${ACCENT}66` }} />
+              </div>
             </div>
           )}
         </div>
-
-        {/* Lock overlay */}
-        {locked && floatMode === 'popped' && (
-          <div
-            className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/90 select-none touch-none"
-            onPointerDown={startUnlock}
-            onPointerUp={stopUnlock}
-            onPointerLeave={stopUnlock}
-          >
-            <Lock size={28} style={{ color: ACCENT, marginBottom: 8 }} />
-            <span className="text-white text-sm">{current.title}</span>
-            <span className="text-neutral-400 text-xs mt-1">Hold to unlock</span>
-            {lockHold > 0 && (
-              <div className="mt-3 w-28 h-1 bg-neutral-800 rounded-full overflow-hidden">
-                <div className="h-full transition-none" style={{ width: `${lockHold}%`, background: ACCENT }} />
-              </div>
-            )}
-          </div>
-        )}
       </div>
-    </div>,
+
+      {locked && (
+        <div
+          className="fixed inset-0 z-[9998] flex flex-col items-center justify-center bg-black/90 select-none touch-none"
+          onPointerDown={startUnlock}
+          onPointerUp={stopUnlock}
+          onPointerCancel={stopUnlock}
+          onPointerLeave={stopUnlock}
+        >
+          <Lock size={28} style={{ color: ACCENT, marginBottom: 8 }} />
+          <span className="text-white text-sm">{current.title}</span>
+          <span className="text-neutral-400 text-xs mt-1">Hold to unlock</span>
+          {lockHold > 0 && (
+            <div className="mt-3 w-28 h-1 bg-neutral-800 rounded-full overflow-hidden">
+              <div className="h-full" style={{ width: `${lockHold}%`, background: ACCENT }} />
+            </div>
+          )}
+        </div>
+      )}
+    </>,
     document.body,
   );
 }

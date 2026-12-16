@@ -22,12 +22,6 @@ const SERVICES = [
 const BY_ID = Object.fromEntries(SERVICES.map((s) => [s.id, s]));
 const LIMIT = 60;
 
-const FRAME_ATTRS = {
-  sandbox: 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation',
-  allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture',
-  allowFullScreen: true,
-};
-
 const tvPointer = () => (typeof document !== 'undefined' && document.documentElement.classList.contains('tv')
   ? window.Capacitor?.Plugins?.TruegleRemote : null);
 
@@ -39,7 +33,7 @@ const iconBtn = (active = false) => `flex items-center justify-center w-8 h-8 ro
   active ? 'text-cyan-400 bg-cyan-500/15' : 'text-neutral-400 hover:text-white hover:bg-white/10'
 }`;
 
-// ── Module-level sub-components (avoid iframe remount on parent re-render) ──
+// ── Module-level sub-components. The iframe itself lives in StreamingMiniPlayer. ──
 
 function ControlBar({ open, playlists, fullscreen, floatMode, compact,
   onPrev, onNext, onRandom, onSaveClick, onToggleFullscreen, onPopOut, onMinimize, onLock, onClose }) {
@@ -87,26 +81,6 @@ function ControlBar({ open, playlists, fullscreen, floatMode, compact,
       <button type="button" onClick={onClose} title="Close" className={iconBtn()}>
         <X size={14} />
       </button>
-    </div>
-  );
-}
-
-function LockOverlay({ title, lockHold, onPointerDown, onPointerUp, onPointerLeave }) {
-  return (
-    <div
-      className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/90 select-none touch-none"
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      onPointerLeave={onPointerLeave}
-    >
-      <Lock size={32} className="text-cyan-400 mb-3" />
-      <span className="text-white text-sm">{title}</span>
-      <span className="text-neutral-400 text-xs mt-1">Hold to unlock</span>
-      {lockHold > 0 && (
-        <div className="mt-3 w-32 h-1 bg-neutral-800 rounded-full overflow-hidden">
-          <div className="h-full bg-cyan-400 transition-none" style={{ width: `${lockHold}%` }} />
-        </div>
-      )}
     </div>
   );
 }
@@ -294,16 +268,13 @@ function SaveSheet({ savingTo, playlists, onSave, onClose }) {
 export default function StreamingPanel({ query = '' }) {
   // Cross-page state lives in StreamingContext; local state is UI-only.
   const ctx = useStreaming();
-  const { current: open, floatMode, locked, closeShow: ctxClose, setFloat, setLocked } = ctx;
+  const { current: open, floatMode, closeShow: ctxClose, setFloat, setLocked } = ctx;
 
   const [picked, setPicked] = useState(null);
   const [tab, setTab] = useState('browse');
-  const [lockHold, setLockHold] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const [newListName, setNewListName] = useState('');
   const [savingTo, setSavingTo] = useState(null);
-  const wrapRef = useRef(null);
-  const lockTimerRef = useRef(null);
 
   const history = useStreamingHistory();
   const playlists = useStreamingPlaylists();
@@ -349,21 +320,19 @@ export default function StreamingPanel({ query = '' }) {
       return;
     }
     ctx.openShow(show);
+    if (floatMode === 'mini') setFloat(null); // picked from the list = watch it here
     recordStreamingWatch(show);
-  }, [ctx]);
+  }, [ctx, floatMode, setFloat]);
 
   const closeShow = useCallback(() => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     ctxClose();
   }, [ctxClose]);
 
+  // The frame is StreamingMiniPlayer's node, not ours.
   const toggleFullscreen = useCallback(() => {
-    if (!wrapRef.current) return;
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    } else {
-      wrapRef.current.requestFullscreen().catch(() => {});
-    }
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.querySelector('[data-streaming-mini]')?.requestFullscreen().catch(() => {});
   }, []);
 
   const pickNext = useCallback(() => {
@@ -387,25 +356,6 @@ export default function StreamingPanel({ query = '' }) {
     openShow(pool[Math.floor(Math.random() * pool.length)]);
   }, [matches, history, openShow]);
 
-  // Screen lock: hold to unlock
-  const startUnlock = useCallback(() => {
-    lockTimerRef.current = setInterval(() => {
-      setLockHold((v) => {
-        if (v >= 100) {
-          clearInterval(lockTimerRef.current);
-          setLocked(false);
-          return 0;
-        }
-        return v + 10;
-      });
-    }, 50);
-  }, [setLocked]);
-
-  const stopUnlock = useCallback(() => {
-    clearInterval(lockTimerRef.current);
-    setLockHold(0);
-  }, []);
-
   const choose = useCallback((s) => {
     const next = picked === s.id ? null : s.id;
     setPicked(next);
@@ -413,9 +363,10 @@ export default function StreamingPanel({ query = '' }) {
     if (next && s.frame && !open) {
       const show = { title: s.label, url: s.home, service: s.id };
       ctx.openShow(show);
+      setFloat(null);
       recordStreamingWatch(show);
     }
-  }, [picked, open, ctx]);
+  }, [picked, open, ctx, setFloat]);
 
   const handleCreateList = useCallback((e) => {
     e.preventDefault();
@@ -443,62 +394,13 @@ export default function StreamingPanel({ query = '' }) {
     onClose: closeShow,
   };
 
-  // When floating, StreamingMiniPlayer (mounted in AppContent) handles the UI.
-  // Show a placeholder banner so the panel isn't empty.
-  if (floatMode === 'popped' && open) {
-    return (
-      <div className="mt-2 px-1">
-        <div className="rounded-lg border border-cyan-500/20 bg-neutral-900/40 px-3 py-2 flex items-center gap-2">
-          <PictureInPicture2 size={14} className="text-cyan-400" />
-          <span className="text-[11px] text-neutral-400 flex-1">
-            Playing &ldquo;{open.title}&rdquo; in floating window
-          </span>
-          <button type="button" onClick={() => setFloat(null)} className="text-[11px] text-cyan-400 hover:text-cyan-300">
-            Bring back
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (floatMode === 'mini' && open) {
-    return (
-      <div className="mt-2 px-1">
-        <div className="rounded-lg border border-cyan-500/20 bg-neutral-900/40 px-3 py-2 flex items-center gap-2">
-          <Minus size={14} className="text-cyan-400" />
-          <span className="text-[11px] text-neutral-400 flex-1">
-            &ldquo;{open.title}&rdquo; minimized
-          </span>
-          <button type="button" onClick={() => setFloat(null)} className="text-[11px] text-cyan-400 hover:text-cyan-300">
-            Expand
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   // ── Main panel ────────────────────────────────────────────────────────────
   return (
     <div className="mt-2 rounded-xl border border-neutral-800 overflow-hidden bg-neutral-950" data-tube-streaming="">
-      {open && (
-        <div className="relative flex flex-col" ref={wrapRef}>
-          <iframe
-            key={open.url}
-            src={open.url}
-            title={open.title}
-            className="w-full"
-            style={{ height: '65vh' }}
-            {...FRAME_ATTRS}
-          />
-          {locked && (
-            <LockOverlay
-              title={open.title}
-              lockHold={lockHold}
-              onPointerDown={startUnlock}
-              onPointerUp={stopUnlock}
-              onPointerLeave={stopUnlock}
-            />
-          )}
+      {open && !floatMode && (
+        <div className="relative flex flex-col">
+          {/* StreamingMiniPlayer lays the video over this box. */}
+          <div data-streaming-slot="" className="w-full bg-black" style={{ height: '65vh' }} />
           <ControlBar {...ctrlProps} compact={false} />
           <SaveSheet
             savingTo={savingTo}
@@ -506,6 +408,17 @@ export default function StreamingPanel({ query = '' }) {
             onSave={handleSaveToList}
             onClose={() => setSavingTo(null)}
           />
+        </div>
+      )}
+      {open && floatMode && (
+        <div className="px-3 py-2 flex items-center gap-2 border-b border-neutral-800">
+          <PictureInPicture2 size={14} className="text-cyan-400" />
+          <span className="text-[11px] text-neutral-400 flex-1 min-w-0 truncate">
+            Playing &ldquo;{open.title}&rdquo; in the {floatMode === 'mini' ? 'widget' : 'floating window'}
+          </span>
+          <button type="button" onClick={() => setFloat(null)} className="text-[11px] text-cyan-400 hover:text-cyan-300">
+            Bring back
+          </button>
         </div>
       )}
 
