@@ -2880,6 +2880,14 @@
         "body": "apps/tv: LG .ipk + unsigned Samsung .wgt via apps/tv/build.sh, no CI/accounts. Not run on real TVs; Samsung must sign with a free cert; site targets Chrome 87+ so likely 2022+ TVs only; store listings not attempted (wrapper apps may be rejected). Tizen Back keyCode 10009 handled in tvMode.js.",
         "ts": "2026-12-15",
         "created": "2026-12-15"
+      },
+      "tv-focus-fixes-2026-12-16": {
+        "Id": "tv-focus-fixes-2026-12-16",
+        "Type": "decision",
+        "Label": "Fire Stick D-pad fixes (tvMode.js)",
+        "body": "Found by driving ?tv=1 at 960x540 with a mocked /api/social/feed: (1) focus lost when the focused element unmounts (rotating trending suggestions) looped the remote to the top -> guardLostFocus restores nearest control; (2) mode pill unreachable -> data-tv-stop on PillModeRow, pull flag counts only for up/down; (3) same row/column wins over nearer off-row items (beam first); (4) pinned (position:fixed) widgets only count when the page has nothing that way. Repro scripts are not committed; AppOffer modal is suppressed in the Capacitor app but traps the remote in a browser. STILL OPEN: Back closes the app at the landing page; feed frame is not a selectable scroll region; APK must be rebuilt on the owner's laptop (container debug key differs).",
+        "ts": "2026-12-16",
+        "created": "2026-12-16"
       }
     },
     "thread": {
@@ -3647,6 +3655,15 @@
         "status": "open",
         "ts": "2026-12-15",
         "created": "2026-12-15"
+      },
+      "fire-stick-back-and-feed-scroll": {
+        "Id": "fire-stick-back-and-feed-scroll",
+        "Type": "thread",
+        "Label": "Fire Stick: Back closes app + feed scroll region",
+        "body": "Back at landing exits the app (no Capacitor App plugin; plan: history sentinel in TV mode, Back scrolls to top / focuses pill before exiting). Feed frame (LandingFeedFrame, 70vh nested scroll) needs a remote-selectable scroll mode. Then brainstorm in-feed autoplay (useFeedAutoplay.js / useFeedFocus.js already exist).",
+        "status": "open",
+        "ts": "2026-12-16",
+        "created": "2026-12-16"
       }
     },
     "entity": {
@@ -5368,5 +5385,5 @@
       }
     }
   },
-  "updated": "2026-12-15"
+  "updated": "2026-12-16"
 }
