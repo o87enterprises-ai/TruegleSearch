@@ -3672,6 +3672,24 @@
         "status": "done",
         "ts": "2026-12-16",
         "created": "2026-12-16"
+      },
+      "apk-0-3-4-release": {
+        "Id": "apk-0-3-4-release",
+        "Type": "thread",
+        "Label": "Build + release APK 0.3.4 on the owner's laptop",
+        "body": "Repo is at 0.3.4/304 with the Fire Stick TV fixes. Not built or released. Must be built on the owner's Windows laptop with the SAME ~/.android/debug.keystore as 0.3.3 (cert SHA-256 A1:0C:A9:57..DB:29:1E); a cloud-built APK uses a different debug key and will not install over it. Steps: HANDOFF.md section 4. Release tag android-v0.3.4, asset truegle.apk, mark latest. Then Fire Stick: Downloader -> truegle.info/apk.",
+        "status": "open",
+        "ts": "2026-12-16",
+        "created": "2026-12-16"
+      },
+      "in-feed-autoplay": {
+        "Id": "in-feed-autoplay",
+        "Type": "thread",
+        "Label": "In-feed autoplay player brainstorm",
+        "body": "Owner idea 2026-12-16: separate feed mode, videos autoplay in their own card while scrolling, Facebook-style. Not started. Start from hooks/useFeedAutoplay.js, useFeedFocus.js, FeedCards.jsx. Settle muted/one-at-a-time/which networks inline/TV focus-based playback; short design note first.",
+        "status": "open",
+        "ts": "2026-12-16",
+        "created": "2026-12-16"
       }
     },
     "entity": {
