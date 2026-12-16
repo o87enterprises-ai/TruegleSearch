@@ -2019,7 +2019,7 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
                 steer; up here they read as "what kind of thing to search". */}
             {mode === 'tube' && pillMode !== 'black' && !tubeOneBar && (
               <div className="mb-2 px-1" data-tube-scope-above="">
-                <TubeScopeBar activeScope={tubeScope} onSelectScope={setTubeScope} />
+                <TubeScopeBar activeScope={tubeScope} onSelectScope={setTubeScope} query={searchValue} />
               </div>
             )}
             {!tubeOneBar && (
