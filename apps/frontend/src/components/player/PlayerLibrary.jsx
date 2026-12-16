@@ -61,7 +61,7 @@ export function SaveTo({ source, label = '', className = '' }) {
   );
 }
 
-function HistoryTab({ accent, rowH, maxH }) {
+export function HistoryTab({ accent, rowH, maxH }) {
   const { playNow } = usePlayer();
   const entries = useWatchHistory();
 

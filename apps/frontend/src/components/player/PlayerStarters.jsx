@@ -1,6 +1,6 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, ChevronRight } from 'lucide-react';
+import { Play, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react';
 import api from '../../services/api';
 import { CREATORS } from '../../content/creators';
 import { fallbackVideos } from '../../content/creatorVideosFallback';
@@ -55,7 +55,10 @@ export default function PlayerStarters({ compact = false }) {
   const { play, enqueueMany, clearQueue } = usePlayer();
   // Scrolling the grid walks the whole roster, four more at a time, so only the
   // channels somebody actually reaches are fetched.
-  const [count, setCount] = useState(PER_PAGE);
+  // Starts two pages deep: with only one there is nothing to scroll, so neither
+  // the wheel nor a swipe could ever ask for the next.
+  const [count, setCount] = useState(PER_PAGE * 2);
+  const grid = useRef(null);
   const [rows, setRows] = useState(null);
 
   useEffect(() => {
@@ -75,6 +78,10 @@ export default function PlayerStarters({ compact = false }) {
     }
   };
 
+  // Two rows at a time, for a mouse click or a thumb tap.
+  const step = (dir) => grid.current?.scrollBy({ top: dir * grid.current.clientHeight, behavior: 'smooth' });
+  const arrow = 'flex items-center justify-center w-8 h-6 -my-1 rounded-md text-white/60 hover:text-white hover:bg-white/10';
+
   // Play the latest, and line the channel up behind it.
   const startChannel = useCallback((row) => {
     clearQueue();
@@ -84,7 +91,7 @@ export default function PlayerStarters({ compact = false }) {
 
   const cardH = compact ? 'h-16' : 'h-32';
   // Exactly two rows tall, so it always reads as a 4-way split.
-  const view = compact ? 'auto-rows-[98px] max-h-[204px]' : 'auto-rows-[162px] max-h-[332px]';
+  const view = compact ? 'auto-rows-[98px] max-h-[min(204px,calc(var(--truegle-player-cap,100svh)_-_40px))]' : 'auto-rows-[162px] max-h-[min(332px,calc(var(--truegle-player-cap,100svh)_-_40px))]';
 
   return (
     <div className="w-full bg-black/60 p-2">
@@ -92,6 +99,12 @@ export default function PlayerStarters({ compact = false }) {
         <span className="text-[10px] uppercase tracking-wider text-white/40">
           Truegle creators — scroll for more, tap art to play
         </span>
+        <button type="button" onClick={() => step(-1)} aria-label="Previous creators" className={`ml-auto ${arrow}`}>
+          <ChevronUp size={15} />
+        </button>
+        <button type="button" onClick={() => step(1)} aria-label="More creators" className={arrow}>
+          <ChevronDown size={15} />
+        </button>
       </div>
 
       {rows === null ? (
@@ -106,7 +119,7 @@ export default function PlayerStarters({ compact = false }) {
           Search or paste a link to start watching.
         </p>
       ) : (
-        <div onScroll={onScroll} className={`grid grid-cols-2 gap-2 overflow-y-auto snap-y ${view}`}>
+        <div ref={grid} onScroll={onScroll} className={`grid grid-cols-2 gap-2 overflow-y-auto scrollbar-none [scrollbar-width:none] md:overscroll-contain snap-y ${view}`}>
           {rows.map((row) => (
             <div
               key={row.creator.slug}
