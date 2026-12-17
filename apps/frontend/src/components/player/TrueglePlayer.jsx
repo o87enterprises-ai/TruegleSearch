@@ -29,7 +29,7 @@ import { useSwipeNav } from '../../hooks/useSwipeNav';
 import { useWheelNav } from '../../hooks/useWheelNav';
 import { useOverlayReveal } from '../../hooks/useOverlayReveal';
 import { useLockedGestures } from '../../hooks/useLockedGestures';
-import { rate, useRating, signalPlay, likedArtists } from '../../utils/taste';
+import { rate, useRating, signalPlay } from '../../utils/taste';
 import { playlists, createPlaylist, addToPlaylist } from '../../utils/playlists';
 import { SaveTo } from './PlayerLibrary';
 import { recordRetention } from '../../utils/retention';
@@ -439,16 +439,8 @@ export default function TrueglePlayer({
     const justOn = radioOn && !streamPrevOn.current;
     streamPrevOn.current = radioOn;
     if (!radioOn) { streamPlayed.current = new Set(); return; }
-    // Stream switched on with NOTHING playing: start from the artists this
-    // browser has thumbed up (and music like them), no seed song needed.
-    if (justOn && !current?.src && !onFeedPage && likedArtists(1).length) {
-      stopFeed(); clearQueue();
-      trace('stream', { seed: 'liked' });
-      upNext.pick(null).then((first) => {
-        if (first && isRadioOn()) play(asStreamPick(first));
-      }).catch(() => {});
-      return;
-    }
+    // Stream switched on with NOTHING playing waits for a song (owner report,
+    // 2026-12-17: it used to jump to the thumbed-up artists list unasked).
     if (!current?.src || onFeedPage) return;
     const key = mediaKey(current) || current.src;
     const userPick = !isStreamPick(current) && !streamPlayed.current.has(key);
