@@ -30,6 +30,10 @@ const ITEMS = [
   // 'Rewards' removed 2026-07-24 — ad-pay/rewards program paused.
 ];
 
+// Munch, the texting coach and game. Opened in this same WebView (the Android app lists the host under
+// server.allowNavigation in capacitor.config.json), so it stays in the app and Back returns here.
+const MUNCH_URL = 'https://munch-1a7.pages.dev/';
+
 // Auth pages are focused flows with their own chrome — no menu there.
 const HIDDEN_PATHS = new Set(['/auth/login', '/auth/signup']);
 
@@ -207,6 +211,15 @@ export default function BrandBar() {
                   >
                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0 bg-orange-400/80" />
                     Nearby
+                  </button>
+                  <button
+                    type="button"
+                    data-menu-munch=""
+                    onClick={() => { setOpen(false); window.location.assign(MUNCH_URL); }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white/70 hover:bg-white/5 hover:text-white transition-colors"
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full flex-shrink-0 bg-pink-400/80" />
+                    Munch: Texting Game
                   </button>
                   {!installed && (
                     <button
