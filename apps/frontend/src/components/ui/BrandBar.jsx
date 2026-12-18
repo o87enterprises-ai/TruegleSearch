@@ -32,7 +32,7 @@ const ITEMS = [
 
 // Munch, the texting coach and game. Opened in this same WebView (the Android app lists the host under
 // server.allowNavigation in capacitor.config.json), so it stays in the app and Back returns here.
-const MUNCH_URL = 'https://munch-1a7.pages.dev/';
+const MUNCH_URL = 'https://truegle.info/munch/';
 
 // Auth pages are focused flows with their own chrome — no menu there.
 const HIDDEN_PATHS = new Set(['/auth/login', '/auth/signup']);

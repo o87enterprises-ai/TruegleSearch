@@ -27,10 +27,7 @@
 # always lands on the newest Android release asset. Keep in step with APK_URL in src/utils/apk.js.
 /apk              https://github.com/o87enterprises-ai/TruegleSearch/releases/latest/download/truegle.apk  302
 
-# Munch (texting coach/game) is its own Pages project. Short Truegle address: truegle.info/munch.
-# 302 so the target can move; keep in step with MUNCH_URL in src/components/ui/BrandBar.jsx.
-/munch            https://munch-1a7.pages.dev/  302
-/munch/           https://munch-1a7.pages.dev/  302
+# /munch is served by functions/munch/[[path]].js, which passes it through to Munch's own Pages project.
 
 /search           /_index  200
 /search/*         /_index  200
