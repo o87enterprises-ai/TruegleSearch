@@ -21,7 +21,7 @@
  *
  * ── 2. AI crawler licensing ──────────────────────────────────────────────
  * Detects known AI crawler bot User-Agents, tracks daily request counts
- * per bot family per IP in CF KV, and injects a licensing notice into
+ * per bot family per IP in the edge cache, and injects a licensing notice into
  * HTML responses once the free tier is exhausted.
  *
  * Free tier: 10 HTML page requests per IP per calendar day (UTC).
@@ -30,8 +30,9 @@
  * of <body>. A lightweight JSON-LD licensing schema is injected into <head>
  * for ALL bot requests regardless of tier.
  *
- * KV binding required: BOT_TRACKING → namespace TRUEGLE_BOT_TRACKING
- * Add this in Cloudflare Pages → Settings → Functions → KV namespace bindings.
+ * The count lives in the Cache API, not KV: a KV write per bot page view used up
+ * the free plan's 1,000 daily writes for the whole account. The cache is per
+ * data center and can be evicted, so the cap is approximate. No binding needed.
  *
  * Open-source concept: copy this middleware to your own CF Pages project to
  * participate in the Open Web Licensing Initiative. The more sites that do
@@ -85,7 +86,7 @@ function utcDay() {
   return new Date().toISOString().slice(0, 10); // YYYY-MM-DD
 }
 
-function kvKey(ip, token) {
+function countKey(ip, token) {
   return `bot:${token}:${ip}:${utcDay()}`;
 }
 
@@ -624,27 +625,26 @@ export async function onRequest(context) {
     return new Response(html, { status: response.status, headers });
   }
 
-  // Track visit count in KV
+  // Track visit count in the edge cache (never KV: see the header comment)
   let count = 0;
   let overLimit = false;
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
 
-  if (env.BOT_TRACKING) {
+  if (cache) {
     try {
-      const key = kvKey(
+      const key = new Request(new URL(`/__bot-count/${encodeURIComponent(countKey(
         request.headers.get('cf-connecting-ip') || 'unknown',
         bot.token,
-      );
-      const stored = await env.BOT_TRACKING.get(key);
-      count = stored ? parseInt(stored, 10) : 0;
-      count++;
+      ))}`, request.url));
+      const stored = await cache.match(key);
+      count = (stored ? parseInt(await stored.text(), 10) : 0) + 1;
       overLimit = count > FREE_TIER_DAILY;
       // 25-hour TTL ensures daily reset with a small grace window
-      await env.BOT_TRACKING.put(key, String(count), { expirationTtl: 90000 });
+      await cache.put(key, new Response(String(count), { headers: { 'Cache-Control': 'max-age=90000' } }));
     } catch (_) {
-      // KV unavailable — degrade gracefully, inject JSON-LD only
+      // Cache unavailable — degrade gracefully, inject JSON-LD only
     }
   }
-
   // Always inject JSON-LD licensing schema into <head> for all bot requests
   html = html.replace('</head>', `${headInjection()}</head>`);
 
