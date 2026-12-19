@@ -2912,6 +2912,14 @@
         "body": "2026-12-16: Streaming is first/default on Tube, one player at a time. Pluto does not play framed, opens directly. Fire Stick uses native pointer (TruegleRemotePlugin) for framed sites. Local feed hides substantial non-Latin text.",
         "ts": "2026-12-16",
         "created": "2026-12-16"
+      },
+      "local-lang-strict-youtube": {
+        "Id": "local-lang-strict-youtube",
+        "Type": "decision",
+        "Label": "Local language filter is strict for YouTube (2026-12-19)",
+        "body": "Local · EN needs POSITIVE proof for YouTube videos: spoken language (AudioLang) or clearly-English text; channel name counts as evidence; romanized Hindi (Hinglish) detected; unresolved audio is warmed in background and used next request; 'no answer' expires after 10 min. Landing /api/news/videos now takes lang+langMode and filters via ContentLang.filterItems. Global still shows everything, unproven last.",
+        "ts": "2026-12-19",
+        "created": "2026-12-19"
       }
     },
     "thread": {
@@ -5427,5 +5435,5 @@
       }
     }
   },
-  "updated": "2026-12-16"
+  "updated": "2026-12-19"
 }

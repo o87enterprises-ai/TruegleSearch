@@ -34,6 +34,7 @@ const GeoService = require('../services/GeoService');
 const logger = require('../utils/logger');
 const { printHeadlines, markets, COUNTRY } = require('../services/NewsSources');
 const { youtubeVideos } = require('../services/NewsVideoService');
+const ContentLang = require('../services/ContentLang');
 
 // -- cache -------------------------------------------------------------------
 // One process-local Map, same as routes/creators.js. Serverless gives every
@@ -118,12 +119,21 @@ router.get('/videos', async (req, res) => {
   const key = kind === 'markets' ? `yt:markets:${country}` : scope === 'world' ? `yt:news:world:${country}` : `yt:news:local:${country}`;
   try {
     const value = await cached(key, TTL.youtube, () => youtubeVideos(kind, { scope, country }));
-    res.set('Cache-Control', 'public, max-age=300');
-    return res.json({ kind, scope, country, videos: value.items || [] });
+    // Local/Global language (owner, 2026-12-19): the cache above is per REGION, so the visitor's
+    // language is applied after it, exactly as the Feed does (services/ContentLang.js).
+    const lang = String(req.query.lang || '').slice(0, 12);
+    const langMode = req.query.langMode === 'global' ? 'global' : 'local';
+    const videos = lang ? await ContentLang.filterItems(value.items || [], { lang, mode: langMode }) : (value.items || []);
+    res.set('Cache-Control', 'public, max-age=60');
+    return res.json({ kind, scope, country, videos });
   } catch (err) {
     logger.warn('News videos failed:', { kind, scope, error: err.message });
     const last = stale(key);
-    if (last) return res.json({ kind, scope, country, videos: last.items || [], stale: true });
+    if (last) {
+      const lang = String(req.query.lang || '').slice(0, 12);
+      const videos = lang ? await ContentLang.filterItems(last.items || [], { lang, mode: req.query.langMode === 'global' ? 'global' : 'local', budgetMs: 500 }).catch(() => []) : (last.items || []);
+      return res.json({ kind, scope, country, videos, stale: true });
+    }
     return res.status(502).json({ error: 'videos_unavailable', videos: [] });
   }
 });

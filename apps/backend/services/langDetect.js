@@ -37,7 +37,7 @@ const ACCENTS = /[àâäçéèêëîïôöùûüÿñãõßøåæœłşğıáíó
 // Frequent function words per Latin-script language. Words shared by several
 // languages ("a", "e", "o", "de") are deliberately left out of all of them.
 const STOP = {
-  en: 'the and of to in is you that it for on with this was are be at have not your what how why my we they from by just like when all can will about one out get if so do new watch video first best',
+  en: 'the and of to in is you that it for on with this was are be at have not your what how why my we they from by just like when all can will about one out get if so do new watch video first best after over into says his her their than more has had who which amid could would should been were being our but also its today news market stock live price update report year years week day time people world',
   es: 'el la los las que y en del se por con para una es al lo como más pero sus le ya muy sin sobre también hay esto está cuando nuevo mejor todo vez hasta hoy hablamos después años día sus nos entre desde donde ahora',
   pt: 'que não uma com para os das dos pelo pela mais mas como seu sua também já está isso muito quando você vocês então nós ele ela foi são tem',
   fr: 'le les des est une pour dans qui que pas sur avec ce cette sont plus mais aussi comme tout être nous vous elle il ils fait très quelques mois après avant entre depuis où avoir leur leurs ont aux été sans ses nos vos chez deux encore alors car donc ans jour jours selon contre vers',
@@ -49,6 +49,9 @@ const STOP = {
   pl: 'nie się jest że na to jak ale czy już tak jego tylko dla przez może bardzo',
   sv: 'och att det som en är på för med inte jag har av till den om',
   vi: 'và của là có không được người những một các cho này với trong đã',
+  // Romanized Hindi/Urdu ("Hinglish"): written in Latin letters, so the script check cannot see it.
+  // Shared words (mein = German "my", me, se, par, ho, to) are deliberately left out.
+  hi: 'kya hai hain hoga hogi hoge gaya gayi gaye nahi nahin aur aaj abhi sabse sasta saste kaise kyun kaun yeh woh lekin bahut kuch baat baaten baatein bazaar bazar khabar khabrein samachar aapka aapki hamare humare paisa ka ki ke bhi liye',
 };
 const STOP_SETS = Object.fromEntries(Object.entries(STOP).map(([k, v]) => [k, new Set(v.split(/\s+/))]));
 
@@ -90,6 +93,16 @@ function detectLang(text) {
   return { lang: 'und', script: 'latin', accents, weak: top };
 }
 
+// Romanized-Hindi words that no other listed language (English included) uses: ONE of these in a
+// Latin-script title is enough to call it Hindi audience content, even beside English keywords
+// ("Nifty Prediction ... SASTE OPTIONS"). Words English also uses (aur, ka, ki, bhi) never count alone.
+const HINGLISH = new Set('kya hai hain hoga hogi hoge gaya gayi gaye nahi nahin aaj sabse sasta saste kaise kyun kaun yeh woh lekin bahut baaten baatein khabar khabrein samachar aapka aapki hamare humare'.split(' '));
+/** 'hi' when the text carries a distinctive romanized-Hindi word, else ''. */
+function romanizedHint(text) {
+  const words = String(text || '').toLowerCase().match(/[a-z]+/g) || [];
+  return words.some((w) => HINGLISH.has(w)) ? 'hi' : '';
+}
+
 /** Which script a language is written in (for "is this text even plausible?"). */
 const SCRIPT_OF = { ko: 'hangul', ja: 'kana', zh: 'han', ru: 'cyrillic', uk: 'cyrillic', bg: 'cyrillic', ar: 'arabic', fa: 'arabic', ur: 'arabic', he: 'hebrew', hi: 'devanagari', mr: 'devanagari', ne: 'devanagari', bn: 'bengali', ta: 'tamil', te: 'telugu', th: 'thai', el: 'greek', ka: 'georgian', hy: 'armenian' };
 const scriptOf = (lang) => SCRIPT_OF[lang] || 'latin';
@@ -105,4 +118,4 @@ function hasForeignScript(text) {
   return foreign >= 4 && foreign >= (s.match(LATIN) || []).length * 0.15;
 }
 
-module.exports = { detectLang, scriptOf, hasForeignScript };
+module.exports = { detectLang, scriptOf, hasForeignScript, romanizedHint };

@@ -16,10 +16,18 @@ const gateway = require('./YouTubeGateway');
 
 const known = new Map(); // videoId -> 'en' | 'es' | ... | null (asked, no answer)
 const MAX_KNOWN = 20000;
+// "Asked, no answer" is NOT permanent: a flaky caption pool or a lookup that ran out of budget
+// used to be remembered forever, so that video could never be language-checked again. A real
+// answer is forever (audio never changes); a miss is retried after this long.
+const MISS_TTL_MS = 10 * 60 * 1000;
+const missAt = new Map(); // videoId -> when the miss was recorded
 const remember = (id, lang) => {
   if (known.size >= MAX_KNOWN) known.delete(known.keys().next().value);
   known.set(id, lang);
+  if (lang) missAt.delete(id); else missAt.set(id, Date.now());
 };
+/** Is there nothing worth asking again for this id (a real answer, or a recent miss)? */
+const settled = (id) => known.has(id) && (known.get(id) || Date.now() - (missAt.get(id) || 0) < MISS_TTL_MS);
 const primary = (code) => (code ? String(code).toLowerCase().split(/[-_]/)[0] : null);
 
 async function viaDataApi(ids, fetchImpl) {
@@ -55,12 +63,12 @@ async function viaCaptions(id, captionList) {
  * Spoken language for each id that can be found within the budget.
  * @returns {Promise<Map<string,string>>} id -> language (only the known ones)
  */
-async function lookup(ids, { budgetMs = 3000, concurrency = 4, max = 30, fetchImpl = fetch, captionList = gateway.captionList } = {}) {
+async function lookup(ids, { budgetMs = 3000, concurrency = 4, max = 60, fetchImpl = fetch, captionList = gateway.captionList } = {}) {
   const want = [...new Set((ids || []).filter(Boolean))].slice(0, max);
   const result = new Map();
   const todo = [];
   for (const id of want) {
-    if (known.has(id)) { if (known.get(id)) result.set(id, known.get(id)); } else todo.push(id);
+    if (settled(id)) { if (known.get(id)) result.set(id, known.get(id)); } else todo.push(id);
   }
   if (!todo.length) return result;
   const deadline = Date.now() + budgetMs;
@@ -82,4 +90,22 @@ async function lookup(ids, { budgetMs = 3000, concurrency = 4, max = 30, fetchIm
   return result;
 }
 
-module.exports = { lookup, __known: known };
+/** The remembered spoken language, or null. No network: safe to call on every request. */
+const peek = (id) => known.get(id) || null;
+
+const inflight = new Set();
+/**
+ * Resolve these ids in the BACKGROUND (fire and forget) so the next request can use the answer.
+ * The feed is cached, and its one in-request lookup has a short budget; whatever it missed is
+ * finished here rather than staying "unknown" for the life of the cache entry.
+ */
+function warm(ids, opts = {}) {
+  const todo = [...new Set((ids || []).filter((id) => id && !settled(id) && !inflight.has(id)))].slice(0, 40);
+  if (!todo.length) return;
+  todo.forEach((id) => inflight.add(id));
+  lookup(todo, { budgetMs: 8000, ...opts })
+    .catch(() => {})
+    .finally(() => todo.forEach((id) => inflight.delete(id)));
+}
+
+module.exports = { lookup, peek, warm, __known: known };
