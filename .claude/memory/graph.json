@@ -3706,6 +3706,15 @@
         "status": "open",
         "ts": "2026-12-16",
         "created": "2026-12-16"
+      },
+      "google-fallback-server": {
+        "Id": "google-fallback-server",
+        "Type": "thread",
+        "Label": "Google Cloud fallback server (later)",
+        "body": "Owner wants a Google Cloud e2-micro (Oregon, free tier) fallback for the SearXNG box in case AWS (~$12/mo, kept paid 2026-12-21) cannot be paid. NOT today. Caveat: engines block datacenter IPs, 1 GB RAM needs swap; recheck Google free-tier terms first.",
+        "status": "open",
+        "ts": "2026-12-21",
+        "created": "2026-12-21"
       }
     },
     "entity": {
@@ -5427,5 +5436,5 @@
       }
     }
   },
-  "updated": "2026-12-16"
+  "updated": "2026-12-21"
 }
