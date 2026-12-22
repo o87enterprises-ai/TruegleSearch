@@ -34,6 +34,10 @@ const ITEMS = [
 // server.allowNavigation in capacitor.config.json), so it stays in the app and Back returns here.
 const MUNCH_URL = 'https://truegle.info/munch/';
 
+// The owner's other apps. A different site, so it opens in a new tab (never inside the app's WebView),
+// with no referrer and no opener handed over.
+const O87_APPS_URL = 'https://o87-portfolio.pages.dev';
+
 // Auth pages are focused flows with their own chrome — no menu there.
 const HIDDEN_PATHS = new Set(['/auth/login', '/auth/signup']);
 
@@ -241,6 +245,16 @@ export default function BrandBar() {
                     Settings
                   </button>
                   <LiteModeSwitch variant="row" />
+                  <a
+                    href={O87_APPS_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-menu-o87=""
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-white/70 hover:bg-white/5 hover:text-white transition-colors border-t border-white/10 mt-2"
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full flex-shrink-0 bg-sky-400/80" />
+                    more o87 Apps
+                  </a>
                 </div>
                 {/* The Nuclear Option, reachable from every page — including the
                     full-screen ones (Tube, Chat, Map) that have no footer. */}
