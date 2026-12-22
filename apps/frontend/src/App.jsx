@@ -43,6 +43,7 @@ import InstallTruegle from './components/ui/InstallTruegle';
 import OfflinePrompt from './components/ui/OfflinePrompt';
 import TrailGuideOffer from './components/ui/TrailGuideOffer';
 import AppOffer from './components/ui/AppOffer';
+import WindowsDownload from './components/ui/WindowsDownload';
 import ProfileImport from './components/ui/ProfileImport';
 import UpdatePrompt from './components/ui/UpdatePrompt';
 import SafeSearchLockModal from './components/ui/SafeSearchLockModal';
@@ -364,6 +365,7 @@ const AppContent = () => {
       <InstallTruegle />
       <TrailGuideOffer />
       <AppOffer />
+      <WindowsDownload floating />
       <ProfileImport />
       <UpdatePrompt />
       {/* NOTE: Do NOT wrap <Routes> in <AnimatePresence mode="wait">. The route
