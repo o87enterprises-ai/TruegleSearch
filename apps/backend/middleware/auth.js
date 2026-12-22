@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const logger = require('../utils/logger');
 const tokenDenylist = require('../services/tokenDenylist');
 const config = require('../config/env');
+const { query } = require('../db/connection');
 
 // THE SAME SECRET THE TOKENS ARE SIGNED WITH. routes/auth.js signs with
 // config.jwtSecret, which is TRIMMED (config/env.js); this used to verify
@@ -12,11 +13,32 @@ const config = require('../config/env');
 // necessary"). One source for both.
 const jwtSecret = () => config.jwtSecret;
 
+// Account ids are per-database: after DATABASE_URL moves to another database, an
+// old session's id can belong to someone else, so reject it if the emails differ.
+// An unreachable database lets the session through: no account data can be read
+// then, and people must not be signed out by an outage.
+// Cached so a session costs one lookup per process, not one per request (each
+// query keeps Neon awake and spends compute quota).
+const emails = new Map();
+const belongsToOther = async ({ userId, email }) => {
+  if (!emails.has(userId)) {
+    try {
+      const { rows } = await query('SELECT email FROM users WHERE id = $1', [userId]);
+      if (!rows?.[0]?.email) return false;
+      emails.set(userId, rows[0].email);
+    } catch (error) {
+      logger.warn('Session owner not checked', { error: error.message });
+      return false;
+    }
+  }
+  return emails.get(userId) !== email;
+};
+
 /**
  * Authentication middleware
  * Verifies JWT tokens for protected routes
  */
-const authenticate = (req, res, next) => {
+const authenticate = async (req, res, next) => {
   try {
     // Get token from header
     const authHeader = req.headers.authorization;
@@ -47,6 +69,13 @@ const authenticate = (req, res, next) => {
       });
     }
     const decoded = jwt.verify(token, jwtSecret(), { algorithms: ['HS256'] });
+
+    if (await belongsToOther(decoded)) {
+      return res.status(401).json({
+        error: 'Invalid token',
+        message: 'Please sign in again.',
+      });
+    }
 
     // Add user info to request
     req.user = {
@@ -88,7 +117,7 @@ const authenticate = (req, res, next) => {
  * Optional authentication middleware
  * Sets user info if token exists, but doesn't require it
  */
-const optionalAuth = (req, res, next) => {
+const optionalAuth = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
 
@@ -103,6 +132,7 @@ const optionalAuth = (req, res, next) => {
         return next();
       }
       const decoded = jwt.verify(token, jwtSecret(), { algorithms: ['HS256'] });
+      if (await belongsToOther(decoded)) throw new Error('Session belongs to another account');
 
       req.user = {
         userId: decoded.userId,
