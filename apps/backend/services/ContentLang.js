@@ -25,6 +25,7 @@
  */
 const { detectLang, scriptOf, hasForeignScript, romanizedHint } = require('./langDetect');
 const AudioLang = require('./AudioLang');
+const { isBlockedChannel } = require('../config/blockedChannels');
 
 const YT_ID = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
 const ytId = (item) => (YT_ID.exec(String(item?.url || '')) || YT_ID.exec(String(item?.permalink || '')) || [])[1] || null;
@@ -109,7 +110,8 @@ function applyTo(list, lang, mode) {
     return list.map((it, i) => ({ it, i, r: RANK[v(it)] }))
       .sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.it);
   }
-  return list.filter((it) => v(it) !== 'other');
+  // English + Local only (owner, 2026-12-22): the named channels in config/blockedChannels.js stay out.
+  return list.filter((it) => v(it) !== 'other' && !(lang === 'en' && isBlockedChannel(it)));
 }
 
 /** Spoken languages still missing for these lists' videos: asked for in the background, used next request. */
