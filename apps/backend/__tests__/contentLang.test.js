@@ -113,7 +113,62 @@ describe('Local filter: accented undetermined Latin text', () => {
     expect(verdict({ title: "Quelques mois après l'annexion de la Crimée..." }, 'en')).toBe('other');
     expect(verdict({ title: 'Les Républicains veulent voter la loi' }, 'en')).toBe('other');
     expect(verdict({ title: 'Jeju Launches Cedar Tree Removal Project' }, 'en')).toBe('unknown');
-    expect(verdict({ title: 'Café opens downtown today' }, 'en')).toBe('unknown');
+    expect(verdict({ title: 'Café opens downtown' }, 'en')).toBe('unknown');
+  });
+});
+
+describe('Local is strict about YouTube (owner, 2026-12-19: Hindi shows under "Local · EN")', () => {
+  const video = (id, title, author, extra = {}) => ({ id, title, author, url: yt(id), ...extra });
+  const BBK = 'Stock Market Today | India-US Trade Deal Impact | Nifty & Bank Nifty Analysis | Ankit Avasthi Sir';
+  const SASTE = 'Nifty Prediction & Sensex Analysis for Tomorrow & market news | 17th December 2026 | SASTE OPTIONS';
+
+  test('romanized Hindi is caught by the channel name and by a distinctive word', () => {
+    expect(ContentLang.verdict(video('aaaaaaaaaaa', BBK, 'Baaten Bazar Ki (BBK)'), 'en')).toBe('other');
+    expect(ContentLang.verdict(video('bbbbbbbbbbb', SASTE, 'Marketguide Trading Academy'), 'en')).toBe('other');
+    expect(detectLang('Aaj ka bazaar kya hoga').lang).toBe('hi');
+  });
+
+  test('a video with no proof of its language is hidden in Local, shown last in Global', () => {
+    const vague = video('ccccccccccc', 'Nifty Bank Nifty Sensex Ankit Sir', 'Some Channel');
+    expect(ContentLang.verdict(vague, 'en')).toBe('unknown');                    // default: lenient
+    expect(ContentLang.verdict(vague, 'en', { strict: true })).toBe('other');    // feed: strict
+    const english = video('ddddddddddd', 'Stock market today: Dow rises after Fed says rates will hold', 'CNBC Television');
+    const payload = { results: [vague, english], platforms: { YouTube: [vague, english] } };
+    expect(ContentLang.filterByLang(payload, { lang: 'en', mode: 'local' }).results).toEqual([english]);
+    expect(ContentLang.filterByLang(payload, { lang: 'en', mode: 'global' }).results).toEqual([english, vague]);
+  });
+
+  test('a known Hindi audio track beats an English title', () => {
+    expect(ContentLang.verdict(video('eeeeeeeeeee', 'Market news today', 'X', { audioLang: 'hi' }), 'en', { strict: true })).toBe('other');
+    expect(ContentLang.verdict(video('fffffffffff', 'Nifty Bank Nifty Sensex', 'X', { audioLang: 'en' }), 'en', { strict: true })).toBe('match');
+  });
+
+  test('a spoken language learned after caching is used on the next request', async () => {
+    const vague = video('ggggggggggg', 'Nifty Bank Nifty Sensex Ankit Sir', 'Some Channel');
+    const payload = { results: [vague], platforms: {} };
+    expect(ContentLang.filterByLang(payload, { lang: 'en' }).results).toHaveLength(0);
+    mockSpoken.ggggggggggg = 'en';
+    await AudioLang.lookup(['ggggggggggg']);
+    expect(ContentLang.filterByLang(payload, { lang: 'en' }).results).toHaveLength(1);
+  });
+
+  test('"no answer" is retried after a while, a real answer is not', async () => {
+    const gateway = require('../services/YouTubeGateway');
+    gateway.captionList.mockClear();
+    await AudioLang.lookup(['hhhhhhhhhhh']); await AudioLang.lookup(['hhhhhhhhhhh']);
+    expect(gateway.captionList).toHaveBeenCalledTimes(1);
+    const now = Date.now(); const spy = jest.spyOn(Date, 'now').mockReturnValue(now + 11 * 60 * 1000);
+    await AudioLang.lookup(['hhhhhhhhhhh']);
+    spy.mockRestore();
+    expect(gateway.captionList).toHaveBeenCalledTimes(2);
+  });
+
+  test('filterItems (landing cards) applies the same rule', async () => {
+    mockSpoken.jjjjjjjjjjj = 'hi';
+    const items = [video('jjjjjjjjjjj', 'Market news today', 'Chan'), video('kkkkkkkkkkk', 'Why the Fed says rates will hold', 'CNBC Television')];
+    const out = await ContentLang.filterItems(items, { lang: 'en', mode: 'local' });
+    expect(out.map((v) => v.id)).toEqual(['kkkkkkkkkkk']);
+    expect(items).toHaveLength(2); // input untouched
   });
 });
 

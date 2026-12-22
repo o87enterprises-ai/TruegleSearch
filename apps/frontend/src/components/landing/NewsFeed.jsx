@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Globe, MapPin, Play, ExternalLink } from 'lucide-react';
+import { deviceLang, useLangMode } from '../../utils/contentLang';
+import { useSettings } from '../../context/SettingsContext';
 
 // The landing page's News and Markets — the bodies of their two tiles (see
 // LandingModules: one open at a time, opened by a hand).
@@ -27,6 +29,14 @@ import { Globe, MapPin, Play, ExternalLink } from 'lucide-react';
 const BACKEND = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
 
 const COUNTRY_KEY = 'truegle_news_country';
+
+// The Feed's Local/Global language choice (utils/contentLang.js) applies to these cards too, so
+// "Local · EN" means the same thing on the landing page as in the Feed.
+function useLangQuery() {
+  const [mode] = useLangMode();
+  const { settings } = useSettings();
+  return `&lang=${deviceLang(settings?.language)}&langMode=${mode}`;
+}
 const MARKETS_REFRESH_MS = 60 * 1000;
 
 const REGIONS = [
@@ -183,7 +193,8 @@ function HeadlineFallback({ country, tab }) {
 export function NewsBody() {
   const [country, setCountry] = useState(() => { try { return localStorage.getItem(COUNTRY_KEY) || ''; } catch { return ''; } });
   const [tab, setTab] = useState('local');
-  const url = `${BACKEND}/api/news/videos?kind=news&scope=${tab}${country ? `&country=${country}` : ''}`;
+  const langQ = useLangQuery();
+  const url = `${BACKEND}/api/news/videos?kind=news&scope=${tab}${country ? `&country=${country}` : ''}${langQ}`;
   const { data, status } = useJson(url);
   const shown = data?.country || country || '';
 
@@ -307,7 +318,8 @@ export function MarketsBody() {
   // for the US) and which market the videos are about. Auto = the server's
   // guess from the edge, same as News.
   const [region] = useState(() => { try { return localStorage.getItem(COUNTRY_KEY) || ''; } catch { return ''; } });
-  const { data, status } = useJson(`${BACKEND}/api/news/videos?kind=markets${region ? `&country=${region}` : ''}`);
+  const langQ = useLangQuery();
+  const { data, status } = useJson(`${BACKEND}/api/news/videos?kind=markets${region ? `&country=${region}` : ''}${langQ}`);
 
   return (
     <div data-news-body="markets">
