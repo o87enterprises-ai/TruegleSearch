@@ -2912,6 +2912,14 @@
         "body": "2026-12-16: Streaming is first/default on Tube, one player at a time. Pluto does not play framed, opens directly. Fire Stick uses native pointer (TruegleRemotePlugin) for framed sites. Local feed hides substantial non-Latin text.",
         "ts": "2026-12-16",
         "created": "2026-12-16"
+      },
+      "aws-box-paid-2026-12": {
+        "Id": "aws-box-paid-2026-12",
+        "Type": "decision",
+        "Label": "Keep paid AWS box; Google fallback later",
+        "body": "Owner 2026-12-21: AWS free trial ended; keep searxng t3.micro (us-west-2, ~12/mo est.). Google Cloud e2-micro fallback wanted LATER, not now (thread google-fallback-server). CF Global API Key needs X-Auth-Email header (see private memory).",
+        "ts": "2026-12-22",
+        "created": "2026-12-22"
       }
     },
     "thread": {
@@ -5407,6 +5415,14 @@
         "body": "Owner, 2026-12-15, final: no payment of any kind. Do not propose spend, ask approval for spend, or ask the owner to fix billing blocks. GitHub Actions is billing-locked and Vercel is blocked: permanent, do not re-raise. Route around: build locally/in-session, free no-card tiers, or shelve in one line. See NO-PAYMENT.md in repo root. Apple $99 iOS app = won't do; iPhone stays web-install.",
         "ts": "2026-12-15",
         "created": "2026-12-15"
+      },
+      "searxng-engine-list-2026-12": {
+        "Id": "searxng-engine-list-2026-12",
+        "Type": "fact",
+        "Label": "SearXNG engine list that works from AWS IP",
+        "body": "2026-12-22: on EC2 box, default engines (brave, ddg, google cse, startpage) all refuse the AWS IP -> 0 results. Fixed by engines: block in settings.yml: off brave/duckduckgo/google cse/startpage/mojeek/yahoo/yep; on mwmbl/bing/wiby/seznam (qwant, searchmysite refuse). 61-77 results. Details in docs/RUNBOOK.md section 1. AWS box kept paid (~12/mo) by owner decision.",
+        "ts": "2026-12-22",
+        "created": "2026-12-22"
       }
     }
   },
@@ -5436,5 +5452,5 @@
       }
     }
   },
-  "updated": "2026-12-21"
+  "updated": "2026-12-22"
 }
