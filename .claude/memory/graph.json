@@ -2913,13 +2913,29 @@
         "ts": "2026-12-16",
         "created": "2026-12-16"
       },
+      "aws-box-paid-2026-12": {
+        "Id": "aws-box-paid-2026-12",
+        "Type": "decision",
+        "Label": "Keep paid AWS box; Google fallback later",
+        "body": "Owner 2026-12-21: AWS free trial ended; keep searxng t3.micro (us-west-2, ~12/mo est.). Google Cloud e2-micro fallback wanted LATER, not now (thread google-fallback-server). CF Global API Key needs X-Auth-Email header (see private memory).",
+        "ts": "2026-12-22",
+        "created": "2026-12-22"
+      },
+      "render-only-no-vercel": {
+        "Id": "render-only-no-vercel",
+        "Type": "decision",
+        "Label": "Owner 2026-12-22: Vercel no longer used, Render only",
+        "body": "Owner said 2026-12-22: 'we arent using vercel anymore we use render'. Supersedes the 2026-11-17 'two backends, Vercel standby' fact in CLAUDE.md. Treat Render as the only backend host; do not maintain Vercel parity or add Vercel steps to switch-back checklists. CLAUDE.md/HANDOFF.md text not yet updated (pending owner OK).",
+        "ts": "2026-12-22",
+        "created": "2026-12-22"
+      },
       "local-lang-strict-youtube": {
         "Id": "local-lang-strict-youtube",
         "Type": "decision",
         "Label": "Local language filter is strict for YouTube (2026-12-19)",
-        "body": "Local · EN needs POSITIVE proof for YouTube videos: spoken language (AudioLang) or clearly-English text; channel name counts as evidence; romanized Hindi (Hinglish) detected; unresolved audio is warmed in background and used next request; 'no answer' expires after 10 min. Landing /api/news/videos now takes lang+langMode and filters via ContentLang.filterItems. Global still shows everything, unproven last.",
-        "ts": "2026-12-19",
-        "created": "2026-12-19"
+        "body": "Local · EN needs POSITIVE proof for YouTube videos: spoken language (AudioLang) or clearly-English text; channel name counts as evidence; romanized Hindi (Hinglish) detected; unresolved audio is warmed in background and used next request; 'no answer' expires after 10 min. Landing /api/news/videos takes lang+langMode and filters via ContentLang.filterItems. Global still shows everything, unproven last.",
+        "ts": "2026-12-22",
+        "created": "2026-12-22"
       }
     },
     "thread": {
@@ -3714,6 +3730,15 @@
         "status": "open",
         "ts": "2026-12-16",
         "created": "2026-12-16"
+      },
+      "google-fallback-server": {
+        "Id": "google-fallback-server",
+        "Type": "thread",
+        "Label": "Google Cloud fallback server (later)",
+        "body": "Owner wants a Google Cloud e2-micro (Oregon, free tier) fallback for the SearXNG box in case AWS (~$12/mo, kept paid 2026-12-21) cannot be paid. NOT today. Caveat: engines block datacenter IPs, 1 GB RAM needs swap; recheck Google free-tier terms first.",
+        "status": "open",
+        "ts": "2026-12-21",
+        "created": "2026-12-21"
       }
     },
     "entity": {
@@ -5406,6 +5431,14 @@
         "body": "Owner, 2026-12-15, final: no payment of any kind. Do not propose spend, ask approval for spend, or ask the owner to fix billing blocks. GitHub Actions is billing-locked and Vercel is blocked: permanent, do not re-raise. Route around: build locally/in-session, free no-card tiers, or shelve in one line. See NO-PAYMENT.md in repo root. Apple $99 iOS app = won't do; iPhone stays web-install.",
         "ts": "2026-12-15",
         "created": "2026-12-15"
+      },
+      "searxng-engine-list-2026-12": {
+        "Id": "searxng-engine-list-2026-12",
+        "Type": "fact",
+        "Label": "SearXNG engine list that works from AWS IP",
+        "body": "2026-12-22: on EC2 box, default engines (brave, ddg, google cse, startpage) all refuse the AWS IP -> 0 results. Fixed by engines: block in settings.yml: off brave/duckduckgo/google cse/startpage/mojeek/yahoo/yep; on mwmbl/bing/wiby/seznam (qwant, searchmysite refuse). 61-77 results. Details in docs/RUNBOOK.md section 1. AWS box kept paid (~12/mo) by owner decision.",
+        "ts": "2026-12-22",
+        "created": "2026-12-22"
       }
     }
   },
@@ -5435,5 +5468,5 @@
       }
     }
   },
-  "updated": "2026-12-19"
+  "updated": "2026-12-22"
 }
