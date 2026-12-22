@@ -116,3 +116,25 @@ describe('Local filter: accented undetermined Latin text', () => {
     expect(verdict({ title: 'Café opens downtown today' }, 'en')).toBe('unknown');
   });
 });
+
+describe('blocked channels (English Local, owner 2026-12-22)', () => {
+  const mk = (author) => ({ title: 'Live market analysis for today', url: 'https://example.com/v', author });
+  const payload = () => {
+    const rows = ['Forex Insights', 'Stock Burner', 'NDTV', 'BT Money Talks', 'Marketguide Trading Academy', 'Stock Burner Hindi', 'CNBC', null].map(mk);
+    return { results: rows, platforms: { 'Market Analysis': rows } };
+  };
+  const names = (p) => p.results.map((r) => r.author);
+
+  test('English Local drops exactly the named channels', () => {
+    const out = ContentLang.filterByLang(payload(), { lang: 'en', mode: 'local' });
+    expect(names(out)).toEqual(['CNBC', null]);
+    expect(out.platforms['Market Analysis'].map((r) => r.author)).toEqual(['CNBC', null]);
+  });
+  test('English Global keeps everything (reordering only)', () => {
+    expect(ContentLang.filterByLang(payload(), { lang: 'en', mode: 'global' }).results).toHaveLength(8);
+  });
+  test('another language is untouched by the English blocklist', () => {
+    const hindi = { results: [{ title: 'आज का बाजार विश्लेषण और खबरें', url: 'https://example.com/h', author: 'NDTV' }] };
+    expect(ContentLang.filterByLang(hindi, { lang: 'hi', mode: 'local' }).results).toHaveLength(1);
+  });
+});
