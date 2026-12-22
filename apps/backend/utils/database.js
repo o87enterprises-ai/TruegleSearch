@@ -52,26 +52,11 @@ class Database {
   }
 
   // Health check method
+  // Deliberately no query: Render polls /api/health every few seconds, which kept
+  // Neon from ever suspending and burned its monthly compute allowance. Reports
+  // whether the boot-time connection worked.
   async healthCheck() {
-    try {
-      if (!this.isConnected) {
-        return { status: 'disconnected', message: 'Database not connected' };
-      }
-
-      // Test query to verify database health
-      const result = await pgQuery('SELECT NOW() as current_time');
-
-      return {
-        status: 'healthy',
-        message: 'Database connection is healthy',
-        timestamp: result.rows[0].current_time,
-      };
-    } catch (error) {
-      return {
-        status: 'unhealthy',
-        message: 'Database health check failed: ' + error.message,
-      };
-    }
+    return { status: this.isConnected ? 'healthy' : 'disconnected' };
   }
 }
 

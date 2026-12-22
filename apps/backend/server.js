@@ -450,8 +450,10 @@ async function autoMigrate() {
 // Start server with database connection
 const startServer = async () => {
   try {
-    // Connect to database
-    await database.connect();
+    // A database outage (e.g. Neon's monthly compute quota) must not take search
+    // and the feed down with it: start anyway, DB-backed routes fail on their own.
+    await database.connect()
+      .catch(err => logger.error('Starting without database', { error: err.message }));
     await autoMigrate();
 
     app.listen(PORT, () => {
