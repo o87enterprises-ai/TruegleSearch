@@ -1,7 +1,6 @@
 package info.truegle.app;
 
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
+import android.content.pm.PackageManager;
 import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -17,26 +16,36 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * An on-screen pointer for TV remotes. A streaming service framed inside Truegle is another site: the
- * page cannot move focus or click inside it, so the D-pad could not press its Play or cookie buttons.
- * While the pointer is on, arrows move a dot, OK taps under it, pushing past the top or bottom edge
- * scrolls, and Back turns it off and tells the page.
+ * An on-screen pointer for TV remotes. On a TV it is on from the start: arrows move it, OK clicks
+ * whatever is under its tip, and pushing past an edge scrolls. The Menu button switches between the
+ * pointer and the older select-a-box navigation. A page can also ask for it (a framed streaming
+ * site cannot be focused any other way); Back then tells that page to close the frame.
  */
 @CapacitorPlugin(name = "TruegleRemote")
 public class TruegleRemotePlugin extends Plugin {
     private static final int STEP_DP = 14;
-    private static final int SIZE_DP = 22;
+    private static final int SIZE_DP = 28;
 
     private View dot;
     private float x;
     private float y;
     private long downTime;
+    private boolean tv;
+    private boolean pageAsked; // a framed site asked for the pointer: Back closes it
+
+    @Override
+    public void load() {
+        PackageManager pm = getContext().getPackageManager();
+        tv = pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK) || pm.hasSystemFeature("amazon.hardware.fire_tv");
+        if (tv) getBridge().getWebView().post(() -> show(true));
+    }
 
     @PluginMethod
     public void pointer(PluginCall call) {
         boolean on = call.getBoolean("on", false);
         getActivity().runOnUiThread(() -> {
-            show(on);
+            pageAsked = on;
+            if (on || !tv) show(on); // on a TV the pointer outlives the page that asked for it
             call.resolve();
         });
     }
@@ -52,18 +61,17 @@ public class TruegleRemotePlugin extends Plugin {
             return;
         }
         if (dot != null) return;
-        View web = getBridge().getWebView();
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(Color.argb(170, 34, 211, 238));
-        circle.setStroke((int) dp(3), Color.WHITE);
         dot = new View(getContext());
-        dot.setBackground(circle);
+        dot.setBackgroundResource(R.drawable.tv_cursor);
         dot.setElevation(dp(24));
         getActivity().addContentView(dot, new FrameLayout.LayoutParams((int) dp(SIZE_DP), (int) dp(SIZE_DP)));
-        x = web.getWidth() / 2f;
-        y = web.getHeight() / 2f;
-        place();
+        View web = getBridge().getWebView();
+        web.post(() -> { // after layout, so the WebView has a size to centre in
+            if (dot == null) return;
+            x = web.getWidth() / 2f;
+            y = web.getHeight() / 2f;
+            place();
+        });
     }
 
     /** The dot lives in the content view; x and y are WebView coordinates. */
@@ -73,15 +81,19 @@ public class TruegleRemotePlugin extends Plugin {
         int[] p = new int[2];
         web.getLocationOnScreen(w);
         ((View) dot.getParent()).getLocationOnScreen(p);
-        dot.setTranslationX(w[0] - p[0] + x - dp(SIZE_DP) / 2);
-        dot.setTranslationY(w[1] - p[1] + y - dp(SIZE_DP) / 2);
+        dot.setTranslationX(w[0] - p[0] + x); // the arrow tip is the top-left corner
+        dot.setTranslationY(w[1] - p[1] + y);
     }
 
     /** Called by MainActivity before anything else sees a key. True = handled here. */
     boolean onKey(KeyEvent e) {
-        if (dot == null) return false;
         int code = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        if (code == KeyEvent.KEYCODE_MENU) {
+            if (!down) show(dot == null);
+            return true;
+        }
+        if (dot == null) return false;
         float step = dp(STEP_DP) * Math.min(1 + e.getRepeatCount() / 3f, 4); // held = faster
         switch (code) {
             case KeyEvent.KEYCODE_DPAD_LEFT:
@@ -101,8 +113,10 @@ public class TruegleRemotePlugin extends Plugin {
                 if (e.getRepeatCount() == 0) touch(down ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP);
                 return true;
             case KeyEvent.KEYCODE_BACK:
+                if (!pageAsked) return false; // ordinary Back
                 if (!down) {
-                    show(false); // off first: the viewer is never stuck, whatever the page does
+                    pageAsked = false;
+                    if (!tv) show(false); // off first: the viewer is never stuck, whatever the page does
                     notifyListeners("back", new JSObject());
                 }
                 return true;
@@ -113,11 +127,13 @@ public class TruegleRemotePlugin extends Plugin {
 
     private void move(float dx, float dy) {
         View web = getBridge().getWebView();
+        float wantX = x + dx;
         float wantY = y + dy;
-        x = Math.max(0, Math.min(web.getWidth() - 1, x + dx));
-        y = Math.max(0, Math.min(web.getHeight() - 1, wantY));
+        x = Math.max(0, Math.min(web.getWidth() - dp(12), wantX)); // keep the arrow on screen
+        y = Math.max(0, Math.min(web.getHeight() - dp(12), wantY));
         place();
-        if (wantY != y) scroll(wantY < y ? 1 : -1);
+        if (wantY != y) scroll(MotionEvent.AXIS_VSCROLL, wantY < y ? 1 : -1);
+        if (wantX != x) scroll(MotionEvent.AXIS_HSCROLL, wantX < x ? -1 : 1);
     }
 
     private void touch(int action) {
@@ -130,13 +146,13 @@ public class TruegleRemotePlugin extends Plugin {
     }
 
     /** A mouse-wheel notch under the pointer, so the framed page itself scrolls. */
-    private void scroll(float notches) {
+    private void scroll(int axis, float notches) {
         MotionEvent.PointerProperties who = new MotionEvent.PointerProperties();
         who.toolType = MotionEvent.TOOL_TYPE_MOUSE;
         MotionEvent.PointerCoords at = new MotionEvent.PointerCoords();
         at.x = x;
         at.y = y;
-        at.setAxisValue(MotionEvent.AXIS_VSCROLL, notches);
+        at.setAxisValue(axis, notches);
         long now = SystemClock.uptimeMillis();
         MotionEvent ev = MotionEvent.obtain(now, now, MotionEvent.ACTION_SCROLL, 1,
             new MotionEvent.PointerProperties[] { who }, new MotionEvent.PointerCoords[] { at },
