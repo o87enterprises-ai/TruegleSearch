@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Download, Smartphone, Tv, Monitor, Tablet, Check } from 'lucide-react';
 import ApkDownload from '../components/ui/ApkDownload';
 import IosDownload from '../components/ui/IosDownload';
+import WindowsDownload from '../components/ui/WindowsDownload';
 import { CopyField, detect, homeSteps } from '../components/ui/InstallTruegle';
 import { APK_URL } from '../utils/apk';
 import { currentDevice } from '../utils/device';
@@ -81,9 +82,10 @@ function Body({ device }) {
   if (device === 'tv') return <TvSteps />;
   return (
     <div className="space-y-4">
+      {device === 'windows' && <WindowsDownload />}
       <WebInstall device={device} />
       <p className="text-sm text-gray-500">
-        A standalone desktop app (Windows, Mac, Linux) exists but isn’t published for download yet. Until it is,
+        A standalone desktop app for Mac and Linux isn’t published for download yet. Until it is,
         the install above is the same Truegle in its own window, with no warnings.{' '}
         <a href="https://github.com/o87enterprises-ai/TruegleSearch/tree/main/apps/desktop" target="_blank" rel="noopener noreferrer"
           className="text-blue-400 hover:text-blue-300">Build it yourself</a>.
@@ -138,7 +140,8 @@ export default function GetTruegle() {
                   {d === 'android' && 'Free app (APK) with Bluetooth Nearby, or add the web version.'}
                   {d === 'ios' && 'Add to Home Screen: three taps, no App Store.'}
                   {d === 'tv' && 'Free app via Downloader. Remote-friendly.'}
-                  {(d === 'windows' || d === 'mac' || d === 'linux' || d === 'chromeos') && 'Install from your browser: its own window, no warnings.'}
+                  {d === 'windows' && 'Free installer, or install from your browser.'}
+                  {(d === 'mac' || d === 'linux' || d === 'chromeos') && 'Install from your browser: its own window, no warnings.'}
                 </span>
               </Link>
             );
