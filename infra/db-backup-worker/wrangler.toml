@@ -1,0 +1,11 @@
+name = "truegle-db-backup"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[triggers]
+crons = ["17 9 * * *"]
+
+[[r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "truegle-db-backup"

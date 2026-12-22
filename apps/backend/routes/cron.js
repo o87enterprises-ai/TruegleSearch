@@ -16,6 +16,7 @@
 // into extra work: it only acts in the 6 o'clock hour, and only when the current
 // day's entry is not already built.
 const crypto = require('crypto');
+const { execFile } = require('child_process');
 const express = require('express');
 const logger = require('../utils/logger');
 const TopFeedCache = require('../services/TopFeedCache');
@@ -90,6 +91,28 @@ router.get('/refresh-top-feed', async (req, res) => {
     logger.warn('Top feed refresh failed:', err.message);
     return res.status(502).json({ status: 'failed', error: 'refresh failed' });
   }
+});
+
+// Full database dump, pulled once a day by infra/db-backup-worker into R2.
+// It holds accounts, so unlike the refresh above it REFUSES without CRON_SECRET.
+// Search lines (privacy promise: kept 7 days at most) and one-time sign-in codes
+// are left out. Restore: pg_restore --no-owner -d <new database url> <file>
+router.get('/db-backup', (req, res) => {
+  if (!checkAuth(req).strong) return res.status(401).json({ error: 'unauthorised' });
+  // pg_dump needs a direct connection, not Neon's pooler.
+  const url = String(process.env.DATABASE_URL || '').replace('-pooler.', '.');
+  execFile('pg_dump', [
+    '--format=custom', '--no-owner', '--no-privileges',
+    '--exclude-table-data=search_queries', '--exclude-table-data=login_codes',
+    `--dbname=${url}`,
+  ], { encoding: 'buffer', maxBuffer: 100 * 1024 * 1024, timeout: 120000 }, (err, dump) => {
+    if (err) {
+      // err.message carries the command line, connection string included: never log it.
+      logger.warn('Database backup failed', { code: err.code });
+      return res.status(502).json({ error: 'backup failed' });
+    }
+    res.type('application/octet-stream').send(dump);
+  });
 });
 
 module.exports = router;

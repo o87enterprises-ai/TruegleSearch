@@ -2,6 +2,13 @@
 # ran on Vercel; server.js calls app.listen when VERCEL != '1'.
 FROM node:24-slim
 WORKDIR /app
+# pg_dump for the daily backup (/api/cron/db-backup). Its major version must be at
+# least the database's (Neon: 17), newer than Debian ships, hence the PGDG repo.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends postgresql-common ca-certificates \
+ && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+ && apt-get install -y --no-install-recommends postgresql-client-17 \
+ && rm -rf /var/lib/apt/lists/*
 COPY package*.json ./
 # better-sqlite3 and bcrypt are native modules. When no prebuilt binary is
 # fetched they compile with node-gyp, which needs python3/make/g++ — absent from
