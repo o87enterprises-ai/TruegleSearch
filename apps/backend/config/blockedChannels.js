@@ -16,6 +16,7 @@ const BLOCKED_EN_CHANNELS = [
   'NDTV',
   'BT Money Talks',
   'Marketguide Trading Academy',
+  'Stock Market India',
 ];
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
