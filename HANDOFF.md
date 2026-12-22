@@ -123,6 +123,8 @@ The cloud container has no Android SDK and does not hold the signing key. **Neve
 6. Install: `adb` is NOT on PATH here. SDK is `C:\Users\there\android-build\sdk`: `& "C:\Users\there\android-build\sdk\platform-tools\adb.exe" devices` (must say `device`; `unauthorized` = tap Allow on the phone), then `... install -r app\build\outputs\apk\debug\app-debug.apk` (`-r` keeps data). Signature-mismatch error: **do not uninstall** (wipes data); ask first.
 7. Release (optional): tag `android-vX.Y.Z`, asset `truegle.apk`, marked latest. In-app prompt logic: `components/ui/UpdatePrompt.jsx` compares bundled `versionName` with the latest release tag.
 
+> **RETIRED 2026-12-22 (owner): Vercel is no longer used; Render only.** Do not follow or maintain this checklist. Kept for history.
+
 ### Render ⇄ Vercel switch-back checklist (both backends, one codebase)
 
 - **Why nothing is copied by hand:** Render (`truegle-backend`, `render.yaml`) and the Vercel project `backend` (`prj_4JvIr3WaQ9HiKghZrGwWaAmf61oI`, team `team_OyHR5YLtUy6gIs8HmvhXKSsj`) both deploy from `main` of `o87enterprises-ai/TruegleSearch`. A merge to `main` is the sync. Rule recorded in `CLAUDE.md` (🔴 TWO BACKENDS, ONE CODEBASE).

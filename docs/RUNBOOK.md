@@ -99,6 +99,20 @@ See which engines actually answered:
 curl -s 'http://localhost:8888/search?q=test&format=json' | python3 -c "import sys,json; d=json.load(sys.stdin); print('results', len(d.get('results',[]))); print('engines', sorted({r.get('engine') for r in d.get('results',[])})); print('unresponsive', d.get('unresponsive_engines'))"
 ```
 
+**Engine list that worked (2026-12-22).** Symptom: `results 0`, with `brave`/`google cse`
+"too many requests", `duckduckgo` "access denied", `startpage` CAPTCHA. The box's `settings.yml`
+had no `engines:` block, so SearXNG 2026.8.20 asked only those four plus Wikipedia. Fix: append
+an `engines:` block (back the file up first; `use_default_settings: true` merges by name):
+
+- `disabled: true` for `brave`, `duckduckgo`, `google cse`, `startpage`, `mojeek`, `yahoo`, `yep`
+- `disabled: false` for `mwmbl`, `bing`, `wiby`, `searchmysite`, `qwant`, `seznam`
+
+`docker restart searxng` re-reads it (no image pull needed). Result: 61-77 web results from
+`mwmbl` + `bing` + `wiby` (+ `seznam` sometimes). `qwant` and `searchmysite` returned "access denied",
+`mojeek` "access denied", `yahoo`/`yep` HTTP errors; `seznam` timed out once. Re-test each engine
+before trusting this list; engines change their stance without notice. The backend wants at least 2
+distinct engines per page, so losing `bing` leaves only `mwmbl` (junk-page risk).
+
 ### Getting on the box
 
 The SSH key is lost and cannot be recovered. Use **EC2 Instance Connect**

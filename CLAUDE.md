@@ -47,7 +47,8 @@ At the START of every session, before acting:
   Console is the authoritative organic-search source (setup pending — needs a browser login).
   `/api/analytics` counters are process-local and reset on cold start; they are NOT traffic
   numbers and must never be quoted (they used to ship a fake 1500-search seed — removed).
-- **TWO BACKENDS, ONE CODEBASE (owner, 2026-11-17):** the backend must stay deployable on
+- **RENDER ONLY — VERCEL RETIRED (owner, 2026-12-22):** "we aren't using Vercel anymore, we use Render." Render is the only backend host. Do NOT keep Vercel parity, add Vercel env/checklist steps, or report Vercel build status as meaningful. The paragraph below is the superseded 2026-11-17 rule, kept for history only.
+- ~~**TWO BACKENDS, ONE CODEBASE (owner, 2026-11-17):** the backend must stay deployable on
   **both Render (live) and Vercel (standby)** so we can switch back and forth. Both build
   from `main` (Render: `render.yaml`, `autoDeploy`; Vercel project `backend`, repo
   `o87enterprises-ai/TruegleSearch`), so **merging to `main` IS the sync** — never fork or
@@ -58,7 +59,7 @@ At the START of every session, before acting:
   (3) env vars/secrets and the DB do NOT sync via git — any new `process.env.X` must be
   added to BOTH hosts and to the switch-back checklist in `HANDOFF.md`; (4) the frontend and
   the cron workflow only ever call `https://api.truegle.info`, so switching hosts = repoint
-  that one hostname. Vercel is currently blocked ("Account is blocked") and behind `main`.
+  that one hostname. Vercel is currently blocked ("Account is blocked") and behind `main`.~~
 
 <!-- OPENSPEC:START -->
 # OpenSpec Instructions
