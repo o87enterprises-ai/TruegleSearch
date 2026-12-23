@@ -12,7 +12,10 @@ _Old text is not lost: `git show e570ff1:HANDOFF.md` (also `SESSION-HANDOFF-2026
 
 ---
 
-## 1. State of the world (updated 2026-12-16)
+## 1. State of the world (updated 2026-12-23)
+- **Android (2026-12-23, supersedes the APK line below):** releases are now **release-signed** (`apps/android/build-apk.ps1 -Sign` on the owner's laptop). Published: `android-v0.3.10`. Fire Stick runs 0.3.11; phone runs 0.3.10. `0.3.12` is bumped but not built or published. Older debug-signed installs need one uninstall. Store submission work: `APP-MARKET-HANDOFF.md`.
+- **TV phone keyboard (2026-12-23, #317):** TV shows a QR code, typing on `truegle.info/k` fills the TV's text box. Relay `/api/type/:room` verified live on Render (~100 ms). **UNVERIFIED** on a real TV and phone; needs APK 0.3.12.
+- **UNVERIFIED on the Fire Stick:** sideways-row scrolling with the arrow pointer, and the player's full-screen button in pop-out mode. Astro Guruji MJ blocked from English Local (#318), live feed not checked.
 - **Web:** `truegle.info` on Cloudflare Pages, auto-deploys from `main`. **Backend:** Render (`api.truegle.info`), auto-deploys from `main`. Vercel standby is blocked ("Account is blocked"); its red status on every PR is expected, ignore it.
 - **Shipped this week (all in `main`):** 3D "slab" landing cards (#274); tap-through in the full-screen player and Reels (a tap lifts the swipe layer 3 s; the "Interacting" label is non-pressable, top-centre, #276); Viral feed sort + 🔥 pill (landing/`/feed`, default OFF) and Reels viral mode (🔥 button, default ON); Nearby panel simplified to **Pair / Share location / Stop sharing** (one share = 8 h, `SHARE_HOURS`; code-match step kept; SMS share removed from the UI); Android bumped to **0.3.3 / 303** (#277).
 - **APK:** latest GitHub release is **`android-v0.3.5`** (2026-12-16, asset `truegle.apk`, 49.8 MB, debug-signed, cert SHA-256 `A1:0C:A9:57:...:DB:29:1E`), installed on the owner's Fire Stick and phone. A rebuilt APK from a cloud container is signed with a DIFFERENT debug key and will not install over it: only the owner's laptop can build an updatable APK. **Tube Streaming chip** (#298, #299): first and default on Tube (hides the other player); frames Adult Swim / PBS; Tubi and Pluto open directly (Pluto's player never starts framed); on TVs the APK gives framed sites a remote pointer (`TruegleRemotePlugin`); show list refreshes with `node apps/frontend/scripts/build-streaming-catalog.mjs`. Playback inside the APK is untested.
@@ -27,8 +30,8 @@ _Old text is not lost: `git show e570ff1:HANDOFF.md` (also `SESSION-HANDOFF-2026
 
 ### A. Owner-only (needs the laptop, a browser, or an account login)
 0. **Billing lock routed around (2026-12-15):** the daily Top-feed cron (`cron-top-feed.yml`) has been dead since 2026-11-15, so `TopFeedCache` now serves the previous feed instantly (stale, up to 48 h) and rebuilds in the background: no cron needed. APKs build with `bash apps/android/build-apk.sh` (no Actions). Nothing here asks the owner for anything; see `NO-PAYMENT.md`.
-1. **Test 0.3.5 on the Fire Stick** (checklist in B), including the Tube Streaming chip with the remote.
-2. **Real release keystore before any wide launch.** The APK is DEBUG-signed; a new key forces everyone to reinstall once. Add its SHA-256 to `public/.well-known/assetlinks.json`.
+1. **Build signed 0.3.12, then test on the Fire Stick:** phone keyboard (scan the QR), sideways rows, player full-screen button, Tube Streaming chip (checklist in B).
+2. Add the release cert SHA-256 (`20ea0b0b...060e42`, full value in `APP-MARKET-HANDOFF.md`) to `public/.well-known/assetlinks.json`.
 3. **Search Console + Bing:** set up, submit the sitemap (45 URLs). For the API: create a service account and add it as a GSC user. (Not re-checked: some threads say done, some open.)
 4. **Cloudflare redirect rule `www` → apex** (301, preserve query string), then remove and re-add `sitemap.xml` in Search Console. Steps were in the old `docs/BROWSER-TASKS.md` (still in `docs/`). Not re-checked whether done.
 5. **Rotate the production Neon DB password** (it was pasted in plaintext once). Do at pre-ship; steps in `docs/NEON-TASKS.md`. Update `DATABASE_URL` on BOTH hosts after.
