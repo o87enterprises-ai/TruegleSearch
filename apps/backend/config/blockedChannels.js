@@ -17,6 +17,7 @@ const BLOCKED_EN_CHANNELS = [
   'BT Money Talks',
   'Marketguide Trading Academy',
   'Stock Market India',
+  'Astro Guruji MJ',
 ];
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
