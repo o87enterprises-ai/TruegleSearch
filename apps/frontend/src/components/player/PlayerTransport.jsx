@@ -220,7 +220,8 @@ export default function PlayerTransport({
     setW(el.getBoundingClientRect().width);
     return () => ro.disconnect();
   }, []);
-  const tight = w < 340;
+  // Full screen on a phone shows ten buttons (378px at full size), more than a 353px row.
+  const tight = w < 400;
   const veryTight = w < 260;
 
   const [radio, setRadio] = useRadio();
@@ -256,7 +257,7 @@ export default function PlayerTransport({
   return (
     <div
       ref={rowRef}
-      className={`relative flex items-center ${veryTight ? 'flex-wrap justify-center' : ''} ${tight ? 'gap-0' : 'gap-0.5'} ${className}`}
+      className={`relative flex flex-wrap items-center ${veryTight ? 'justify-center' : ''} ${tight ? 'gap-0' : 'gap-0.5'} ${className}`}
     >
       {radioFlash && (
         <span role="status" data-radio-flash=""
@@ -306,7 +307,7 @@ export default function PlayerTransport({
           do to what you are watching, not to the playback — and moving them off
           this row is what stops it running out of width in a resized window,
           which is what "controls get lost on resize" was. */}
-      <div className={`flex items-center shrink-0 ${veryTight ? 'w-full justify-center' : 'ml-auto'} ${tight ? 'gap-0' : 'gap-0.5'}`}>
+      <div className={`flex flex-wrap justify-end items-center max-w-full ${veryTight ? 'w-full justify-center' : 'ml-auto'} ${tight ? 'gap-0' : 'gap-0.5'}`}>
         {/* RADIO. Self-contained (utils/radio.js) so every presentation gets
             it without threading a prop: when the queue runs out and what's
             playing is a song, next is the artist and similar artists. */}
