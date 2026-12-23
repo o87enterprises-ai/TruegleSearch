@@ -1,6 +1,6 @@
 # Type on the TV from a phone or computer (Truegle only)
 
-Status: proposed, not built.
+Status: built (steps 1-5). Not yet merged or in a signed APK.
 
 ## Why
 Typing with a TV remote is slow. The viewer should use the keyboard they already have.

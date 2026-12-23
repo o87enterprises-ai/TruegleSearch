@@ -342,6 +342,7 @@ app.use('/api/extract', require('./routes/extract'));
 app.use('/api/link', require('./routes/link'));
 app.use('/api/share', require('./routes/share'));
 app.use('/api/move', require('./routes/moveLists'));
+app.use('/api/type', require('./routes/typing'));
 app.use('/api/reels', require('./routes/reels'));
 app.use('/api/media', require('./routes/media'));
 app.use('/api/player', require('./routes/player'));
