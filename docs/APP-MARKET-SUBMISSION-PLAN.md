@@ -20,6 +20,29 @@ $99/yr, code-signing certificates) is out of scope.
 | Store metadata | None. No `fastlane/`, no `.metainfo.xml`, no `.desktop` file. | Must be written for most stores. |
 | iOS | No free route. Add to Home Screen card already exists. | Out of scope, see section 6. |
 
+## 1b. Decisions (owner delegated all judgement calls on 2026-12-23)
+
+| Question | Decision | Why |
+|---|---|---|
+| One signing key across channels, or reproducible builds? | **Separate channels for now.** Release-sign for GitHub, Obtainium and IzzyOnDroid. F-Droid signs its own copy. | Reproducible builds add large effort for little first-release gain. Revisit later. |
+| Which stores first? | GitHub Releases + Obtainium, IzzyOnDroid, F-Droid, then Linux desktop (Flathub, Snap). | Fastest and cheapest first. |
+| Optional Android stores (Accrescent, ZapStore, Komi) and a self-hosted F-Droid repo? | **Later**, after the three above are live. | Submission steps unverified; low gain now. |
+| Windows, macOS, iOS? | **Parked.** | No builds, no free signing, no free iOS route. |
+| Tag scheme | Android `android-v<versionName>`, desktop `desktop-v<version>`. | Matches `android.yml`. |
+| Store text | Written from claims the repo's own docs support only. | Stores penalise inaccurate listings. |
+
+## 1c. Progress
+- [x] 0.2 Removed the unused `com.google.gms:google-services` classpath line.
+- [x] 0.3 (text part) Store metadata drafted in `apps/android/fastlane/metadata/android/en-US/`
+      (title, short and full description, changelog for versionCode 306).
+- [ ] 0.3 (images) **Screenshots**: must be real captures. Wait until the backend is back up (the
+      Render deploy is failing), then capture the app at phone size.
+- [ ] 0.1 / 0.5 **Release signing key and first signed release**: owner, on their own computer
+      (`apps/android/SIGNING.md`). This is the only step that cannot be done for you.
+- [ ] 0.6 / 0.7 Privacy statement, `SECURITY.md`, README install section.
+- Not built or verified here: an Android build after the gradle change (no Android SDK in this
+  environment). Run `bash apps/android/build-apk.sh` once to confirm before releasing.
+
 ## 2. Gate 0 — shared prerequisites (do these once, before any submission)
 
 | # | Task | Who | Notes |

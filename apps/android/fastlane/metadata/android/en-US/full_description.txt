@@ -1,0 +1,15 @@
+Truegle is a search and discovery app that does not track you. No ads, no cookies, no account needed to use it.
+
+What it does:
+- Search the web and see results without a profile built about you.
+- A public feed of trending posts from open and public sources, with a Local / Global language choice so you see your own language first.
+- News and market coverage, and a video player that keeps playing as you move around the app.
+- Works offline for the built-in guide, the Trail, Game Boy games, map tiles you have already viewed, and your saved lists.
+- Runs on phones, tablets, Android TV and Fire TV (remote-friendly).
+
+Privacy:
+- No ads and no tracking of any kind. No Google services, no Firebase, no analytics libraries inside the app.
+- Truegle sets no cookies.
+- Searching and the feed connect to Truegle's own server (api.truegle.info), which fetches public sources for you. The app needs a connection for those.
+
+Truegle is free software under the MIT licence. Source code and issue tracker: https://github.com/o87enterprises-ai/TruegleSearch
