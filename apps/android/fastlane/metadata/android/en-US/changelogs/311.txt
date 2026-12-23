@@ -1,0 +1,1 @@
+TV remote: sideways rows (creators, feed cards, tabs) now scroll when the arrow pointer reaches their end.

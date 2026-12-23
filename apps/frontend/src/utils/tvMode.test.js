@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { detectTv, pickNext, pickNearest, backAction } from './tvMode';
+import { describe, it, expect, vi } from 'vitest';
+import { detectTv, pickNext, pickNearest, backAction, pushRow } from './tvMode';
 
 const box = (left, top, w = 100, h = 50) => ({ left, top, right: left + w, bottom: top + h });
 
@@ -152,5 +152,38 @@ describe('backAction (what one press of Back does on the landing page)', () => {
       { onPill: true, focusAway: true, scrollY: 29 },
     ];
     expect(steps.map(backAction)).toEqual(['to-region', 'to-top', 'warn-exit']);
+  });
+});
+
+describe('pushRow (arrow pointer over a sideways row)', () => {
+  // jsdom has no layout: fake a 300px-wide row holding 900px of chips, from x=100 to x=400.
+  const makeRow = ({ scrollLeft = 0, overflowX = 'auto' } = {}) => {
+    const row = document.createElement('div');
+    row.style.overflowX = overflowX;
+    const chip = row.appendChild(document.createElement('button'));
+    document.body.appendChild(row);
+    Object.defineProperties(row, {
+      scrollWidth: { value: 900 }, clientWidth: { value: 300 }, scrollLeft: { value: scrollLeft },
+    });
+    row.getBoundingClientRect = () => ({ left: 100, right: 400, top: 0, bottom: 40 });
+    row.scrollBy = vi.fn();
+    return { row, chip };
+  };
+
+  it('scrolls the row when the pointer nears the edge it is pushing towards', () => {
+    const { row, chip } = makeRow();
+    expect(pushRow(chip, 380, 'right')).toBe(true);
+    expect(row.scrollBy).toHaveBeenCalledWith({ left: 120, behavior: 'smooth' });
+    const scrolled = makeRow({ scrollLeft: 200 });
+    expect(pushRow(scrolled.chip, 120, 'left')).toBe(true);
+    expect(scrolled.row.scrollBy).toHaveBeenCalledWith({ left: -120, behavior: 'smooth' });
+  });
+
+  it('lets the pointer move when away from the edge, at the end of the row, or not on a row', () => {
+    expect(pushRow(makeRow().chip, 200, 'right')).toBe(false);
+    expect(pushRow(makeRow().chip, 120, 'left')).toBe(false);                    // already at the start
+    expect(pushRow(makeRow({ scrollLeft: 600 }).chip, 380, 'right')).toBe(false); // already at the end
+    expect(pushRow(makeRow({ overflowX: 'hidden' }).chip, 380, 'right')).toBe(false);
+    expect(pushRow(null, 380, 'right')).toBe(false);
   });
 });
