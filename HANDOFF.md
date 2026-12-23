@@ -13,6 +13,7 @@ _Old text is not lost: `git show e570ff1:HANDOFF.md` (also `SESSION-HANDOFF-2026
 ---
 
 ## 1. State of the world (updated 2026-12-23)
+- **2026-12-23, confirmed on the Fire Stick:** the TV keyboard's action key runs the search, and full screen has a hide-controls (eye) button. Both are in the owner's locally built 0.3.12; not published as a release, phone not updated.
 - **Android (2026-12-23, supersedes the APK line below):** releases are now **release-signed** (`apps/android/build-apk.ps1 -Sign` on the owner's laptop). Published: `android-v0.3.10`. Fire Stick runs 0.3.11; phone runs 0.3.10. `0.3.12` is bumped but not built or published. Older debug-signed installs need one uninstall. Store submission work: `APP-MARKET-HANDOFF.md`.
 - **TV phone keyboard (2026-12-23, #317):** TV shows a QR code, typing on `truegle.info/k` fills the TV's text box. Relay `/api/type/:room` verified live on Render (~100 ms). **UNVERIFIED** on a real TV and phone; needs APK 0.3.12.
 - **UNVERIFIED on the Fire Stick:** sideways-row scrolling with the arrow pointer, and the player's full-screen button in pop-out mode. Astro Guruji MJ blocked from English Local (#318), live feed not checked.
