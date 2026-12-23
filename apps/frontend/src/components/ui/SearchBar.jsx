@@ -2076,6 +2076,9 @@ const handleChange = useCallback((e) => {
             onBlur={() => setIsFocused(false)}
             onMouseLeave={handleInputMouseLeave}
             onKeyDown={handleKeyDown}
+            // Without this a TV's on-screen keyboard offers "Next", which only
+            // moves focus; "search" makes that key send the Enter handled above.
+            enterKeyHint="search"
             // Tapping a box that already has text opens the whole history. (An
             // empty box opens it on focus, and a box focused by the page
             // itself, with text in it, deliberately does NOT — see the
