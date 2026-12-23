@@ -2,7 +2,7 @@ import { useRef, useCallback, useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { DONATE_LINE } from '../../config/donate';
 import { createPortal } from 'react-dom';
-import { X, Bookmark, SkipBack, SkipForward, Play, Pause, ChevronUp, ChevronDown, VolumeX } from 'lucide-react';
+import { X, Bookmark, SkipBack, SkipForward, Play, Pause, ChevronUp, ChevronDown, VolumeX, Eye } from 'lucide-react';
 import { usePlayer } from '../../context/PlayerContext';
 import { usePageMode } from '../../hooks/usePageMode';
 import { useNarrowViewport } from '../../hooks/useNarrowViewport';
@@ -191,6 +191,11 @@ export default function TrueglePlayer({
   // real API, per the note above.
   const [pseudoFullscreen, setPseudoFullscreen] = useState(false);
   const fullscreen = nativeFullscreen || pseudoFullscreen;
+  // "Hide the controls": nothing on the picture but the picture, until a tap or
+  // the small eye button brings them back. Never outlives full screen.
+  const [hideAsked, setHideAsked] = useState(false);
+  const bare = hideAsked && fullscreen;
+  useEffect(() => { if (!fullscreen) setHideAsked(false); }, [fullscreen]);
 
   // Full screen is OURS, not the embed's. Handing it to YouTube's own button
   // gives their iframe the whole screen and takes our transport and list with
@@ -1025,7 +1030,7 @@ export default function TrueglePlayer({
   // dead over the picture) stands down the same as the click-catching
   // layers do, below — otherwise OUR button would still be first in line
   // for the very press this is for.
-  const hudVisible = overlay.visible && !locked && !clickThrough;
+  const hudVisible = overlay.visible && !locked && !clickThrough && !bare;
 
   // ── RUNNING IT LOCKED, AND DARK ───────────────────────────────────────────
   // The lock used to mean "no controls at all". It means "different controls"
@@ -1065,7 +1070,7 @@ export default function TrueglePlayer({
     // corner (holdSeek, below). Anything else on the glass does nothing.
     // A tap on the glass now hands the picture to the platform for 3 s
     // (armAutoThrough above); the HUD stands down for the same window.
-    onTap: armAutoThrough,
+    onTap: bare ? () => setHideAsked(false) : armAutoThrough,
     doubleTap: false,
   });
 
@@ -1223,6 +1228,7 @@ export default function TrueglePlayer({
       showFullscreen={presentation !== 'collapsed'}
       fullscreen={fullscreen}
       onToggleFullscreen={toggleFullscreen}
+      onHide={() => setHideAsked(true)}
       shareState={shareState}
       onPlayPause={() => (current ? togglePause() : null)}
       onPrev={prev}
@@ -1342,7 +1348,7 @@ export default function TrueglePlayer({
     >
       <PlayerTraceOverlay />
       {/* PLATFORM GLYPH, top-left, on every page and in full screen. */}
-      {current && !locked && (
+      {current && !locked && !bare && (
         <PlatformBadge
           kind={current.kind}
           size={fullscreen ? 36 : 28}
@@ -1357,7 +1363,7 @@ export default function TrueglePlayer({
           destination in itself, not something a reader is passing through.
           Never while locked, which is the one state that means "ignore
           every control". */}
-      {fullscreen && onFeedPage && !locked && (
+      {fullscreen && onFeedPage && !locked && !bare && (
         <button
           type="button"
           data-feed-fullscreen-close=""
@@ -1375,7 +1381,7 @@ export default function TrueglePlayer({
       {/* THE FEED'S ONE SAVE. Feed deck only — Tube has the full library and
           its own add-to-playlist menu; this is the one-press version for
           something you are watching mid-scroll and want to keep. */}
-      {onFeedPage && current && !locked && (
+      {onFeedPage && current && !locked && !bare && (
         <button
           type="button"
           data-feed-save=""
@@ -1413,7 +1419,7 @@ export default function TrueglePlayer({
       {/* The drop-down bar. Full screen only — inline, the page's own search
           bar is right there — and never while locked, where the microphone
           panel is the way in instead. */}
-      {fullscreen && !locked && (
+      {fullscreen && !locked && !bare && (
         <FullscreenSearchBar
           accent={accent}
           results={voiceSearch.results || []}
@@ -1798,9 +1804,21 @@ export default function TrueglePlayer({
           order, just pinned to the bottom of the screen instead of the card. */}
       {/* relative z-30 keeps the controls ABOVE the frame's move overlay (z-20).
           Without it, arming move mode covered the very button that disarms it. */}
-      <div className="relative z-30 shrink-0 px-1.5 py-1 border-t border-white/10 bg-black/20"
+      <div className={`relative z-30 shrink-0 px-1.5 py-1 border-t border-white/10 bg-black/20 ${bare ? 'hidden' : ''}`}
         style={theme ? { borderTopColor: `${theme.accent}66`, background: `${theme.accent}14` } : undefined}>{transport}</div>
-      {listVisible && (
+      {bare && !locked && (
+        <button
+          type="button"
+          data-show-controls=""
+          aria-label="Show the controls"
+          title="Show the controls"
+          onClick={() => setHideAsked(false)}
+          className="absolute bottom-3 right-3 z-40 w-10 h-10 rounded-full bg-black/40 flex items-center justify-center text-white/50 hover:text-white focus:text-white"
+        >
+          <Eye size={20} />
+        </button>
+      )}
+      {listVisible && !bare && (
         <div className={fullscreen ? 'shrink-0 max-h-[45vh] overflow-y-auto' : ''}>
           <PlayerListSlot
             search={search}

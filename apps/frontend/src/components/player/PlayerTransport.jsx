@@ -3,7 +3,7 @@ import { useDeliberateTap } from '../../hooks/useDeliberateTap';
 import {
   Play, Pause, SkipBack, SkipForward,
   ListMusic, PictureInPicture2, Minimize2, PanelBottom,
-  Maximize, Minimize, Lock, Volume2, Volume1, VolumeX, RotateCcw, Radio,
+  Maximize, Minimize, Lock, Volume2, Volume1, VolumeX, RotateCcw, Radio, EyeOff,
 } from 'lucide-react';
 import { useRadio, useRadioStatus } from '../../utils/radio';
 
@@ -199,6 +199,8 @@ export default function PlayerTransport({
   onDock,
   onShare,
   onToggleFullscreen,
+  // Full screen only: take every control off the picture.
+  onHide,
   className = '',
 }) {
   // ELEVEN controls in a fixed row. In the popped-out frame — which the user
@@ -353,6 +355,12 @@ export default function PlayerTransport({
             button that only exists in one presentation, was a second way to do
             what dragging already does. */}
         {saveSlot}
+        {fullscreen && onHide && (
+          <button type="button" onClick={onHide} title="Hide the controls"
+            aria-label="Hide the controls" className={btn}>
+            <EyeOff size={size} />
+          </button>
+        )}
         {showFullscreen && (
           <button type="button" onClick={onToggleFullscreen} aria-pressed={fullscreen}
             title={fullscreen ? 'Leave full screen' : 'Full screen'}
