@@ -5455,6 +5455,14 @@
         "body": "Owner holds truegle-release.jks (alias truegle), backed up on two USB drives. Cert SHA-256 20ea0b0bbb2e5e812ebb741b247bc9e073cb7f382c20e1a0dda70b8b32060e42. On the Windows laptop build with apps/android/build-apk.ps1 -Sign (Git Bash cannot fork there). android-v0.3.10 published 2026-12-22.",
         "ts": "2026-12-23",
         "created": "2026-12-23"
+      },
+      "tv-phone-keyboard": {
+        "Id": "tv-phone-keyboard",
+        "Type": "fact",
+        "Label": "TV phone keyboard: truegle.info/k",
+        "body": "Type on phone/computer into the TV app. E2E-encrypted SSE relay at /api/type/:room (apps/backend/routes/typing.js, memory only). Design: docs/superpowers/specs/2026-12-22-tv-phone-keyboard-design.md",
+        "ts": "2026-12-23",
+        "created": "2026-12-23"
       }
     }
   },
