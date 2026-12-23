@@ -7,7 +7,7 @@ describe('one secret for signing and verifying', () => {
   const saved = { ...process.env };
   afterEach(() => { process.env = { ...saved }; jest.resetModules(); });
 
-  it('a token signed at sign-in passes the middleware even when the secret has a trailing newline', () => {
+  it('a token signed at sign-in passes the middleware even when the secret has a trailing newline', async () => {
     process.env.JWT_SECRET = 'a-very-long-test-secret-value-1234567890\n';
     jest.resetModules();
     const config = require('../config/env');
@@ -15,12 +15,12 @@ describe('one secret for signing and verifying', () => {
     const token = jwt.sign({ userId: 7, email: 'a@b.co' }, config.jwtSecret, { expiresIn: '1h' });
 
     const req1 = { headers: { authorization: `Bearer ${token}` } };
-    optionalAuth(req1, {}, () => {});
+    await optionalAuth(req1, {}, () => {});
     expect(req1.user.isAuthenticated).toBe(true);
 
     const req2 = { headers: { authorization: `Bearer ${token}` } };
     const next = jest.fn();
-    authenticate(req2, { status: () => ({ json: () => {} }) }, next);
+    await authenticate(req2, { status: () => ({ json: () => {} }) }, next);
     expect(next).toHaveBeenCalled();
   });
 });

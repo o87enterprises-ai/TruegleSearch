@@ -166,7 +166,7 @@ describe('Auth Middleware', () => {
   } = require('../middleware/auth');
 
   describe('authenticate', () => {
-    it('should return 401 without authorization header', () => {
+    it('should return 401 without authorization header', async () => {
       const req = { headers: {} };
       const res = {
         status: jest.fn().mockReturnThis(),
@@ -174,7 +174,7 @@ describe('Auth Middleware', () => {
       };
       const next = jest.fn();
 
-      authenticate(req, res, next);
+      await authenticate(req, res, next);
 
       expect(res.status).toHaveBeenCalledWith(401);
       expect(res.json).toHaveBeenCalledWith(
@@ -183,7 +183,7 @@ describe('Auth Middleware', () => {
       expect(next).not.toHaveBeenCalled();
     });
 
-    it('should return 401 with invalid token', () => {
+    it('should return 401 with invalid token', async () => {
       const req = {
         headers: { authorization: 'Bearer invalid-token' },
       };
@@ -193,13 +193,13 @@ describe('Auth Middleware', () => {
       };
       const next = jest.fn();
 
-      authenticate(req, res, next);
+      await authenticate(req, res, next);
 
       expect(res.status).toHaveBeenCalledWith(401);
       expect(next).not.toHaveBeenCalled();
     });
 
-    it('should call next with valid token', () => {
+    it('should call next with valid token', async () => {
       const token = jwt.sign(
         { userId: 'test-id', email: 'test@example.com', role: 'user' },
         process.env.JWT_SECRET,
@@ -215,7 +215,7 @@ describe('Auth Middleware', () => {
       };
       const next = jest.fn();
 
-      authenticate(req, res, next);
+      await authenticate(req, res, next);
 
       expect(next).toHaveBeenCalled();
       expect(req.user).toBeDefined();
@@ -224,19 +224,19 @@ describe('Auth Middleware', () => {
   });
 
   describe('optionalAuth', () => {
-    it('should set guest user without token', () => {
+    it('should set guest user without token', async () => {
       const req = { headers: {} };
       const res = {};
       const next = jest.fn();
 
-      optionalAuth(req, res, next);
+      await optionalAuth(req, res, next);
 
       expect(next).toHaveBeenCalled();
       expect(req.user.isAuthenticated).toBe(false);
       expect(req.user.role).toBe('guest');
     });
 
-    it('should set authenticated user with valid token', () => {
+    it('should set authenticated user with valid token', async () => {
       const token = jwt.sign(
         { userId: 'test-id', email: 'test@example.com', role: 'user' },
         process.env.JWT_SECRET,
@@ -249,7 +249,7 @@ describe('Auth Middleware', () => {
       const res = {};
       const next = jest.fn();
 
-      optionalAuth(req, res, next);
+      await optionalAuth(req, res, next);
 
       expect(next).toHaveBeenCalled();
       expect(req.user.isAuthenticated).toBe(true);
@@ -258,7 +258,7 @@ describe('Auth Middleware', () => {
   });
 
   describe('requireAdmin', () => {
-    it('should return 403 for non-admin user', () => {
+    it('should return 403 for non-admin user', async () => {
       const req = { user: { role: 'user' } };
       const res = {
         status: jest.fn().mockReturnThis(),
@@ -272,7 +272,7 @@ describe('Auth Middleware', () => {
       expect(next).not.toHaveBeenCalled();
     });
 
-    it('should call next for admin user', () => {
+    it('should call next for admin user', async () => {
       const req = { user: { role: 'admin' } };
       const res = {};
       const next = jest.fn();

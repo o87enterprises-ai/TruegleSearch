@@ -2936,6 +2936,14 @@
         "body": "Local · EN needs POSITIVE proof for YouTube videos: spoken language (AudioLang) or clearly-English text; channel name counts as evidence; romanized Hindi (Hinglish) detected; unresolved audio is warmed in background and used next request; 'no answer' expires after 10 min. Landing /api/news/videos takes lang+langMode and filters via ContentLang.filterItems. Global still shows everything, unproven last.",
         "ts": "2026-12-22",
         "created": "2026-12-22"
+      },
+      "release-tags": {
+        "Id": "release-tags",
+        "Type": "decision",
+        "Label": "Only Android releases are marked latest",
+        "body": "APK download and in-app update read GitHub releases/latest. Publish desktop-v* releases with --latest=false. Fire TV defaults to an arrow pointer (TruegleRemotePlugin); Menu toggles the old focus boxes.",
+        "ts": "2026-12-22",
+        "created": "2026-12-22"
       }
     },
     "thread": {

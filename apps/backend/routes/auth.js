@@ -98,7 +98,8 @@ router.get('/validate', async (req, res) => {
     const decoded = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
 
     const user = await User.findById(decoded.userId);
-    if (!user) {
+    // Email too: ids are per-database (see middleware/auth.js).
+    if (!user || user.email !== decoded.email) {
       return res.status(401).json({
         error: 'Unauthorized',
         message: 'User not found',

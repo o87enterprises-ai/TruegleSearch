@@ -56,8 +56,8 @@ describe('remember me', () => {
   });
 
   it('a fresh one is not reissued, and a session-only one never is', async () => {
-    const fresh = jwt.sign({ userId: 7, rem: 1 }, config.jwtSecret, { expiresIn: '90d' });
-    const sess = jwt.sign({ userId: 7, iat: Math.floor(Date.now() / 1000) - 3 * 3600 }, config.jwtSecret, { expiresIn: '1d' });
+    const fresh = jwt.sign({ userId: 7, email: 'a@b.co', rem: 1 }, config.jwtSecret, { expiresIn: '90d' });
+    const sess = jwt.sign({ userId: 7, email: 'a@b.co', iat: Math.floor(Date.now() / 1000) - 3 * 3600 }, config.jwtSecret, { expiresIn: '1d' });
     for (const t of [fresh, sess]) {
       const res = await request(app).get('/api/auth/validate').set('Authorization', `Bearer ${t}`);
       expect(res.body.valid).toBe(true);

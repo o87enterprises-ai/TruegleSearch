@@ -10,6 +10,7 @@ import android.util.Rational;
 import android.view.KeyEvent;
 import android.view.View;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -29,6 +30,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TruegleRemotePlugin.class); // TV remote pointer for framed streaming sites
         super.onCreate(savedInstanceState);
         keepClearOfSystemBars();
+        handleBack();
         handleLink(getIntent());
     }
 
@@ -50,6 +52,25 @@ public class MainActivity extends BridgeActivity {
         WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         c.setAppearanceLightStatusBars(false);     // light icons on the dark strip
         c.setAppearanceLightNavigationBars(false);
+    }
+
+    /**
+     * Capacitor leaves Back to its App plugin, which this app does not ship, so every Back press
+     * quit the app. Step back through the pages instead, and only leave from the first one.
+     */
+    private void handleBack() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (bridge.getWebView().canGoBack()) {
+                    bridge.getWebView().goBack();
+                    return;
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+                setEnabled(true);
+            }
+        });
     }
 
     @Override

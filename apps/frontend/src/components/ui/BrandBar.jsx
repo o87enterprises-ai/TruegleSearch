@@ -153,6 +153,7 @@ export default function BrandBar() {
               onClick={() => setOpen(false)}
             >
               <motion.nav
+                role="dialog" aria-modal="true" aria-label="Menu"
                 initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }}
                 transition={{ type: 'spring', damping: 28, stiffness: 300 }}
                 className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-[#0a0a12] border-r border-white/10 shadow-2xl flex flex-col"
