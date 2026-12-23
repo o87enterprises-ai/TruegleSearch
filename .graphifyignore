@@ -1,0 +1,8 @@
+docs/
+drafts/
+openspec/
+.claude/
+apps/frontend/public/doom/
+apps/frontend/src/content/videoIndex.generated.js
+apps/frontend/src/assets/osintLetterheadLogo.js
+apps/frontend/scripts/verify-*.mjs
