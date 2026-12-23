@@ -5447,6 +5447,14 @@
         "body": "2026-12-22: on EC2 box, default engines (brave, ddg, google cse, startpage) all refuse the AWS IP -> 0 results. Fixed by engines: block in settings.yml: off brave/duckduckgo/google cse/startpage/mojeek/yahoo/yep; on mwmbl/bing/wiby/seznam (qwant, searchmysite refuse). 61-77 results. Details in docs/RUNBOOK.md section 1. AWS box kept paid (~12/mo) by owner decision.",
         "ts": "2026-12-22",
         "created": "2026-12-22"
+      },
+      "android-release-signing": {
+        "Id": "android-release-signing",
+        "Type": "fact",
+        "Label": "Android releases are release-signed since 0.3.10",
+        "body": "Owner holds truegle-release.jks (alias truegle), backed up on two USB drives. Cert SHA-256 20ea0b0bbb2e5e812ebb741b247bc9e073cb7f382c20e1a0dda70b8b32060e42. On the Windows laptop build with apps/android/build-apk.ps1 -Sign (Git Bash cannot fork there). android-v0.3.10 published 2026-12-22.",
+        "ts": "2026-12-23",
+        "created": "2026-12-23"
       }
     }
   },
@@ -5476,5 +5484,5 @@
       }
     }
   },
-  "updated": "2026-12-22"
+  "updated": "2026-12-23"
 }
