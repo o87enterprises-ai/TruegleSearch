@@ -46,6 +46,7 @@ import AppOffer from './components/ui/AppOffer';
 import WindowsDownload from './components/ui/WindowsDownload';
 import ProfileImport from './components/ui/ProfileImport';
 import UpdatePrompt from './components/ui/UpdatePrompt';
+const PhoneKeyboard = lazy(() => import('./components/tv/PhoneKeyboard'));
 import SafeSearchLockModal from './components/ui/SafeSearchLockModal';
 import TutorialModal from './components/ui/TutorialModal';
 import { useTutorials } from './context/TutorialContext';
@@ -67,6 +68,7 @@ const SharedThread = lazy(() => import('./pages/SharedThread'));
 const WatchPage = lazy(() => import('./pages/WatchPage'));
 const VideoRedirectPage = lazy(() => import('./pages/VideoRedirectPage'));
 const LinkPage = lazy(() => import('./pages/LinkPage'));
+const TypePage = lazy(() => import('./pages/TypePage'));
 const FeelingBiasedPage = lazy(() => import('./pages/FeelingBiasedPage'));
 const ExtractPage = lazy(() => import('./pages/ExtractPage'));
 const FeedPage = lazy(() => import('./pages/FeedPage'));
@@ -368,6 +370,8 @@ const AppContent = () => {
       <WindowsDownload floating />
       <ProfileImport />
       <UpdatePrompt />
+      {/* TV only: type into the focused box from a phone or computer. */}
+      {document.documentElement.classList.contains('tv') && <Suspense fallback={null}><PhoneKeyboard /></Suspense>}
       {/* NOTE: Do NOT wrap <Routes> in <AnimatePresence mode="wait">. The route
           elements have no motion exit variants, and the landing page runs several
           infinite framer-motion animations; mode="wait" then holds the new route
@@ -393,6 +397,8 @@ const AppContent = () => {
             people have shared it — and lands on Tube with the Shorts scope
             selected, which reaches the same submitted-reels pool the page did. */}
         <Route path="/shorts" element={<Navigate to="/tube?scope=shorts" replace />} />
+        {/* The sending half of "Type from phone" on a TV */}
+        <Route path="/k" element={<RouteBoundary><TypePage /></RouteBoundary>} />
         {/* Shared Truegle link to a non-media page — lands on Truegle first */}
         <Route path="/l" element={<RouteBoundary><LinkPage /></RouteBoundary>} />
 

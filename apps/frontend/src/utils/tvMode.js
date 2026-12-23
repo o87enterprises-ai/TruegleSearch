@@ -402,6 +402,25 @@ function guardBack() {
   };
 }
 
+// SIDEWAYS ROWS UNDER THE ARROW POINTER. The Android wrapper's TV pointer (TruegleRemotePlugin) only
+// scrolls by itself once it is pushed past the edge of the SCREEN, and no sideways row (creator chips,
+// feed cards, tabs) reaches that edge, so they could never be scrolled. The wrapper asks here first:
+// true = the row under the pointer scrolled, so the pointer stays put.
+const ROW_EDGE = 60; // CSS px from the row's end where pushing starts to scroll it
+export function pushRow(el, x, dir) {
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    if (n.scrollWidth <= n.clientWidth + 1 || !/auto|scroll/.test(getComputedStyle(n).overflowX)) continue;
+    const r = n.getBoundingClientRect();
+    const right = dir === 'right';
+    const nearEdge = right ? x > r.right - ROW_EDGE : x < r.left + ROW_EDGE;
+    const room = right ? n.scrollWidth - n.clientWidth - n.scrollLeft : n.scrollLeft;
+    if (!nearEdge || room <= 1) return false;
+    n.scrollBy({ left: (right ? 1 : -1) * Math.round(n.clientWidth * 0.4), behavior: 'smooth' });
+    return true;
+  }
+  return false;
+}
+
 /** Starts TV mode if this is a TV. Returns a stop() function, or null when it is not a TV. */
 export function initTvMode() {
   if (typeof window === 'undefined') return null;
@@ -427,7 +446,9 @@ export function initTvMode() {
   const stopFrames = guardFrames();
   const stopLost = guardLostFocus();
   const stopBack = guardBack();
+  window.truegleTvPush = (x, y, dir) => pushRow(document.elementFromPoint(x, y), x, dir);
   return () => {
+    delete window.truegleTvPush;
     document.documentElement.classList.remove('tv');
     window.removeEventListener('keydown', onKey, true);
     stopFrames();

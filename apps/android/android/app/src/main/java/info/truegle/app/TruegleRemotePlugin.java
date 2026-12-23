@@ -7,6 +7,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.WebView;
 import android.widget.FrameLayout;
 
 import com.getcapacitor.JSObject;
@@ -97,10 +98,10 @@ public class TruegleRemotePlugin extends Plugin {
         float step = dp(STEP_DP) * Math.min(1 + e.getRepeatCount() / 3f, 4); // held = faster
         switch (code) {
             case KeyEvent.KEYCODE_DPAD_LEFT:
-                if (down) move(-step, 0);
+                if (down) moveSideways(-step, "left");
                 return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
-                if (down) move(step, 0);
+                if (down) moveSideways(step, "right");
                 return true;
             case KeyEvent.KEYCODE_DPAD_UP:
                 if (down) move(0, -step);
@@ -123,6 +124,16 @@ public class TruegleRemotePlugin extends Plugin {
             default:
                 return false;
         }
+    }
+
+    /** A sideways row under the pointer scrolls first (window.truegleTvPush, utils/tvMode.js). */
+    private void moveSideways(float dx, String dir) {
+        WebView web = getBridge().getWebView();
+        float density = getContext().getResources().getDisplayMetrics().density;
+        String js = "!!(window.truegleTvPush&&window.truegleTvPush(" + (x / density) + "," + (y / density) + ",'" + dir + "'))";
+        web.evaluateJavascript(js, scrolled -> {
+            if (dot != null && !"true".equals(scrolled)) move(dx, 0);
+        });
     }
 
     private void move(float dx, float dy) {

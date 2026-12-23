@@ -1,0 +1,1 @@
+Streaming player stays alive across widget and navigation.

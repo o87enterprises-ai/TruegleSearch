@@ -1,0 +1,2 @@
+TV remote: sideways rows now scroll with the arrow pointer.
+Player buttons no longer get cut off on phones or in the pop-out window.
