@@ -334,9 +334,9 @@ for (const [label, vp, mobile] of [['desktop', { width: 1280, height: 900 }, fal
     // The request is exactly the one the server pre-builds each morning.
     await until(() => !!firstBody, { what: 'the first feed request', timeout: 8000 }).catch(() => {});
     const P = TOPFEED.PREWARM_REQUEST;
-    // Socials is the landing default (owner, 2026-12-24): the pre-built social networks only, Vibes on.
-    check(!!firstBody && sameSet(firstBody.platforms || [], P.platforms) && firstBody.vibes === true && (firstBody.query || '') === P.query && firstBody.limit === P.limit && JSON.stringify(firstBody.cursor || {}) === JSON.stringify(P.cursor) && firstBody.safeSearch === 'safe',
-      `${label}: the landing's first request is Socials: the pre-built social networks, Vibes on`, JSON.stringify(firstBody));
+    // Top is the landing default (owner, 2026-12-24): the pre-built aggregate, Vibes on.
+    check(!!firstBody && sameSet(firstBody.platforms || [], [...P.platforms, 'creators', 'newsvideo', 'marketsvideo']) && firstBody.vibes === true && (firstBody.query || '') === P.query && firstBody.limit === P.limit && JSON.stringify(firstBody.cursor || {}) === JSON.stringify(P.cursor) && firstBody.safeSearch === 'safe',
+      `${label}: the landing's first request is Top: the pre-built aggregate, Vibes on`, JSON.stringify(firstBody));
     // While it is slow: the logo, above the patience message.
     const note = page.locator('[data-feed-loading-note]');
     await until(() => note.count(), { what: 'the loading message', timeout: 8000 }).catch(() => {});

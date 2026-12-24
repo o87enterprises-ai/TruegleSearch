@@ -30,7 +30,7 @@ const BENEFITS = [
   { icon: Radio, title: 'Nearby: chat over Bluetooth', text: 'Message phones around you, send voice notes, queue messages for later. No internet, no accounts.' },
   { icon: Link2, title: 'Links open in the app', text: 'Share lists and Truegle links open straight in Truegle instead of a browser tab.' },
   { icon: Zap, title: 'One tap, full screen', text: 'Its own icon, no address bar, and it never gets lost among your tabs.' },
-  { icon: ShieldCheck, title: 'Still private', text: 'No ads, no tracking, no cookies — and the survival guide is unlocked without signing in.' },
+  { icon: ShieldCheck, title: 'Still private', text: 'No ads, no tracking, no cookies — and the survival guide is free to read.' },
 ];
 
 export default function AppOffer() {
