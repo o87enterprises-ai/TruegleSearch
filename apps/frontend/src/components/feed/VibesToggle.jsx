@@ -9,7 +9,7 @@
 export default function VibesToggle({ on, onChange, locked = false }) {
   if (locked) {
     return (
-      <span data-feed-vibes-locked="" title="Top shows funny, wholesome and epic social posts. The full, unfiltered feed is on /feed."
+      <span data-feed-vibes-locked="" title="Social posts here are always funny, wholesome and epic. Switch Vibes off on the Socials tab of /feed."
         className="px-2.5 py-0.5 rounded-full text-[11px] whitespace-nowrap border border-white/10 text-white/50">
         ✨ Light vibes
       </span>

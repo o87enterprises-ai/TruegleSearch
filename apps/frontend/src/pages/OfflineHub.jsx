@@ -71,7 +71,7 @@ export default function OfflineHub() {
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Card icon={BookOpen} tone="text-emerald-300" title={GUIDE_NAME}
-                text="The free survival guide — unlocked once, yours for good."
+                text="The free survival guide, open to everyone."
                 onClick={() => navigate(GUIDE_PATH)} />
               <Card icon={Gamepad2} title="Trail" text="The 500-mile survival run." onClick={() => setView('trail')} />
               <Card icon={Joystick} tone="text-violet-300" title="Game Boy games"

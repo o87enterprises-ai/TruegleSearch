@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import TruegleLogo from '../components/ui/TruegleLogo';
 import SearchPageShell from '../components/layout/SearchPageShell';
-import { vaultFound } from '../utils/vault';
 import { trailIntent } from '../utils/guideAccess';
 
 // Lazy, and that is the whole point: someone who mistypes a URL, reads "404"
@@ -13,20 +12,13 @@ const TrailGame = lazy(() => import('../components/TrailGame'));
 const Encyclopedia = lazy(() => import('../components/Encyclopedia'));
 
 const NotFound = () => {
-  // The landing-page offer sends people here already pointed at the door they chose:
-  // ?play=1 starts Trail, ?guide=1 opens the guide — but only if they hold it (a
-  // signed-in account or a finished run), so the address cannot be used to skip the game.
+  // ?play=1 starts Trail; old ?guide=1 links go to the real /guide page.
   const { search } = useLocation();
   const [intent] = useState(() => trailIntent(search));
   const [playing, setPlaying] = useState(intent.play);
-  // Old ?guide=1 links go to the real /guide page now.
   const navigate = useNavigate();
   useEffect(() => { if (intent.guide && !intent.play) navigate('/guide', { replace: true }); }, [intent, navigate]);
   const [reading, setReading] = useState(false);
-  // Read ONCE at mount rather than every render: the game writes this flag on
-  // the arrival screen, and re-reading it mid-render would pop the link into
-  // existence behind a full-screen game for no reason.
-  const [found, setFound] = useState(() => vaultFound());
   // The hint stays away until you have been here long enough to be stuck.
   // Arriving on a 404 and being immediately offered a game reads as marketing;
   // finding one after a few seconds of "well, now what" reads as a discovery,
@@ -48,7 +40,6 @@ const NotFound = () => {
   // reader's expense, and so is telling the person who died of thirst that
   // they have not earned the water chapter.
   const openVault = useCallback(() => {
-    setFound(true);
     setPlaying(false);
     setReading(true);
   }, []);
@@ -124,10 +115,7 @@ const NotFound = () => {
           Return to Truegle
         </Link>
 
-        {/* Hidden until it has been found, and then permanent. Plain text and
-            a plain word: on the day somebody actually needs this, a puzzle
-            would be an insult. */}
-        {found && (
+        {/* Plain text and a plain word: on the day somebody needs this, a puzzle would be an insult. */}
           <button
             type="button"
             onClick={() => setReading(true)}
@@ -137,7 +125,6 @@ const NotFound = () => {
           >
             THE SURVIVOR&apos;S ENCYCLOPEDIA
           </button>
-        )}
       </motion.div>
     </div>
   );

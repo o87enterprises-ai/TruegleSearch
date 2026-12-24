@@ -64,7 +64,7 @@ describe('the feed request', () => {
   });
 
   test('/feed: Vibes is ON by default; switching it off reloads without it', async () => {
-    const { result } = renderHook(() => useFeedTabs({ available }));
+    const { result } = renderHook(() => useFeedTabs({ available, defaultTab: 'socials' }));
     await waitFor(() => expect(bodies.length).toBe(1));
     expect(bodies[0].vibes).toBe(true);
     act(() => result.current.setVibesOn(false));

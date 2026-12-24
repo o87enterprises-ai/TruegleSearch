@@ -1,14 +1,9 @@
-/* The free Post-Apocalyptic / Pioneer guide offer (landing page) — owner, 2026-11-11.
+/* The free Post-Apocalyptic / Pioneer guide offer (landing page).
  *
- *   The "add to home screen" popup is gone from the landing page; a modal offers the
- *   guide (The Survivor's Encyclopedia) instead, two ways: play Trail on the 404 page
- *   with no sign-in, or sign in and have it free. Pinned:
- *     - the install popup no longer opens by itself (it is still in the menu)
- *     - the offer appears once, can be dismissed, and is not shown to anyone who holds the guide
- *     - "Play Trail" lands on the 404 page with the game running
- *     - "Sign in" goes to the sign-in page and remembers to come back to the guide
- *     - ?guide=1 opens the guide only for somebody who holds it; ?play=1 starts the game
- *     - a guest session is not an account
+ *   The guide is open to everyone (owner, 2026-12-24). Pinned:
+ *     - the offer appears once, can be dismissed, and its button opens /guide
+ *     - /guide opens the reader for a fresh visitor, with no gate
+ *     - ?guide=1 on the 404 path goes there too
  *
  * Run it:  npm run guideoffer:test
  */
@@ -24,14 +19,10 @@ await server.listen();
 const G = await server.ssrLoadModule('/src/utils/guideAccess.js');
 
 // ── the rules, without a browser ────────────────────────────────────────────
-check(G.isRealAccount({ id: 7, email: 'a@b.c', role: 'user' }, 'tok'), '[rules] a signed-in user is a real account');
-check(!G.isRealAccount({ id: 'guest_1', isGuest: true, role: 'guest' }, 'guest_1'), '[rules] a guest session is not');
-check(!G.isRealAccount({ id: 7, role: 'user' }, 'guest_99'), '[rules] a guest token is not, whatever the user says');
-check(!G.isRealAccount({ id: 'guest_5' }, 'x') && !G.isRealAccount(null, 'x') && !G.isRealAccount(undefined), '[rules] no user, no account');
 check(JSON.stringify(G.trailIntent('?play=1')) === '{"play":true,"guide":false}', '[rules] ?play=1 means play');
 check(JSON.stringify(G.trailIntent('?guide=1')) === '{"play":false,"guide":true}', '[rules] ?guide=1 means the guide');
 check(JSON.stringify(G.trailIntent('?play=2&guide=yes')) === '{"play":false,"guide":false}', '[rules] anything else means neither');
-check(G.PLAY_URL.startsWith(G.TRAIL_PATH) && G.GUIDE_URL.startsWith(G.TRAIL_PATH), '[rules] both doors are on the 404 path');
+check(G.GUIDE_URL === '/guide', '[rules] the guide has its own address');
 check(G.OFFER_DISMISS_KEY === 'truegle_install_dismissed_at', '[rules] the dismiss key is the one the test scripts already set');
 
 // ── in the real app ─────────────────────────────────────────────────────────
@@ -55,24 +46,10 @@ try {
     check(shown, '[app] a fresh visitor is offered the guide on the landing page');
     check((await page.locator('[data-install-truegle]').count()) === 0, '[app] the install popup does not open by itself any more');
     check(/Post-Apocalyptic/i.test(await page.locator('[data-guide-offer]').innerText().catch(() => '')), '[app] the offer names the Post-Apocalyptic / Pioneer guide');
-    check((await page.locator('[data-guide-play]').count()) === 1 && (await page.locator('[data-guide-signin]').count()) === 1, '[app] both ways in are on the modal: play and sign in');
-
-    // 2. Play Trail -> the 404 page, game running.
-    await page.locator('[data-guide-play]').click();
-    await until(() => /[?&]play=1/.test(page.url()), { what: 'the play address' });
-    const trail = await until(() => page.locator('[aria-label="Close the game"]').count(), { what: 'Trail running', timeout: 20000 }).then(() => true).catch(() => false);
-    check(trail, '[app] "Play Trail" lands on the 404 page with the game running', page.url());
-    check((await page.evaluate("localStorage.getItem('truegle_install_dismissed_at')")) !== null, '[app] choosing a door counts as dismissing the offer');
-    await ctx.close(); }
-
-  // 3. Sign in -> the sign-in page, with the way back to the guide remembered.
-  { const { ctx, page } = await fresh();
-    await page.goto(URL + '/', { waitUntil: 'domcontentloaded' });
-    await until(() => page.locator('[data-guide-signin]').count(), { what: 'the offer', timeout: 40000 });
-    await page.locator('[data-guide-signin]').click();
-    await until(() => page.url().includes('/auth/login'), { what: 'the sign-in page' });
-    const st = await page.evaluate('history.state && history.state.usr');
-    check(st && st.redirectTo === G.GUIDE_URL, '[app] "Sign in" goes to the sign-in page and remembers to return to the guide', JSON.stringify(st));
+    check((await page.locator('[data-guide-read]').count()) === 1, '[app] the offer is one button: read it');
+    await page.locator('[data-guide-read]').click();
+    const opened = await until(() => page.locator('[aria-label="Close the encyclopedia"]').count(), { what: 'the reader', timeout: 20000 }).then(() => true).catch(() => false);
+    check(opened && page.url().endsWith('/guide'), '[app] it opens the guide with no sign-in and no game', page.url());
     await ctx.close(); }
 
   // 4. Dismissed: not shown again.
@@ -89,19 +66,11 @@ try {
     check((await page.locator('[data-guide-offer]').count()) === 0, '[app] somebody who already holds the guide is not offered it');
     await ctx.close(); }
 
-  // 6. ?guide=1 without the guide: an ordinary 404, game NOT started, no reader.
+  // 6. A fresh visitor on the old address gets the reader too.
   { const { ctx, page } = await fresh();
-    await page.goto(URL + G.GUIDE_URL, { waitUntil: 'domcontentloaded' });
-    await until(() => page.getByText('Page Not Found').count(), { what: 'the 404 page' });
-    check((await page.locator('[aria-label="Close the encyclopedia"]').count()) === 0, '[app] ?guide=1 does not hand the guide to somebody who has not earned it');
-    check((await page.locator('[aria-label="Close the game"]').count()) === 0, '[app] and does not start the game either');
-    await ctx.close(); }
-
-  // 7. ?guide=1 holding the guide: the reader opens.
-  { const { ctx, page } = await fresh("localStorage.setItem('truegle_vault_v1', 'guide');");
-    await page.goto(URL + G.GUIDE_URL, { waitUntil: 'domcontentloaded' });
+    await page.goto(URL + '/this-does-not-exist?guide=1', { waitUntil: 'domcontentloaded' });
     const reader = await until(() => page.locator('[aria-label="Close the encyclopedia"]').count(), { what: 'the reader', timeout: 20000 }).then(() => true).catch(() => false);
-    check(reader, '[app] ?guide=1 opens the guide for somebody who holds it');
+    check(reader, '[app] ?guide=1 opens the guide for anyone');
     await ctx.close(); }
 
   // 8. Install is still reachable from the menu event.

@@ -21,7 +21,7 @@ import FeedFilters from '../components/feed/FeedFilters';
 import { DEFAULT_FEED_FILTERS } from '../utils/feedFilters';
 import FeedPills from '../components/feed/FeedPills';
 import VibesToggle from '../components/feed/VibesToggle';
-import { useFeedTabs, FEED_PAGE_TABS } from '../hooks/useFeedTabs';
+import { useFeedTabs } from '../hooks/useFeedTabs';
 import { useFeedFocus } from '../hooks/useFeedFocus';
 import { useFeedCursor } from '../hooks/useFeedCursor';
 import { usePlayer } from '../context/PlayerContext';
@@ -173,7 +173,7 @@ export default function FeedPage() {
   // Socials · Creators · News · Markets (no mixed Top here). A typed search or an opened category keeps its own feed.
   const homeTabs = view === 'home' && !person && !submitted;
   const tabsAvailable = useMemo(() => platformsFor(activeIds), [activeIds.join(',')]);
-  const tabs = useFeedTabs({ available: tabsAvailable, enabled: homeTabs, rememberSeen: true, tabs: FEED_PAGE_TABS });
+  const tabs = useFeedTabs({ available: tabsAvailable, enabled: homeTabs, rememberSeen: true, defaultTab: 'socials' });
   const feed = useSocialFeed({
     // An opened category with a topic seeds the query, unless the visitor has
     // typed something — what they typed always wins over the category's seed.
