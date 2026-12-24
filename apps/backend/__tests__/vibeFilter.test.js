@@ -7,21 +7,10 @@ test('politics, wars and bad news are blocked by whole word', () => {
   }
 });
 
-test('humor and animal posts pass', () => {
-  for (const t of ['Cat fails to jump', 'Dog reunites with owner', 'Stand up comedy night', 'Planet Fitness lunk alarm', 'Satisfying pressure wash', 'Morning #CatsOfMastodon']) {
+test('funny, wholesome and epic posts pass, including near-miss words', () => {
+  for (const t of ['Cat fails to jump', 'Star Wars fan builds epic lightsaber', 'Trumpet player wows the crowd', 'Dog reunites with owner', 'Warcraft cosplay is incredible', 'Satisfying pressure wash']) {
     expect(V.blockedReason(post(t))).toBe('');
   }
-});
-
-test('anything not clearly fun is left out, without near-miss words counting as politics', () => {
-  for (const t of ['Trumpet player wows the crowd', 'Warcraft cosplay', 'MongoDB security patch released']) {
-    expect(V.blockedReason(post(t))).toBe('not-fun');
-  }
-});
-
-test('Rumble and Truth Social are not part of Vibes at all', () => {
-  const p = post('Funny cat', { platform: 'Rumble' });
-  expect(V.apply({ results: [p], platforms: { rumble: [p] } })).toEqual({ results: [], platforms: { rumble: [] } });
 });
 
 test('political communities are blocked even when the title is innocent', () => {
@@ -43,4 +32,9 @@ test('seeds exist for social lanes and not for others', () => {
   expect(V.seedFor('reddit', 1)).toBeTruthy();
   expect(V.seedFor('tiktok', 2)).toBeTruthy();
   expect(V.seedFor('news', 1)).toBeNull();
+});
+
+test('Rumble and Truth Social are not part of Vibes at all', () => {
+  const p = post('Funny cat', { platform: 'Rumble' });
+  expect(V.apply({ results: [p], platforms: { rumble: [p] } })).toEqual({ results: [], platforms: { rumble: [] } });
 });

@@ -44,7 +44,7 @@ function build(rows) {
   }
   const seeds = [...topics]
     .filter(([w, v]) => v.videos >= SEED_MIN_VIDEOS && v.ups >= SEED_MIN_VIDEOS && v.ups > v.downs * 2
-      && ['', 'not-fun'].includes(blockedReason({ title: w })))
+      && !blockedReason({ title: w }))
     .sort((a, b) => net(b[1]) - net(a[1]))
     .slice(0, 3)
     .map(([w]) => w);

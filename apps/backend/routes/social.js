@@ -10,7 +10,7 @@ const { fetchCreatorsFeed } = require('./creators');
 const { fetchVideoLane } = require('../services/NewsVideoService');
 const { fetchPodcastLane } = require('../services/PodcastVideoService');
 const TopFeedCache = require('../services/TopFeedCache');
-const { TOP_NETWORKS, FALLBACK_SEEDS } = require('../config/topFeed');
+const { TOP_NETWORKS } = require('../config/topFeed');
 const ContentLang = require('../services/ContentLang');
 const FeedFilters = require('../services/FeedFilters');
 const VibeFilter = require('../services/VibeFilter');
@@ -1197,7 +1197,7 @@ router.post('/feed', optionalAuth, async (req, res) => {
     const allowAdult = req.body?.safeSearch === 'off' && !!req.user?.isAuthenticated;
     // An empty query used to be a 400. It is the home feed now, so the only
     // bad input left is a non-string that is not absent.
-    let q = typeof query === 'string' ? query.trim() : '';
+    const q = typeof query === 'string' ? query.trim() : '';
     if (query !== undefined && typeof query !== 'string') {
       return res.status(400).json({ error: 'query must be a string' });
     }
@@ -1207,7 +1207,6 @@ router.post('/feed', optionalAuth, async (req, res) => {
     const filters = FeedFilters.normalize(req.body?.filters);
     // VIBES: the light-hearted social feed. Only the social lanes are changed.
     const vibes = req.body?.vibes === true;
-    if (vibes && FALLBACK_SEEDS.includes(q)) q = '';
     const extra = {
       // The creators lane's isolate-one-creator and Shorts/Videos filter. A request
       // that includes that lane is never cacheable (keyFor), so these never need to
