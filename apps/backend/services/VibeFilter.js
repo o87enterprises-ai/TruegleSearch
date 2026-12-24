@@ -7,7 +7,7 @@
  *   1. SEEDS  — what the social lanes ask for when nobody typed anything
  *      (VIBE_SEEDS, VIBE_REDDIT_SEEDS), so the posts that come back are funny
  *      to begin with. Used by buildFeedPayload in routes/social.js.
- *   2. A BLOCKLIST — a safety net applied AFTER the cache to the social lanes,
+ *   2. A FUN TEST and a BLOCKLIST — a safety net applied AFTER the cache to the social lanes,
  *      because a funny search still leaks the occasional political post.
  *      Match is on whole words in a post's own text, so "Warcraft" and
  *      "Trumpet" are safe; the lists lean toward dropping a borderline post
@@ -23,14 +23,29 @@ const VIBE_PLATFORMS = new Set(['instagram', 'facebook', 'tiktok', 'x', 'reddit'
   'mastodon', 'lemmy', 'truthsocial', 'rumble', 'pinterest']);
 
 // Shared seed rotation for the social lanes (one per page of scrolling).
-const VIBE_SEEDS = ['funny', 'wholesome', 'satisfying', 'epic', 'hilarious', 'cute animals',
-  'amazing', 'feel good', 'incredible talent', 'comedy'];
+// The owner's list (2026-12-24): animals, stand-up, funny reels, fails, people being people.
+const VIBE_SEEDS = ['funny reels', 'funny animals', 'stand up comedy', 'epic fails', 'cute cats',
+  'funny dogs', 'planet fitness funny', 'tweaker geographic', 'wholesome', 'pranks'];
 
 // Reddit is searched as `reddit.com/r <topic>`, so subreddit names work as topics.
-// Video-heavy, light-hearted communities.
-const VIBE_REDDIT_SEEDS = ['funny', 'oddlysatisfying', 'aww', 'mademesmile', 'wholesomememes',
-  'BeAmazed', 'HumansBeingBros', 'Unexpected', 'AnimalsBeingDerps', 'maybemaybemaybe',
-  'nextfuckingthing', 'interestingasfuck', 'youseeingthisshit', 'holdmycosmo', 'contagiouslaughter'];
+const VIBE_REDDIT_SEEDS = ['funny', 'aww', 'Whatcouldgowrong', 'AnimalsBeingDerps', 'StandUpComedy',
+  'instant_regret', 'mademesmile', 'ContagiousLaughter', 'maybemaybemaybe', 'Unexpected',
+  'AnimalsBeingBros', 'holdmybeer', 'oddlysatisfying', 'HumansBeingBros', 'PublicFreakout_fitness'];
+
+// Networks whose posts are nearly all politics and news: not part of Vibes at all.
+const BLOCKED_LANES = new Set(['rumble', 'truthsocial']);
+
+// PROVE IT IS FUN (owner, 2026-12-24: "no politics whatsoever"). A blocklist cannot
+// keep up with the news, so a post also has to show it is humor, animals or good
+// vibes: by its community, or by a word or hashtag in its own text.
+const FUN_COMMUNITIES = new Set([...VIBE_REDDIT_SEEDS.map((x) => x.toLowerCase()),
+  'cat', 'cats', 'dogs', 'memes', 'meme', 'comics', 'funny', 'lemmyshitpost', 'aww', 'eyebleach',
+  'animalsbeingjerks', 'superbowl']);
+const FUN_RE = new RegExp('(?:^|[^\\p{L}\\p{N}])(?:funny|funniest|hilarious|lol|lmao|comedy|comedian|'
+  + 'stand[ -]?up|jokes?|memes?|humou?r|fails?|pranks?|bloopers?|satisfying|wholesome|cute|adorable|'
+  + 'feel[ -]good|cats?|kittens?|dogs?|doggo|pupp(?:y|ies)|animals?|pets?|otters?|pandas?|capybaras?|'
+  + 'raccoons?|planet fitness|gym fails?|tweaker)(?=$|[^\\p{L}\\p{N}])'
+  + '|#\\w*(?:cats?of|dogs?of|caturday|funny|meme|comedy)\\w*', 'iu');
 
 // Subreddits / communities that are never light-hearted.
 const BLOCKED_COMMUNITIES = new Set([
@@ -63,6 +78,9 @@ const WORDS = [
   'killed', 'murder', 'murdered', 'shooting', 'shooter', 'massacre', 'stabbing', 'assault',
   'rape', 'death toll', 'fatal', 'indicted',
   'breaking news', 'protest', 'protests', 'protesters', 'riot', 'riots',
+  'news', 'government', 'governments', 'mayor', 'minister', 'democracy', 'democratic', 'hitler',
+  'musk', 'spacex', 'afd', 'lincoln project', 'turning point', 'amfest', 'real america',
+  'atheism', 'religion', 'election', 'arrested', 'police', 'court', 'euth', 'rescue only',
 ];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const BLOCK_RE = new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${WORDS.map(esc).join('|')})(?=$|[^\\p{L}\\p{N}])`, 'iu');
@@ -75,7 +93,8 @@ function blockedReason(post) {
   const text = [post.title, post.snippet, post.flair, post.author, post.subreddit]
     .filter((v) => typeof v === 'string').join(' \n ');
   const m = BLOCK_RE.exec(text);
-  return m ? `word:${m[0].trim().toLowerCase()}` : '';
+  if (m) return `word:${m[0].trim().toLowerCase()}`;
+  return FUN_COMMUNITIES.has(sub) || FUN_RE.test(text) ? '' : 'not-fun';
 }
 
 const postKey = (p) => `${p?.platform}:${p?.id}`;
@@ -89,7 +108,7 @@ function apply(payload) {
   for (const [lane, list] of Object.entries(payload.platforms || {})) {
     if (!isSocialLane(lane) || !Array.isArray(list)) { platforms[lane] = list; continue; }
     platforms[lane] = list.filter((p) => {
-      if (!blockedReason(p)) return true;
+      if (!BLOCKED_LANES.has(lane) && !blockedReason(p)) return true;
       removed.add(postKey(p));
       return false;
     });

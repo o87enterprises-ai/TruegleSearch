@@ -4,6 +4,15 @@ _Rewritten 2026-12-14 from the old 3,300-line session log and three side handoff
 _Updated 2026-12-16 (Fire Stick / TV session): sections 1, 2A-2D and 4 reflect it. Anything marked 2026-12-14 and not touched is still as the old text left it._
 _Old text is not lost: `git show e570ff1:HANDOFF.md` (also `SESSION-HANDOFF-2026-11-28-android-adb.md`, `apps/android/APK-0.3.0-BUILD-HANDOFF.md`, `docs/HANDOFF-osint-email-footprint.md`, `docs/development/UPDATED_TASKS.md`)._
 
+## 🔴 Every APK ship needs a GitHub release, or phones get no update notice
+The app only compares its own version with the **latest GitHub release**. Owner, 2026-12-24: no update notice on the phone for a long while, because builds were bumped and installed but never released (latest stayed `android-v0.3.10`). After signing, always run (change the version):
+
+```powershell
+gh release create android-v0.3.14 "$HOME\Downloads\truegle-0.3.14\truegle.apk" -R o87enterprises-ai/TruegleSearch --target main --title "Truegle for Android 0.3.14" --notes "What changed" --latest
+```
+
+Asset must be named `truegle.apk`. To test the notice, publish **before** installing, then fully close and reopen the app.
+
 ## How to use this file
 - **Memory digest auto-loads** at session start (`node .claude/memory/mem.mjs digest`); it carries settled facts and decisions. 🔴 PERMANENT FACTS live in `CLAUDE.md`. Do not re-derive or re-ask them.
 - **This file = what is NOT finished + the procedures you need.** It is not a diary. When you finish a task, delete its line here and `mem.mjs done <id>`. When you start one, add it. Keep the file under ~300 lines; history belongs in git and memory.
@@ -12,7 +21,13 @@ _Old text is not lost: `git show e570ff1:HANDOFF.md` (also `SESSION-HANDOFF-2026
 
 ---
 
-## 1. State of the world (updated 2026-12-23)
+## 1. State of the world (updated 2026-12-24)
+- **Merged #323 (live on web/backend once deploys finish, UNVERIFIED in production):** anonymous likes/dislikes reorder the social feed sitewide (`services/CommunityTaste.js`, 30 min cache; 5+ dislikes at 3:1 drops a post or creator; overrides "votes never hide" for the social feed only). Landing feed opens on Socials; Vibes is first and on by default. Collections fixed (`MediaService.list is not a function`).
+- **APK 0.3.14 (314):** built unsigned to `Downloads\truegle-0.3.14-unsigned.apk`; needs signing. Phone runs 0.3.13. Latest GitHub release is still `android-v0.3.10`, which is why no update notice appears: the app compares against the latest release tag, so **every APK ship needs a release** (`android-vX.Y.Z`, asset `truegle.apk`, latest). Draft #322 (0.3.13 bump) is superseded.
+- **Next feature: sitewide-taste algorithm (Tube + Feed) that also sources new content** (o87Dev tasks "Algorithm 1-5"). Exists already: `media_signals` (ups/downs/plays), `CommunityTaste.js`, Tube "Up next" pool (`/api/media/trending`).
+- Baseline failure, not new: landing browser check "gap 24px".
+
+## 1b. Older state (2026-12-23)
 - **2026-12-23, confirmed on the Fire Stick:** the TV keyboard's action key runs the search, and full screen has a hide-controls (eye) button. Both are in the owner's locally built 0.3.12; not published as a release, phone not updated.
 - **Android (2026-12-23, supersedes the APK line below):** releases are now **release-signed** (`apps/android/build-apk.ps1 -Sign` on the owner's laptop). Published: `android-v0.3.10`. Fire Stick runs 0.3.11; phone runs 0.3.10. `0.3.12` is bumped but not built or published. Older debug-signed installs need one uninstall. Store submission work: `APP-MARKET-HANDOFF.md`.
 - **TV phone keyboard (2026-12-23, #317):** TV shows a QR code, typing on `truegle.info/k` fills the TV's text box. Relay `/api/type/:room` verified live on Render (~100 ms). **UNVERIFIED** on a real TV and phone; needs APK 0.3.12.
