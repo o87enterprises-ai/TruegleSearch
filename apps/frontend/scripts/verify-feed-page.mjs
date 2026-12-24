@@ -674,10 +674,10 @@ await until(() => page.locator('[data-feed-browse]').count().then((n) => n === 0
 check(true, 'Home switches back to the timeline');
 
 // ── HOME RUNS THE LANDING PILL FLOW (owner, 2026-11-08) ────────────────────
-// Top · Creators · News · Markets, on /feed Home, from the same hook the
+// Socials · Creators · News · Markets, on /feed Home, from the same hook the
 // landing frame uses. Creators carries the one-creator chips.
-check(await page.locator('[data-feed-tab]').count() === 4, 'Home shows the four landing pills (Top, Creators, News, Markets)');
-check(await page.locator('[data-feed-tab="top"][aria-selected="true"]').count() === 1, '…with Top selected by default');
+check(await page.locator('[data-feed-tab]').count() === 4, 'Home shows four pills (Socials, Creators, News, Markets)');
+check(await page.locator('[data-feed-tab="socials"][aria-selected="true"]').count() === 1, '…with Socials selected by default, and no mixed Top');
 calls.length = 0;
 await page.click('[data-feed-tab="creators"]');
 await until(() => calls.some((c) => c.path === '/api/social/feed' && (c.body?.platforms || []).join() === 'creators'),
@@ -718,7 +718,7 @@ await until(() => calls.some((c) => c.path === '/api/social/feed' && (c.body?.pl
   { what: 'the News pill to ask for the news video lane' });
 // (A page-2 fetch of the Creators feed can already be in flight at the click; the NEW feed's request is what matters.)
 check(calls.filter((c) => c.path === '/api/social/feed' && (c.body?.platforms || []).join() === 'newsvideo').every((c) => !c.body?.creator && !c.body?.kind), 'switching pill drops the creator isolate and the Shorts filter');
-await page.click('[data-feed-tab="top"]');
+await page.click('[data-feed-tab="socials"]');
 
 check(errs.length === 0, 'nothing threw', errs.join(' | ') || 'clean');
 

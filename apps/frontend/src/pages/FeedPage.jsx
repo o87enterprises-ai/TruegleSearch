@@ -21,7 +21,7 @@ import FeedFilters from '../components/feed/FeedFilters';
 import { DEFAULT_FEED_FILTERS } from '../utils/feedFilters';
 import FeedPills from '../components/feed/FeedPills';
 import VibesToggle from '../components/feed/VibesToggle';
-import { useFeedTabs } from '../hooks/useFeedTabs';
+import { useFeedTabs, FEED_PAGE_TABS } from '../hooks/useFeedTabs';
 import { useFeedFocus } from '../hooks/useFeedFocus';
 import { useFeedCursor } from '../hooks/useFeedCursor';
 import { usePlayer } from '../context/PlayerContext';
@@ -168,12 +168,12 @@ export default function FeedPage() {
     if (!openCategory) return all.filter((p) => !BROWSE_ONLY.has(p));
     return platformsForCategory(openCategory, all);
   }, [activeIds.join(','), openCategory?.id, person?.platform]);
-  // HOME RUNS THE LANDING PILL FLOW (owner, 2026-11-08): Top · Creators · News ·
-  // Markets, server pills, Shuffle, fallback + newest-first — the same hook the
-  // landing frame uses. A typed search or an opened category keeps its own feed.
+  // HOME RUNS THE LANDING PILL FLOW (owner, 2026-11-08): server pills, Shuffle,
+  // fallback + newest-first — the same hook the landing frame uses, but with
+  // Socials · Creators · News · Markets (no mixed Top here). A typed search or an opened category keeps its own feed.
   const homeTabs = view === 'home' && !person && !submitted;
   const tabsAvailable = useMemo(() => platformsFor(activeIds), [activeIds.join(',')]);
-  const tabs = useFeedTabs({ available: tabsAvailable, enabled: homeTabs, rememberSeen: true });
+  const tabs = useFeedTabs({ available: tabsAvailable, enabled: homeTabs, rememberSeen: true, tabs: FEED_PAGE_TABS });
   const feed = useSocialFeed({
     // An opened category with a topic seeds the query, unless the visitor has
     // typed something — what they typed always wins over the category's seed.
