@@ -39,7 +39,7 @@ export const TABS = [
   { id: 'markets', label: 'Markets', platforms: MARKET_LANES },
 ];
 // /feed Home has no mixed tab (owner, 2026-12-24): Top gives way to Socials, the
-// social networks alone. The landing frame keeps TABS above.
+// social networks alone. The landing frame does the same.
 export const FEED_PAGE_TABS = [{ id: 'socials', label: 'Socials', platforms: TOP_NETWORKS }, ...TABS.slice(1)];
 // Which Top group a lane belongs to — the unit the round-robin gives one card each.
 export const topGroupOf = (lane) => (CREATOR_LANES.includes(lane) ? 'creators'
@@ -53,7 +53,7 @@ export const TOP_SERVER_IDS = TOP_NETWORKS.filter((p) => NETWORK_LABELS[p]);
  *   rememberSeen — the never-repeat ledger. OFF on landing (it shows what is on
  *   top right now); ON on /feed, which has always never-repeated.
  *   lockVibes — landing: Top's social posts are ALWAYS the light-hearted kind
- *   (owner, 2026-12-15). /feed leaves it off and offers the Vibes switch instead.
+ *   (owner, 2026-12-15). /feed offers the Vibes switch instead, on by default (owner, 2026-12-24).
  *   tabs — the tab row; the first one is the default and carries the server pills.
  */
 export function useFeedTabs({ available, enabled = true, rememberSeen = false, lockVibes = false, tabs = TABS }) {
@@ -69,7 +69,7 @@ export function useFeedTabs({ available, enabled = true, rememberSeen = false, l
   // -1 = the plain blank-query pull; 0+ = index into FALLBACK_SEEDS.
   const [seedIdx, setSeedIdx] = useState(-1);
   // The /feed Vibes switch. Lives here so Home and the Soc category share one setting.
-  const [vibesOn, setVibesOn] = useState(false);
+  const [vibesOn, setVibesOn] = useState(true);
   const vibes = lockVibes || vibesOn;
 
   const availKey = [...available].sort().join(',');

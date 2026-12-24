@@ -14,6 +14,7 @@ const { TOP_NETWORKS } = require('../config/topFeed');
 const ContentLang = require('../services/ContentLang');
 const FeedFilters = require('../services/FeedFilters');
 const VibeFilter = require('../services/VibeFilter');
+const CommunityTaste = require('../services/CommunityTaste');
 const { shared: serverGuard } = require('../services/feed/ServerGuard');
 
 // EVERY INDIVIDUAL FEED SERVER GOES THROUGH THE GUARD (owner, 2026-11-10:
@@ -886,7 +887,7 @@ function normaliseCommunity(rows) {
 }
 
 async function fetchCommunity(query, limit, cursor) {
-  const MediaService = require('../services/MediaService');
+  const { MediaService } = require('../services/MediaService');
   const offset = Number.isInteger(cursor) ? cursor : 0;
   const rows = query
     ? await MediaService.search({ q: query, limit })
@@ -1023,7 +1024,7 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
   const needSeeds = !q && SEARX_IDS.some((id) => want(id));
   // VIBES (owner, 2026-12-15): with no typed query the social lanes ask for funny /
   // wholesome / epic posts instead of today's headlines — see services/VibeFilter.js.
-  const seeds = needSeeds ? (vibes ? VibeFilter.VIBE_SEEDS : await seedTopics(6)) : [];
+  const seeds = needSeeds ? (vibes ? [...(await CommunityTaste.load()).seeds, ...VibeFilter.VIBE_SEEDS] : await seedTopics(6)) : [];
   const redditQ = q || (vibes && want('reddit') ? VibeFilter.seedFor('reddit', 1) : '');
 
   // Kick off all requested platform fetches in parallel; each is
@@ -1250,7 +1251,9 @@ router.post('/feed', optionalAuth, async (req, res) => {
     const lang = typeof req.body?.lang === 'string' ? req.body.lang.slice(0, 12) : '';
     const langMode = req.body?.langMode === 'global' ? 'global' : 'local';
     const lit = vibes ? VibeFilter.apply(payload) : payload;
-    return res.json(FeedFilters.apply(lang ? ContentLang.filterByLang(lit, { lang, mode: langMode }) : lit, filters));
+    // Everyone's thumbs (services/CommunityTaste.js): after the cache, like the filters.
+    const liked = CommunityTaste.apply(lit, await CommunityTaste.load());
+    return res.json(FeedFilters.apply(lang ? ContentLang.filterByLang(liked, { lang, mode: langMode }) : liked, filters));
   } catch (error) {
     logger.error('Social feed error:', error);
     return res.status(500).json({ error: 'Social feed unavailable', details: 'Service error' });

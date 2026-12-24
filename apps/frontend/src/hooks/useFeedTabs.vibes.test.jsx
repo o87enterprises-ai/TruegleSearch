@@ -63,13 +63,13 @@ describe('the feed request', () => {
     expect(b.platforms).toEqual(expect.arrayContaining([...TOP_NETWORKS, 'creators', 'newsvideo', 'marketsvideo']));
   });
 
-  test('/feed: Vibes is OFF until switched on, then reloads with vibes: true', async () => {
+  test('/feed: Vibes is ON by default; switching it off reloads without it', async () => {
     const { result } = renderHook(() => useFeedTabs({ available }));
     await waitFor(() => expect(bodies.length).toBe(1));
-    expect(bodies[0].vibes).toBeUndefined();
-    act(() => result.current.setVibesOn(true));
+    expect(bodies[0].vibes).toBe(true);
+    act(() => result.current.setVibesOn(false));
     await waitFor(() => expect(bodies.length).toBe(2));
-    expect(bodies[1].vibes).toBe(true);
+    expect(bodies[1].vibes).toBeUndefined();
   });
 
   test('Vibes is never sent for the Creators, News or Markets tabs', async () => {

@@ -2952,6 +2952,14 @@
         "body": "Owner 2026-12-24: the mixed Top tab is removed from the /feed page only and replaced by a Socials pill (social platform posts only). The landing page feed keeps mixed Top.",
         "ts": "2026-12-24",
         "created": "2026-12-24"
+      },
+      "community-votes-social-feed": {
+        "Id": "community-votes-social-feed",
+        "Type": "decision",
+        "Label": "Social feed votes are sitewide",
+        "body": "Owner 2026-12-24: anonymous likes/dislikes reorder the social feed for everyone; a post or creator with 5+ dislikes and 3x more dislikes than likes is left out of the social lanes (services/CommunityTaste.js). Supersedes 'votes never hide' for the social feed only. Socials is the landing default; Vibes first and on by default.",
+        "ts": "2026-12-24",
+        "created": "2026-12-24"
       }
     },
     "thread": {
