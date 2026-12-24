@@ -103,6 +103,10 @@ function apply(payload) {
   return { ...payload, results, platforms };
 }
 
+// Picking a blocked network's own pill is asking for that network: no Vibes there.
+const wanted = (vibes, platforms) => vibes === true
+  && !(Array.isArray(platforms) && platforms.length === 1 && BLOCKED_LANES.has(platforms[0]));
+
 /** The seed a social lane should ask for on `page` (1-based or a cursor), or null. */
 function seedFor(lane, page) {
   if (!isSocialLane(lane)) return null;
@@ -111,4 +115,4 @@ function seedFor(lane, page) {
   return list[(n - 1) % list.length];
 }
 
-module.exports = { apply, blockedReason, seedFor, VIBE_PLATFORMS, VIBE_SEEDS, VIBE_REDDIT_SEEDS };
+module.exports = { wanted, apply, blockedReason, seedFor, VIBE_PLATFORMS, VIBE_SEEDS, VIBE_REDDIT_SEEDS };

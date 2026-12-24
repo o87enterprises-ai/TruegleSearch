@@ -1206,7 +1206,7 @@ router.post('/feed', optionalAuth, async (req, res) => {
     const cur = cursor && typeof cursor === 'object' ? cursor : {};
     const filters = FeedFilters.normalize(req.body?.filters);
     // VIBES: the light-hearted social feed. Only the social lanes are changed.
-    const vibes = req.body?.vibes === true;
+    const vibes = VibeFilter.wanted(req.body?.vibes, requestedPlatforms);
     const extra = {
       // The creators lane's isolate-one-creator and Shorts/Videos filter. A request
       // that includes that lane is never cacheable (keyFor), so these never need to

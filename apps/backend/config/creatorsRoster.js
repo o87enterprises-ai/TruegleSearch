@@ -39,4 +39,7 @@ module.exports = [
   { slug: 'astral-legends', name: 'Astral Legends', channelId: 'UCIqi0z9b5UR-28hDDFEaKVQ' },
   { slug: 'from-ego-to-i-am', name: 'From Ego to I AM', channelId: 'UCQJx9gpCj0rjjk4BrXqi6Qw' },
   { slug: 'jaymez', name: 'Jaymez', channelId: 'UCA5OG8CrsXlh5MQdolEbl1g' },
+  { slug: 'the-maverick-approach', name: 'The Maverick Approach', channelId: 'UC3r98C6gsWvT32s9B-8qIeQ' },
+  { slug: 'ninjas-are-butterflies', name: 'Ninjas Are Butterflies', channelId: 'UCGo0VEAAJW0o0FZdQ-wmTmQ' },
+  { slug: '607-unc', name: '607 UNC Official Network', channelId: 'UCT9zo93qr8BrAz27Gt0W8Sw' },
 ];
