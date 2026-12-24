@@ -38,3 +38,11 @@ test('Rumble and Truth Social are not part of Vibes at all', () => {
   const p = post('Funny cat', { platform: 'Rumble' });
   expect(V.apply({ results: [p], platforms: { rumble: [p] } })).toEqual({ results: [], platforms: { rumble: [] } });
 });
+
+test('picking Rumble or Truth Social on its own turns Vibes off for that request', () => {
+  expect(V.wanted(true, ['rumble'])).toBe(false);
+  expect(V.wanted(true, ['truthsocial'])).toBe(false);
+  expect(V.wanted(true, ['rumble', 'reddit'])).toBe(true);
+  expect(V.wanted(true, ['reddit'])).toBe(true);
+  expect(V.wanted(undefined, ['reddit'])).toBe(false);
+});
