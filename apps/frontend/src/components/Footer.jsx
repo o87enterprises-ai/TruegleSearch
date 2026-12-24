@@ -45,7 +45,7 @@ const Footer = () => {
           {/* Official o87 credit (Truegle is the sponsor, so that half is omitted here) */}
           <div className="mt-4 pt-4 border-t border-white/5 flex flex-col items-center gap-2 text-xs text-white/40">
             <div className="flex items-center gap-3">
-              <span>Property of <b className="text-white/70 font-semibold">o87</b></span>
+              <span>Property of</span>
               <a
                 href="https://github.com/o87enterprises-ai"
                 target="_blank"
@@ -60,7 +60,7 @@ const Footer = () => {
               Booking info:{' '}
               <a href="https://o87-portfolio.pages.dev" target="_blank" rel="noopener" className="text-cyan-400 hover:underline">o87-portfolio.pages.dev</a>
               {' · '}
-              <a href="tel:+15416230460" className="text-cyan-400 hover:underline">541-623-0460</a>
+              <a href="tel:+15416230460" className="text-cyan-400 hover:underline whitespace-nowrap">541-623-0460</a>
             </p>
           </div>
         </div>
