@@ -38,6 +38,9 @@ export const TABS = [
   { id: 'news', label: 'News', platforms: NEWS_LANES },
   { id: 'markets', label: 'Markets', platforms: MARKET_LANES },
 ];
+// /feed Home has no mixed tab (owner, 2026-12-24): Top gives way to Socials, the
+// social networks alone. The landing frame keeps TABS above.
+export const FEED_PAGE_TABS = [{ id: 'socials', label: 'Socials', platforms: TOP_NETWORKS }, ...TABS.slice(1)];
 // Which Top group a lane belongs to — the unit the round-robin gives one card each.
 export const topGroupOf = (lane) => (CREATOR_LANES.includes(lane) ? 'creators'
   : NEWS_LANES.includes(lane) ? 'news' : MARKET_LANES.includes(lane) ? 'markets' : 'social');
@@ -51,9 +54,12 @@ export const TOP_SERVER_IDS = TOP_NETWORKS.filter((p) => NETWORK_LABELS[p]);
  *   top right now); ON on /feed, which has always never-repeated.
  *   lockVibes — landing: Top's social posts are ALWAYS the light-hearted kind
  *   (owner, 2026-12-15). /feed leaves it off and offers the Vibes switch instead.
+ *   tabs — the tab row; the first one is the default and carries the server pills.
  */
-export function useFeedTabs({ available, enabled = true, rememberSeen = false, lockVibes = false }) {
-  const [tab, setTab] = useState('top');
+export function useFeedTabs({ available, enabled = true, rememberSeen = false, lockVibes = false, tabs = TABS }) {
+  const [tab, setTab] = useState(tabs[0].id);
+  // Top and Socials: server pills, Vibes and the blank-pull fallback.
+  const lead = tab === tabs[0].id;
   const [server, setServer] = useState('all');
   const [creator, setCreator] = useState('');
   const [kind, setKind] = useState('all'); // Creators tab: all | video | short
@@ -69,20 +75,20 @@ export function useFeedTabs({ available, enabled = true, rememberSeen = false, l
   const availKey = [...available].sort().join(',');
   const platforms = useMemo(() => {
     const ok = new Set(available);
-    const wanted = TABS.find((t) => t.id === tab).platforms;
+    const wanted = tabs.find((t) => t.id === tab).platforms;
     // Top's own server pills are the social networks; the News / Markets video
     // shelves are in the Top aggregate on purpose (the 'All' view) and nowhere
     // else on this tab.
-    const list = wanted.filter((p) => ok.has(p) && (tab !== 'top' || server === 'all' || !BROWSE_ONLY.has(p)));
-    return tab === 'top' && server !== 'all' ? list.filter((p) => p === server) : list;
+    const list = wanted.filter((p) => ok.has(p) && (!lead || server === 'all' || !BROWSE_ONLY.has(p)));
+    return lead && server !== 'all' ? list.filter((p) => p === server) : list;
   }, [tab, server, availKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const query = seedIdx >= 0 ? FALLBACK_SEEDS[seedIdx % FALLBACK_SEEDS.length] : '';
   const raw = useSocialFeed({
     query, platforms, creator: tab === 'creators' ? creator : '', kind: tab === 'creators' ? kind : 'all', filters,
     enabled: enabled && platforms.length > 0, interleave: true, rememberSeen,
-    // Vibes only ever applies to Top (the social lanes); the group round-robin only to the aggregate.
-    vibes: tab === 'top' && vibes,
+    // Vibes only ever applies to Top / Socials (the social lanes); the group round-robin only to the aggregate.
+    vibes: lead && vibes,
     groupOf: tab === 'top' && server === 'all' ? topGroupOf : null,
   });
 
@@ -94,7 +100,7 @@ export function useFeedTabs({ available, enabled = true, rememberSeen = false, l
   // the seed list once, so a truly dead source ends rather than looping.
   const empty = enabled && !raw.loading && !raw.items.length && (raw.done || raw.error);
   useEffect(() => {
-    if (empty && tab === 'top' && platforms.length && seedIdx < FALLBACK_SEEDS.length - 1) {
+    if (empty && lead && platforms.length && seedIdx < FALLBACK_SEEDS.length - 1) {
       setSeedIdx((i) => i + 1);
     }
   }, [empty]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -109,5 +115,5 @@ export function useFeedTabs({ available, enabled = true, rememberSeen = false, l
     return n;
   });
 
-  return { vibes, vibesOn, setVibesOn, lockVibes, tab, setTab, server, setServer, creator, setCreator, kind, setKind, filters, setFilters, platforms, query, usingFallback, shuffle, feed };
+  return { tabs, lead, vibes, vibesOn, setVibesOn, lockVibes, tab, setTab, server, setServer, creator, setCreator, kind, setKind, filters, setFilters, platforms, query, usingFallback, shuffle, feed };
 }

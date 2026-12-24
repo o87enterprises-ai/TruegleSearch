@@ -2944,6 +2944,14 @@
         "body": "APK download and in-app update read GitHub releases/latest. Publish desktop-v* releases with --latest=false. Fire TV defaults to an arrow pointer (TruegleRemotePlugin); Menu toggles the old focus boxes.",
         "ts": "2026-12-22",
         "created": "2026-12-22"
+      },
+      "feed-socials-tab": {
+        "Id": "feed-socials-tab",
+        "Type": "decision",
+        "Label": "/feed Home: Socials replaces mixed Top",
+        "body": "Owner 2026-12-24: the mixed Top tab is removed from the /feed page only and replaced by a Socials pill (social platform posts only). The landing page feed keeps mixed Top.",
+        "ts": "2026-12-24",
+        "created": "2026-12-24"
       }
     },
     "thread": {
@@ -5492,5 +5500,5 @@
       }
     }
   },
-  "updated": "2026-12-23"
+  "updated": "2026-12-24"
 }

@@ -1,6 +1,6 @@
 import { Shuffle } from 'lucide-react';
 import { MODE_COLORS } from '../../config/modeTheme';
-import { TABS, TOP_SERVER_IDS, NETWORK_LABELS } from '../../hooks/useFeedTabs';
+import { TOP_SERVER_IDS, NETWORK_LABELS } from '../../hooks/useFeedTabs';
 import CreatorChips from './CreatorChips';
 import VibesToggle from './VibesToggle';
 import FeedFilters from './FeedFilters';
@@ -14,7 +14,7 @@ export default function FeedPills({ t, dataPrefix = 'feed' }) {
   return (
     <>
       <div role="tablist" aria-label="Feed category" className="flex gap-1 mb-2 px-1 overflow-x-auto">
-        {TABS.map((x) => {
+        {t.tabs.map((x) => {
           const active = x.id === t.tab;
           return (
             <button
@@ -47,7 +47,7 @@ export default function FeedPills({ t, dataPrefix = 'feed' }) {
           🔥 Viral
         </button>
       </div>
-      {t.tab === 'top' && (
+      {t.lead && (
         <div aria-label="Server" className="flex gap-1 mb-2 px-1 overflow-x-auto items-center">
           {['all', ...TOP_SERVER_IDS].map((id) => {
             const active = id === t.server;
