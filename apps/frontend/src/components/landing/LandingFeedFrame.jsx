@@ -4,7 +4,7 @@ import { Rss, ArrowUpRight, Loader2 } from 'lucide-react';
 import { FeedList } from '../../pages/FeedPage';
 import { PROVIDERS, platformsFor, isConnectable } from '../../config/socialProviders';
 import { MODE_COLORS } from '../../config/modeTheme';
-import { useFeedTabs, TABS, NETWORK_LABELS } from '../../hooks/useFeedTabs';
+import { useFeedTabs, FEED_PAGE_TABS, NETWORK_LABELS } from '../../hooks/useFeedTabs';
 import FeedPills from '../feed/FeedPills';
 import TruegleLogo from '../ui/TruegleLogo';
 import LangModeToggle from '../ui/LangModeToggle';
@@ -16,7 +16,7 @@ import LangModeToggle from '../ui/LangModeToggle';
 // 2026-11-07): "Trending Posts on Facebook", not "…on FB".
 // WHILE THE TOP POSTS LOAD (owner, 2026-11-09): the pull fans out across the big
 // networks and can take ten-plus seconds, which reads as "broken" and sends
-// people away. So the wait says what it is doing, under the logo. Top tab only
+// people away. So the wait says what it is doing, under the logo. Socials tab only
 // — the other tabs answer fast. The logo's click would navigate home; here it
 // is just a picture. A spinning wheel sits between them (owner, 2026-11-09)
 // so the wait visibly moves.
@@ -32,7 +32,7 @@ const TopLoadingNote = () => (
 
 const HEADING_NAMES = { facebook: 'Facebook', truthsocial: 'Truth Social' };
 const headingFor = (tab, server) => {
-  if (tab !== 'top') return TABS.find((t) => t.id === tab).label;
+  if (tab !== 'socials') return FEED_PAGE_TABS.find((t) => t.id === tab).label;
   // Top is the aggregate now (social, creators, news, markets); the heading text is
   // unchanged on purpose — it still names the whole feed.
   if (server === 'all') return 'Trending posts across all platforms';
@@ -63,7 +63,7 @@ const headingFor = (tab, server) => {
 // nothing is fetched while it is retracted.
 export default function LandingFeedFrame({ embedded = false }) {
   const available = useMemo(() => platformsFor(PROVIDERS.filter((p) => isConnectable(p.id)).map((p) => p.id)), []);
-  const t = useFeedTabs({ available, lockVibes: true });
+  const t = useFeedTabs({ available, lockVibes: true, tabs: FEED_PAGE_TABS });
   const { tab, server, feed } = t;
   const accent = MODE_COLORS.yellow;
 
@@ -95,7 +95,7 @@ export default function LandingFeedFrame({ embedded = false }) {
         aria-label="Feed posts"
         className="tg-recess h-[70vh] max-h-[640px] overflow-y-auto overscroll-y-auto rounded-2xl p-3"
       >
-        <FeedList feed={feed} loadingNote={tab === 'top' ? <TopLoadingNote /> : null} />
+        <FeedList feed={feed} loadingNote={tab === 'socials' ? <TopLoadingNote /> : null} />
       </div>
       <p className="tv-hint mt-2 px-1 text-center text-white/70" aria-hidden="true">
         ▲ ▼ scroll the feed · OK browse posts · Back to leave

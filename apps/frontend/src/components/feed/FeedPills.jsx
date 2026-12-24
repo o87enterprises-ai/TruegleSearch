@@ -49,6 +49,7 @@ export default function FeedPills({ t, dataPrefix = 'feed' }) {
       </div>
       {t.lead && (
         <div aria-label="Server" className="flex gap-1 mb-2 px-1 overflow-x-auto items-center">
+          <VibesToggle on={t.vibesOn} onChange={t.setVibesOn} locked={t.lockVibes} />
           {['all', ...TOP_SERVER_IDS].map((id) => {
             const active = id === t.server;
             return (
@@ -64,7 +65,6 @@ export default function FeedPills({ t, dataPrefix = 'feed' }) {
               </button>
             );
           })}
-          <VibesToggle on={t.vibesOn} onChange={t.setVibesOn} locked={t.lockVibes} />
           <button
             type="button"
             data-landing-feed-shuffle=""
