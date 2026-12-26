@@ -19,8 +19,10 @@ test('a few dislikes only move a post down', () => {
   expect(out.platforms.tiktok.map((p) => p.id)).toEqual(['b', 'a']);
 });
 
-test('a word becomes a seed only when liked on three videos', () => {
-  const liked = (n) => Array.from({ length: n }, () => row({ title: 'skateboard trick', ups: 2 }));
-  expect(C.build(liked(2)).seeds).toEqual([]);
-  expect(C.build(liked(3)).seeds).toContain('skateboard');
+test('a word becomes a seed only from three indexed titles, never from the voter\'s own text', () => {
+  const liked = (n) => Array.from({ length: n }, (_, i) => row({ media_key: `k${i}`, title: 'planted brand', ups: 2 }));
+  const index = (n) => new Map(liked(n).map((r) => [r.media_key, 'skateboard trick']));
+  expect(C.build(liked(2), index(2)).seeds).toEqual([]);
+  expect(C.build(liked(3)).seeds).toEqual([]);
+  expect(C.build(liked(3), index(3)).seeds).toEqual(['skateboard', 'trick']);
 });

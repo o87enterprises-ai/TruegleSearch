@@ -30,7 +30,7 @@ export default function PhoneKeyboard() {
     let source;
     let idle;
     let done = false;
-    let last = 0;
+    const last = new Map(); // sender -> its newest message number
     const stop = () => setSession(null);
     const touch = () => { clearTimeout(idle); idle = setTimeout(stop, IDLE_MS); };
     setState('connecting');
@@ -41,8 +41,8 @@ export default function PhoneKeyboard() {
       source.onopen = () => setState((s) => (s === 'connected' ? s : 'waiting'));
       source.onmessage = async (e) => {
         const msg = await open(key, e.data);
-        if (done || !msg || !(msg.n > last)) return;
-        last = msg.n;
+        if (done || !msg || !(msg.n > (last.get(msg.s) || 0))) return;
+        last.set(msg.s, msg.n);
         touch();
         setState('connected');
         if (typeof msg.text !== 'string') return;
