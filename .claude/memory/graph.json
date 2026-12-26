@@ -3763,6 +3763,15 @@
         "status": "open",
         "ts": "2026-12-21",
         "created": "2026-12-21"
+      },
+      "pre-store-review-0315": {
+        "Id": "pre-store-review-0315",
+        "Type": "thread",
+        "Label": "Pre-IzzyOnDroid review findings (2026-12-26)",
+        "body": "Before next store submission: (1) CommunityTaste lets ~5 anonymous requests hide any creator; (2) vote titles can inject Vibes search seeds; (3) CommunityTaste query has no timeout; (4) typing rooms have no per-IP cap; (5) TV ignores a second phone with slower clock. feed:test and player:test do not run on Windows (esbuild path escaping); tubephone:test times out (cause unchecked).",
+        "status": "open",
+        "ts": "2026-12-26",
+        "created": "2026-12-26"
       }
     },
     "entity": {
@@ -5508,5 +5517,5 @@
       }
     }
   },
-  "updated": "2026-12-24"
+  "updated": "2026-12-26"
 }
