@@ -6,7 +6,7 @@ import ApkDownload from '../components/ui/ApkDownload';
 import IosDownload from '../components/ui/IosDownload';
 import WindowsDownload from '../components/ui/WindowsDownload';
 import { CopyField, detect, homeSteps } from '../components/ui/InstallTruegle';
-import { APK_URL } from '../utils/apk';
+import { APK_URL, OBTAINIUM_URL, REPO_URL, showApkLink } from '../utils/apk';
 import { currentDevice } from '../utils/device';
 import { useInstallState, promptInstall } from '../utils/installPrompt';
 
@@ -69,11 +69,30 @@ function TvSteps() {
   );
 }
 
+function Obtainium() {
+  return (
+    <div className="space-y-2 text-sm text-gray-400" data-obtainium="">
+      <p><strong className="text-gray-200">Automatic updates:</strong> install the free Obtainium app, then add Truegle to it.
+        It fetches new versions straight from our GitHub releases, with no store in between.</p>
+      {showApkLink() && (
+        <a href={OBTAINIUM_URL} className="inline-block px-4 py-2 rounded-lg border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/10">
+          Add to Obtainium
+        </a>
+      )}
+      <p>No Obtainium yet? Get it at{' '}
+        <a href="https://github.com/ImranR98/Obtainium/releases" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300">its releases page</a>.
+        Or choose “Add App” in it and paste this address:</p>
+      <CopyField value={REPO_URL} label="the Truegle address for Obtainium" />
+    </div>
+  );
+}
+
 function Body({ device }) {
   if (device === 'android') {
     return (
       <div className="space-y-4">
         <ApkDownload />
+        <Obtainium />
         <p className="text-sm text-gray-400">Or skip the download: in your browser menu choose <strong>Add to Home screen</strong> for the web version.</p>
       </div>
     );

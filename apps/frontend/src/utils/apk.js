@@ -3,6 +3,13 @@
 export const APK_URL = 'https://github.com/o87enterprises-ai/TruegleSearch/releases/latest/download/truegle.apk';
 export const APK_RELEASES_URL = 'https://github.com/o87enterprises-ai/TruegleSearch/releases/latest';
 
+export const REPO_URL = 'https://github.com/o87enterprises-ai/TruegleSearch';
+// The bare app link, on purpose: Obtainium's web redirect page carries ads and analytics.
+// It does nothing where Obtainium isn't installed, so the page says to install it first.
+export const OBTAINIUM_URL = `obtainium://app/${encodeURIComponent(JSON.stringify({
+  id: 'info.truegle.app', url: REPO_URL, author: 'o87enterprises-ai', name: 'Truegle',
+}))}`;
+
 export const LATEST_RELEASE_API = 'https://api.github.com/repos/o87enterprises-ai/TruegleSearch/releases/latest';
 
 /** True when dotted version `a` is higher than `b` (numeric, so 0.2.10 > 0.2.9). */

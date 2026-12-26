@@ -21,6 +21,23 @@ Truegle isn't just a search engine—it's a movement toward truth, transparency,
 
 ---
 
+## 📲 **Install on Android**
+
+**Direct download:** [truegle.apk](https://github.com/o87enterprises-ai/TruegleSearch/releases/latest/download/truegle.apk) (Android 6 or newer). Allow your browser to install unknown apps when asked.
+
+**With automatic updates, through [Obtainium](https://github.com/ImranR98/Obtainium/releases):**
+
+1. Install Obtainium.
+2. Tap **Add App** and paste `https://github.com/o87enterprises-ai/TruegleSearch`
+3. Tap **Add**, then **Install**.
+
+On your phone, [truegle.info/get](https://truegle.info/get?device=android) has a one-tap "Add to Obtainium" button.
+
+Releases are signed with the certificate SHA-256
+`20:EA:0B:0B:BB:2E:5E:81:2E:BB:74:1B:24:7B:C9:E0:73:CB:7F:38:2C:20:E1:A0:DD:A7:0B:8B:32:06:0E:42`.
+
+---
+
 ## 🏗️ **Project Structure**
 
 This repository follows a monorepo structure:
