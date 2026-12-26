@@ -25,6 +25,10 @@
   Content-Type: text/html; charset=utf-8
 # Client-routed pages: without a rule of their own they are served as
 # application/octet-stream and the browser downloads them instead of showing them.
+/get
+  Content-Type: text/html; charset=utf-8
+/k
+  Content-Type: text/html; charset=utf-8
 /guide
   Content-Type: text/html; charset=utf-8
 /offline
