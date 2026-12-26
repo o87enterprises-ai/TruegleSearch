@@ -17,15 +17,18 @@ const votes = new Map();  // voter|key -> the direction counted
 const claims = new Map(); // voter|dir|subject -> the key that used it
 
 const dirOf = (v) => (v === 1 || v === -1 ? v : 0);
+// Trimmed and cut as MediaService stores them, so a padded copy is the same vote.
+const norm = (v, max) => String(v || '').trim().slice(0, max).trim();
 
 /** The { from, to } that may be counted for this request. */
 function admit(ip, { key, pageUrl, channel, from, to } = {}, now = Date.now()) {
   if (!dirOf(from) && !dirOf(to)) return { from: 0, to: 0 };
   if (now - since >= DAY_MS) { since = now; salt = crypto.randomBytes(16); votes.clear(); claims.clear(); }
   const voter = crypto.createHash('sha256').update(salt).update(String(ip)).digest('base64').slice(0, 16);
-  const id = `${voter}|${String(key)}`;
-  const subjects = [['k', key], ['u', pageUrl], ['c', String(channel || '').toLowerCase()]]
-    .filter(([, v]) => v).map(([t, v]) => `${t}:${String(v).slice(0, 300)}`);
+  const mediaKey = norm(key, 200);
+  const id = `${voter}|${mediaKey}`;
+  const subjects = [['k', mediaKey], ['u', norm(pageUrl, 300)], ['c', norm(channel, 120).toLowerCase()]]
+    .filter(([, v]) => v).map(([t, v]) => `${t}:${v}`);
   const claim = (dir, s) => `${voter}|${dir}|${s}`;
 
   const prev = votes.get(id) || 0;

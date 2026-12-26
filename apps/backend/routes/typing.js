@@ -35,7 +35,8 @@ router.get('/:room', limit(30), (req, res) => {
   if (!ROOM_RE.test(room)) return res.status(404).end();
   if (!rooms.has(room) && rooms.size >= MAX_ROOMS) return res.status(503).end();
   const ip = getClientIp(req);
-  if (!rooms.has(room) && (open.get(ip) || 0) >= MAX_PER_IP) return res.status(429).end();
+  // A TV reconnecting to its own room is exempt; taking over another address's is not.
+  if ((open.get(ip) || 0) >= MAX_PER_IP && rooms.get(room)?.ip !== ip) return res.status(429).end();
   open.set(ip, (open.get(ip) || 0) + 1);
   rooms.get(room)?.end(); // one TV per room; the newest wins
 
@@ -47,6 +48,7 @@ router.get('/:room', limit(30), (req, res) => {
   });
   res.flushHeaders();
   res.write(': ready\n\n');
+  res.ip = ip;
   rooms.set(room, res);
 
   const beat = setInterval(() => res.write(': beat\n\n'), HEARTBEAT_MS);

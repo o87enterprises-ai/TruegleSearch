@@ -52,12 +52,17 @@ test('rejects oversize and non-base64url payloads', async () => {
 
 test('one address cannot hold every room', async () => {
   const held = [];
-  const openRoom = (c) => new Promise((ok) => {
+  const openRoom = (c) => new Promise((ok, fail) => {
     const req = http.get({ port: server.address().port, path: `/api/type/${c.repeat(22)}` }, (res) => ok(res.statusCode));
+    req.on('error', fail);
     held.push(req);
   });
   const codes = [];
-  for (const c of 'bcdefg') codes.push(await openRoom(c));
-  expect(codes).toEqual([200, 200, 200, 200, 200, 429]);
-  held.forEach((r) => r.destroy());
+  try {
+    for (const c of 'bcdefg') codes.push(await openRoom(c));
+    expect(codes).toEqual([200, 200, 200, 200, 200, 429]);
+    expect(await openRoom('b')).toBe(200); // its own room again: a reconnect
+  } finally {
+    held.forEach((r) => r.destroy());
+  }
 });
