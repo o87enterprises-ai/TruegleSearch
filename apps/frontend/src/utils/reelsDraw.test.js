@@ -1,24 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { viralOrder, formatViews, drawReels } from './reelsDraw';
-
-// Owner, 2026-12-13: Reels can be "most viral first", MIXED — clips with a real
-// view count first, most viewed first; clips with none (TikTok) follow.
-describe('viralOrder', () => {
-  const clip = (id, views) => ({ id, ...(views === undefined ? {} : { views }) });
-  it('puts counted clips first by views, then uncounted ones in their own order', () => {
-    const out = viralOrder([clip('tt1'), clip('a', 100), clip('tt2'), clip('b', 5000), clip('c', 100)]);
-    expect(out.map((x) => x.id)).toEqual(['b', 'a', 'c', 'tt1', 'tt2']);
-  });
-  it('a real zero is counted (and last among the counted), never mistaken for "no count"', () => {
-    const out = viralOrder([clip('none'), clip('zero', 0), clip('some', 9)]);
-    expect(out.map((x) => x.id)).toEqual(['some', 'zero', 'none']);
-  });
-  it('does not mutate its input', () => {
-    const input = [clip('x'), clip('y', 1)];
-    viralOrder(input);
-    expect(input.map((x) => x.id)).toEqual(['x', 'y']);
-  });
-});
+import { formatViews, drawReels } from './reelsDraw';
 
 describe('formatViews', () => {
   it('abbreviates real counts and refuses anything else', () => {
@@ -33,7 +14,7 @@ describe('formatViews', () => {
   });
 });
 
-describe('drawReels viral', () => {
+describe('drawReels', () => {
   let calls;
   beforeEach(() => {
     calls = [];
@@ -56,20 +37,8 @@ describe('drawReels viral', () => {
   });
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it('asks YouTube for the most viewed of the month and lists counted Shorts first, TikTok after', async () => {
-    const rows = await drawReels('funny', { viral: true });
-    const search = calls.find((c) => String(c.url).endsWith('/api/search'));
-    expect(search.body.filters).toMatchObject({ sortBy: 'views', dateRange: 'month', category: 'videos' });
-    const yt = rows.filter((r) => typeof r.views === 'number');
-    expect(yt.map((r) => r.views)).toEqual([3_400_000, 1200]);
-    expect(rows.slice(0, yt.length)).toEqual(yt); // counted clips lead
-    const tiktok = rows.filter((r) => r.views === undefined);
-    expect(tiktok.length).toBeGreaterThan(0);     // mixed: uncounted ones still appear
-    expect(tiktok.every((r) => !('views' in r) || r.views === undefined)).toBe(true);
-  });
-
-  it('without viral it asks for the normal order', async () => {
-    await drawReels('funny', { viral: false });
+  it('asks for the normal order', async () => {
+    await drawReels('funny');
     const search = calls.find((c) => String(c.url).endsWith('/api/search'));
     expect(search.body.filters.sortBy).toBeUndefined();
     expect(search.body.filters.dateRange).toBe('any');

@@ -149,18 +149,6 @@ export async function provenShorts(rows, signal) {
 }
 
 
-/**
- * VIRAL ORDER (owner, 2026-12-13, mixed): clips with a real view count first,
- * most viewed first; clips with none (every TikTok — public search shares no
- * counts) keep their order and follow. Pure; exported for the test.
- */
-export function viralOrder(rows) {
-  const ranked = []; const rest = [];
-  rows.forEach((s, i) => (typeof s.views === 'number' ? ranked.push({ s, i }) : rest.push(s)));
-  ranked.sort((a, b) => b.s.views - a.s.views || a.i - b.i);
-  return [...ranked.map((x) => x.s), ...rest];
-}
-
 /** 1234 → "1.2K", 3400000 → "3.4M". Null for anything that is not a real count. */
 export function formatViews(n) {
   if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return null;
@@ -172,18 +160,15 @@ export function formatViews(n) {
 
 /**
  * One batch of reels for `seed`. `page` walks the video index deeper for
- * "more"; `exclude` is the keys already on screen. `viral` asks YouTube for the
- * most viewed Shorts of the last month and lists them by views (see viralOrder).
+ * "more"; `exclude` is the keys already on screen.
  * @returns {Promise<object[]>} player sources, all passing isReelSource.
  */
-export async function drawReels(seed, { page = 1, exclude = new Set(), signal, viral = false } = {}) {
+export async function drawReels(seed, { page = 1, exclude = new Set(), signal } = {}) {
   const q = String(seed || '').trim() || reelSeed();
   const [web, tiktok] = await Promise.all([
     post('/api/search', {
       query: `${q} #shorts`,
-      filters: viral
-        ? { category: 'videos', bias: 'all', dateRange: 'month', sortBy: 'views', perPage: 20, page }
-        : { category: 'videos', bias: 'all', dateRange: 'any', perPage: 20, page },
+      filters: { category: 'videos', bias: 'all', dateRange: 'any', perPage: 20, page },
     }, signal),
     // The TikTok lane has no pages to walk, so only the first page asks it.
     page === 1
@@ -199,7 +184,7 @@ export async function drawReels(seed, { page = 1, exclude = new Set(), signal, v
   const keys = new Set(exclude);
   const rows = [];
   const pool = [...fromWeb, ...fromTikTok].filter(Boolean);
-  for (const s of (viral ? viralOrder(pool) : shuffled(pool))) {
+  for (const s of shuffled(pool)) {
     const k = mediaKey(s);
     if (!k || keys.has(k) || !isReelSource(s) || isDisliked(s)) continue;
     keys.add(k);
