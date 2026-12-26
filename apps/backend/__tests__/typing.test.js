@@ -49,3 +49,15 @@ test('rejects oversize and non-base64url payloads', async () => {
   await request(server).post(`/api/type/${ROOM}`).send({ blob: 'x'.repeat(4097) }).expect(400);
   await request(server).post(`/api/type/${ROOM}`).send({ blob: 'a\n\ndata: z' }).expect(400);
 });
+
+test('one address cannot hold every room', async () => {
+  const held = [];
+  const openRoom = (c) => new Promise((ok) => {
+    const req = http.get({ port: server.address().port, path: `/api/type/${c.repeat(22)}` }, (res) => ok(res.statusCode));
+    held.push(req);
+  });
+  const codes = [];
+  for (const c of 'bcdefg') codes.push(await openRoom(c));
+  expect(codes).toEqual([200, 200, 200, 200, 200, 429]);
+  held.forEach((r) => r.destroy());
+});

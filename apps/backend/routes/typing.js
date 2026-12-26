@@ -10,14 +10,17 @@
  */
 const express = require('express');
 const rateLimit = require('express-rate-limit');
+const { getClientIp } = require('../middleware/botDetection');
 
 const router = express.Router();
 const ROOM_RE = /^[A-Za-z0-9_-]{22}$/;
 const BLOB_RE = /^[A-Za-z0-9_-]{1,4096}$/;
 const MAX_ROOMS = 500;
+const MAX_PER_IP = 5; // a household's TVs, not one script holding every room
 const HEARTBEAT_MS = 25 * 1000;
 const MAX_LIFE_MS = 30 * 60 * 1000;
 const rooms = new Map(); // room id -> the TV's open response
+const open = new Map(); // address -> streams it holds (memory only)
 
 const limit = (max) => rateLimit({
   windowMs: 60 * 1000,
@@ -31,6 +34,9 @@ router.get('/:room', limit(30), (req, res) => {
   const { room } = req.params;
   if (!ROOM_RE.test(room)) return res.status(404).end();
   if (!rooms.has(room) && rooms.size >= MAX_ROOMS) return res.status(503).end();
+  const ip = getClientIp(req);
+  if (!rooms.has(room) && (open.get(ip) || 0) >= MAX_PER_IP) return res.status(429).end();
+  open.set(ip, (open.get(ip) || 0) + 1);
   rooms.get(room)?.end(); // one TV per room; the newest wins
 
   // no-transform keeps compression() and proxies from buffering the stream.
@@ -46,6 +52,7 @@ router.get('/:room', limit(30), (req, res) => {
   const beat = setInterval(() => res.write(': beat\n\n'), HEARTBEAT_MS);
   const life = setTimeout(() => res.end(), MAX_LIFE_MS);
   res.on('close', () => {
+    if (open.get(ip) > 1) open.set(ip, open.get(ip) - 1); else open.delete(ip);
     clearInterval(beat);
     clearTimeout(life);
     if (rooms.get(room) === res) rooms.delete(room);

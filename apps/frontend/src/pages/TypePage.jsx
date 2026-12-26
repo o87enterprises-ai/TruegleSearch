@@ -12,6 +12,8 @@ export default function TypePage() {
   const [status, setStatus] = useState('Connecting…');
   const room = useRef(null);
   const last = useRef(0);
+  // Tells this phone apart from another on the same code: each has its own clock.
+  const sender = useRef(Math.random().toString(36).slice(2, 10));
   const timer = useRef(null);
 
   const send = useCallback(async (message) => {
@@ -23,7 +25,7 @@ export default function TypePage() {
       const res = await fetch(`${BACKEND}/api/type/${r.room}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ blob: await seal(r.key, { n, ...message }) }),
+        body: JSON.stringify({ blob: await seal(r.key, { s: sender.current, n, ...message }) }),
       });
       if (res.ok) setStatus('Connected to your TV');
       else if (res.status === 404) setStatus('No TV found. Check the code on the TV.');

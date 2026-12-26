@@ -4,6 +4,8 @@ const router = express.Router();
 const logger = require('../utils/logger');
 const { authenticate, optionalAuth } = require('../middleware/auth');
 const { rateLimitSearch } = require('../middleware/rateLimit');
+const { getClientIp } = require('../middleware/botDetection');
+const VoteGuard = require('../services/VoteGuard');
 const { MediaService } = require('../services/MediaService');
 const OembedService = require('../services/OembedService');
 const VideoIndex = require('../services/VideoIndex');
@@ -104,7 +106,8 @@ router.post('/', optionalAuth, rateLimitSearch, async (req, res) => {
  * Always 200s: a lost vote must never interrupt playback.
  */
 router.post('/signal', rateLimitSearch, async (req, res) => {
-  const result = await MediaService.signal(req.body || {});
+  const body = req.body || {};
+  const result = await MediaService.signal({ ...body, ...VoteGuard.admit(getClientIp(req), body) });
   // A watched video joins the video index (not awaited). Only the key is used.
   if (req.body?.play) VideoIndex.addPlayed(req.body.key);
   return res.json({ success: true, ...result });
