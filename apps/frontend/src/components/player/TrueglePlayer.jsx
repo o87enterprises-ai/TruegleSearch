@@ -2,7 +2,7 @@ import { useRef, useCallback, useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { DONATE_LINE } from '../../config/donate';
 import { createPortal } from 'react-dom';
-import { X, Bookmark, SkipBack, SkipForward, Play, Pause, ChevronUp, ChevronDown, VolumeX, Eye } from 'lucide-react';
+import { X, Bookmark, SkipBack, SkipForward, Play, Pause, ChevronUp, ChevronDown, VolumeX, Eye, Lock } from 'lucide-react';
 import { usePlayer } from '../../context/PlayerContext';
 import { usePageMode } from '../../hooks/usePageMode';
 import { useNarrowViewport } from '../../hooks/useNarrowViewport';
@@ -1816,6 +1816,21 @@ export default function TrueglePlayer({
           className="absolute bottom-3 right-3 z-40 w-10 h-10 rounded-full bg-black/40 flex items-center justify-center text-white/50 hover:text-white focus:text-white"
         >
           <Eye size={20} />
+        </button>
+      )}
+      {/* LOCK WHILE HIDDEN (owner, 2026-12-26): the transport's padlock is
+          hidden along with the rest of it, so the clean picture gets its own,
+          beside the eye. Touch only, like the lock sheet itself. */}
+      {bare && !locked && touchDevice && (
+        <button
+          type="button"
+          data-bare-lock=""
+          aria-label="Lock the screen"
+          title="Lock the screen — hold the padlock to unlock"
+          onClick={() => setLocked(true)}
+          className="absolute bottom-3 right-16 z-40 w-10 h-10 rounded-full bg-black/40 flex items-center justify-center text-white/50 hover:text-white focus:text-white"
+        >
+          <Lock size={18} />
         </button>
       )}
       {listVisible && !bare && (

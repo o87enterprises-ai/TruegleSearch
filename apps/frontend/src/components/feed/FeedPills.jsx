@@ -4,7 +4,6 @@ import { TOP_SERVER_IDS, NETWORK_LABELS } from '../../hooks/useFeedTabs';
 import CreatorChips from './CreatorChips';
 import VibesToggle from './VibesToggle';
 import FeedFilters from './FeedFilters';
-import { normalizeFilters } from '../../utils/feedFilters';
 
 // The landing frame's pill rows — tabs, Top's server pills + Shuffle, the
 // fallback note, and the Creators tab's creator chips — rendered from a
@@ -32,20 +31,6 @@ export default function FeedPills({ t, dataPrefix = 'feed' }) {
             </button>
           );
         })}
-        {/* ONE TAP TO VIRAL (owner, 2026-12-13): the same setting as Filters →
-            Sort By → Viral, on the surface. Posts with a real like/vote count
-            come first, most viral first; the rest follow, marked "no count". */}
-        <button
-          type="button"
-          data-feed-viral-toggle=""
-          aria-pressed={t.filters.sortBy === 'viral'}
-          onClick={() => t.setFilters(normalizeFilters({ ...t.filters, sortBy: t.filters.sortBy === 'viral' ? 'relevance' : 'viral' }))}
-          title="Most viral first — ranked by real likes, votes and points where a network shares them"
-          className={`ml-auto shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition-colors border ${t.filters.sortBy === 'viral' ? 'text-black' : 'text-white/70 hover:text-white border-white/15'}`}
-          style={t.filters.sortBy === 'viral' ? { background: '#fb923c', borderColor: '#fb923c' } : undefined}
-        >
-          🔥 Viral
-        </button>
       </div>
       {t.lead && (
         <div aria-label="Server" className="flex gap-1 mb-2 px-1 overflow-x-auto items-center">
