@@ -61,6 +61,7 @@
 /auth/*           /_index  200
 /onboarding       /_index  200
 /settings         /_index  200
+/get              /_index  200
 /guide            /_index  200
 /offline          /_index  200
 /nearby           /_index  200
