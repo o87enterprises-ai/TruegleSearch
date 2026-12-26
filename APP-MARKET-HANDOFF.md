@@ -5,6 +5,9 @@ its version numbers are stale). "Truegle" = the app the owner typed as "Trugo". 
 judgement calls: **don't ask questions that have a sensible default; decide and record it.**
 Publishing a release and merging to `main` still need the owner's yes.
 
+> **2026-12-26:** IzzyOnDroid is out (it rejects LLM-written and LLM-integrated apps) and Accrescent is
+> closed to new developers. Current options: `docs/APP-STORE-OPTIONS.md`. This replaces steps 2 and 5 below.
+
 ## Hard rules for this work
 - **No spend, ever.** Free stores only. Google Play ($25) and Apple ($99/yr) are out.
 - **No GitHub Actions, no Vercel.** A red `apk` check on a PR is expected noise. Build and sign locally.
