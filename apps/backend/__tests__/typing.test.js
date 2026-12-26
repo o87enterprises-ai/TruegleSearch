@@ -11,6 +11,7 @@ beforeAll((done) => {
   app.use(express.json());
   app.use('/api/type', require('../routes/typing'));
   server = app.listen(0, done);
+  server.app = app;
 });
 afterAll((done) => { server.closeAllConnections(); server.close(done); });
 
@@ -63,6 +64,24 @@ test('one address cannot hold every room', async () => {
     expect(codes).toEqual([200, 200, 200, 200, 200, 429]);
     expect(await openRoom('b')).toBe(200); // its own room again: a reconnect
   } finally {
+    held.forEach((r) => r.destroy());
+  }
+});
+
+test('taking over another address\'s room counts against the limit', async () => {
+  const held = [];
+  const as = (ip, c) => new Promise((ok, fail) => {
+    const req = http.get({ port: server.address().port, path: `/api/type/${c.repeat(22)}`, headers: { 'X-Forwarded-For': ip } }, (res) => ok(res.statusCode));
+    req.on('error', fail);
+    held.push(req);
+  });
+  server.app.set('trust proxy', 1);
+  try {
+    expect(await as('203.0.113.9', 'z')).toBe(200); // somebody's TV
+    for (const c of 'hijkl') expect(await as('203.0.113.7', c)).toBe(200);
+    expect(await as('203.0.113.7', 'z')).toBe(429);
+  } finally {
+    server.app.set('trust proxy', false);
     held.forEach((r) => r.destroy());
   }
 });
