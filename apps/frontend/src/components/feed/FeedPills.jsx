@@ -12,7 +12,7 @@ export default function FeedPills({ t, dataPrefix = 'feed' }) {
   const accent = MODE_COLORS.yellow;
   return (
     <>
-      <div role="tablist" aria-label="Feed category" className="flex gap-1 mb-2 px-1 overflow-x-auto">
+      <div role="tablist" aria-label="Feed category" className="flex gap-1 mb-2 px-1 overflow-x-auto sm:flex-wrap">
         {t.tabs.map((x) => {
           const active = x.id === t.tab;
           return (
@@ -33,7 +33,7 @@ export default function FeedPills({ t, dataPrefix = 'feed' }) {
         })}
       </div>
       {t.lead && (
-        <div aria-label="Server" className="flex gap-1 mb-2 px-1 overflow-x-auto items-center">
+        <div aria-label="Server" className="flex gap-1 mb-2 px-1 overflow-x-auto sm:flex-wrap items-center">
           <VibesToggle on={t.vibesOn} onChange={t.setVibesOn} locked={t.lockVibes} />
           {['all', ...TOP_SERVER_IDS].map((id) => {
             const active = id === t.server;

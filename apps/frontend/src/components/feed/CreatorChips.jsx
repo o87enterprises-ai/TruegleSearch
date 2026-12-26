@@ -28,7 +28,7 @@ export default function CreatorChips({ value, onChange, kind = 'all', onKind, fi
         </div>
       )}
       {filtersSlot}
-    <div className="max-w-4xl mx-auto mb-3 flex gap-1.5 overflow-x-auto pb-1" data-creator-chips="" role="group" aria-label="Show one creator">
+    <div className="max-w-4xl mx-auto mb-3 flex gap-1.5 overflow-x-auto sm:flex-wrap sm:max-h-32 sm:overflow-y-auto pb-1" data-creator-chips="" role="group" aria-label="Show one creator">
       {[{ slug: '', name: 'All' }, ...CREATORS].map((c) => (
         <button
           key={c.slug || 'all'}
