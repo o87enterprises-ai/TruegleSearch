@@ -194,6 +194,41 @@ export const CREATORS = [
     avatar: null, refCode: '607-unc', featured: false,
     socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@607unc' }],
   },
+  {
+    slug: 'tweaker-geographic', name: 'Tweaker Geographic', tagline: '',
+    channelId: 'UCsC8JMpIx8-AVrXrqROlqwQ',
+    channelUrl: 'https://www.youtube.com/@tweaker_geo',
+    avatar: null, refCode: 'tweaker-geographic', featured: false,
+    socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@tweaker_geo' }],
+  },
+  {
+    slug: 'ze-frank', name: 'Ze Frank', tagline: '',
+    channelId: 'UCVpankR4HtoAVtYnFDUieYA',
+    channelUrl: 'https://www.youtube.com/@zefrank',
+    avatar: null, refCode: 'ze-frank', featured: false,
+    socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@zefrank' }],
+  },
+  {
+    slug: 'casual-geographic', name: 'Casual Geographic', tagline: '',
+    channelId: 'UC5Yo88QF-chdugJbAnB2tUw',
+    channelUrl: 'https://www.youtube.com/@mndiaye_97',
+    avatar: null, refCode: 'casual-geographic', featured: false,
+    socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@mndiaye_97' }],
+  },
+  {
+    slug: 'ryan-george', name: 'Ryan George', tagline: '',
+    channelId: 'UCh9IfI45mmk59eDvSWtuuhQ',
+    channelUrl: 'https://www.youtube.com/@RyanGeorge',
+    avatar: null, refCode: 'ryan-george', featured: false,
+    socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@RyanGeorge' }],
+  },
+  {
+    slug: 'almost-friday-tv', name: 'Almost Friday TV', tagline: '',
+    channelId: 'UCCgK6peZI5-FKDCWzMIFk2A',
+    channelUrl: 'https://www.youtube.com/@AlmostFridayTV',
+    avatar: null, refCode: 'almost-friday-tv', featured: false,
+    socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@AlmostFridayTV' }],
+  },
 ];
 
 export const getCreator = (slug) => CREATORS.find((c) => c.slug === slug) || null;

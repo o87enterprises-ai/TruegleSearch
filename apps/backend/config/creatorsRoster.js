@@ -42,4 +42,9 @@ module.exports = [
   { slug: 'the-maverick-approach', name: 'The Maverick Approach', channelId: 'UC3r98C6gsWvT32s9B-8qIeQ' },
   { slug: 'ninjas-are-butterflies', name: 'Ninjas Are Butterflies', channelId: 'UCGo0VEAAJW0o0FZdQ-wmTmQ' },
   { slug: '607-unc', name: '607 UNC Official Network', channelId: 'UCT9zo93qr8BrAz27Gt0W8Sw' },
+  { slug: 'tweaker-geographic', name: 'Tweaker Geographic', channelId: 'UCsC8JMpIx8-AVrXrqROlqwQ' },
+  { slug: 'ze-frank', name: 'Ze Frank', channelId: 'UCVpankR4HtoAVtYnFDUieYA' },
+  { slug: 'casual-geographic', name: 'Casual Geographic', channelId: 'UC5Yo88QF-chdugJbAnB2tUw' },
+  { slug: 'ryan-george', name: 'Ryan George', channelId: 'UCh9IfI45mmk59eDvSWtuuhQ' },
+  { slug: 'almost-friday-tv', name: 'Almost Friday TV', channelId: 'UCCgK6peZI5-FKDCWzMIFk2A' },
 ];
