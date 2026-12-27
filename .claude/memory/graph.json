@@ -3084,8 +3084,8 @@
         "Type": "thread",
         "Label": "DB password rotation still pending (split from prod-migrate)",
         "body": "The DB password was exposed in chat and still needs rotation before launch (Neon SQL Editor path documented in docs/NEON-TASKS.md). This is now the only remaining item from the old 'prod-migrate' thread — the migration-running half is fixed permanently (see autoMigrate-fixed fact).",
-        "status": "open",
-        "ts": "2026-07-18",
+        "status": "done",
+        "ts": "2026-12-27",
         "created": "2026-07-18"
       },
       "neon-migration-010-pending": {

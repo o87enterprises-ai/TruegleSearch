@@ -15,48 +15,41 @@ The app compares its version with the **latest GitHub release**. `ship-apk.ps1` 
 
 ---
 
-## 1. State of the world (2026-12-26)
-- **Android 0.3.15 is released** (`android-v0.3.15`, asset `truegle.apk`, release-signed, 2026-12-26). Not yet checked on a phone.
-- **Web** (`truegle.info`, Cloudflare Pages) and **backend** (`api.truegle.info`, Render) deploy from `main`. Vercel is retired; its red check on PRs is noise.
-- **Merged today:** #328 (Viral removed; lock button with hidden controls), #329 (feed pill rows wrap on desktop), #330 (one vote per visitor per day, Vibes seed words only from indexed titles, 2 s limit on the vote lookup, TV keyboard room cap), #331 (Obtainium button on `/get`, README install steps), #332 (`/get` returns 200, `/k` served as a page).
+## 1. State of the world (2026-12-27)
+- **Android 0.3.16 is released** (`android-v0.3.16`, release-signed). Not yet checked on a phone.
+- **Web** (`truegle.info`, Cloudflare Pages) and **backend** (`api.truegle.info`, Render) deploy from `main`. Vercel is retired; its red check and bot comments on PRs are noise.
+- **`api.truegle.info` is proxied through Cloudflare and the origin lock is ON.** The "Origin lock" request-header rule adds `x-origin-key`; Render holds the same value in `ORIGIN_KEY`. Direct `onrender.com` requests get 403 except `/api/health` and `/api/cron/db-backup` (which needs `CRON_SECRET`). To undo: delete `ORIGIN_KEY` on Render.
+- **The live database is Neon project `neon-camel-notebook`.** Its password was rotated 2026-12-27. `neon-coquelicot-harbor` is the old project that ran out of free compute (resets about 2027-01-01).
+- **Done 2026-12-27:** PRs #340-#344 (test pages removed, browser checks fixed, origin lock, release certificate in `assetlinks.json`), old PRs merged (#297, #268, #248, #220, #207) or closed, private vulnerability reporting enabled, Cloudflare token works, Web Analytics already on JS snippet.
 - **App stores:** IzzyOnDroid is out (rejects LLM-written code), Accrescent is closed to new developers. Options: `docs/APP-STORE-OPTIONS.md`, `docs/FDROID-REPO-PLAN.md`.
-- **⚠ Android developer verification:** global rollout starts January 2027 and will reach all install sources. Unregistered apps still install through the "advanced flow" with warnings. Full registration needs ID and $25, against NO-PAYMENT. **Owner decision; nothing registered.**
-- **Tests (2026-12-26):** backend jest green; frontend vitest green apart from `IosDownload.test.jsx`, which can time out in a full run and passes alone.
+- **⚠ Android developer verification:** global rollout starts January 2027. Full registration needs ID and $25, against NO-PAYMENT. **Owner decision; nothing registered.**
 
 ---
 
 ## 2. Open tasks
 The o87Dev dashboard (project Truegle) is the task list; this section holds the detail.
 
-### ▶ Start here next session (from 2026-12-27): guide the owner through these
-**How:** 2-3 steps at a time. Give the link AND the full click path, say what the page should show, and wait for the owner to confirm before the next step. No step that assumes they can find it themselves. Claude cannot drive their browser from a cloud session.
+### ▶ Start here next session (parked by the owner 2026-12-27)
+**How:** 2-3 steps at a time, full click path, say what the page should show, wait for confirmation. The in-app browser works for this from a desktop session; the owner types all passwords and keys.
 
-Cloudflare (dashboard paths are from Cloudflare's docs, not yet seen in this account; account ID `1052be08b0c9382768667a9254936f9c`):
-1. **Web Analytics injection.** Open https://dash.cloudflare.com/?to=/:account/web-analytics → sign in → pick the account → find the `truegle.info` card → **Manage site** → choose **Enable with JS Snippet installation** → **Update**. Do NOT choose Disable (the app loads its own copy). Check the next day that visits still show up.
-2. **Network Error Logging.** https://dash.cloudflare.com/?to=/:account/home → click `truegle.info` → left sidebar **Network** → **Network Error Logging** → switch **Off**. Verify from a session: `curl -sI https://truegle.info/` should show no `nel:` header (cached up to 7 days in browsers).
-3. **Global API Key.** Profile icon (top right) → **Settings** → **User settings** → **API credentials** → **API keys** → **View** next to Global API Key (https://dash.cloudflare.com/?to=/:account/settings/profile/api-keys). One key per user, already full access. **Change** replaces it and breaks anything using the old one. The stored key was rejected on 2026-12-27 (code 9103): also check the login email on the profile page.
-4. **Save it for the projects.** Claude Code on the web → a session's environment menu (title bar) → **Edit** → set `CLOUDFLARE_GLOBAL_TOKEN`. Once per environment (the `Truegle` one also covers `optimo-dash`); new sessions pick it up. Never paste the key in chat.
+1. **Google Search Console + Bing Webmaster Tools:** add `truegle.info`, verify, submit `https://truegle.info/sitemap.xml`.
+2. **Free search keys** (Serper / Exa / Marginalia, no card) on Render; check the Mapbox token.
+3. **Content drafts for approval:** True Tube logo, Winners' survival guide, hidden guide PDFs for the 404 page.
 
-Also owner-only:
-5. GitHub repo → **Settings** → **Advanced Security** (or "Code security") → enable **Private vulnerability reporting**.
-6. Windows: `C:\Users\there\android-build\ship-apk.ps1` (`-Check` first) for the 2026-12-27 web changes.
-7. Phone: check the new Filters menu on `/feed` and the landing feed.
-
-For Claude: security review not yet done for social/creator routes, maps, Cloudflare functions, dependencies, Android and desktop. Watch for "Too many requests" reports after the new per-route limits (`middleware/rateLimit.js`).
+**Check early:**
+- A nightly dump landed in the R2 bucket `truegle-db-backup` after the origin lock went on.
+- NEL: the zone setting is off but the `nel:` header was still served on 2026-12-27. If it persists, ask Cloudflare Support to opt the zone out.
+- After the old Neon quota resets: decide whether to copy any data from `neon-coquelicot-harbor` (some accounts may exist only there).
+- Security review findings from 2026-12-27 were reported to the owner privately and are on the o87Dev list, not in this public repo.
 
 ### A. Owner-only (needs the laptop, a browser, or an account login)
-1. **Phone check of 0.3.15:** update notice appears, lock button works with controls hidden, no Viral option, "Add to Obtainium" adds the app.
+1. **Phone check of 0.3.16:** update notice appears, lock button works with controls hidden, no Viral option, "Add to Obtainium" adds the app, `truegle.info` links open in the app (may need a reinstall).
 2. **Decide on Android developer verification** (section 1).
 3. **Stores:** say whether to build the F-Droid repo (needs a new public repo and an index keystore password) and whether to list on Zapstore (needs a Nostr key, one signing with the release keystore, macOS or Linux).
-4. **Search Console + Bing:** set up and submit the sitemap. (Not re-checked.)
-5. **Rotate the production Neon DB password** (pasted in plaintext once): `docs/NEON-TASKS.md`, then update `DATABASE_URL` on Render.
-6. **Lock the Render origin to Cloudflare**, or per-IP limits (votes, TV keyboard, search) can be dodged via `*.onrender.com`.
-7. **Free search keys** (Serper / Exa / Marginalia) on Render.
-8. **Deploy `services/search-gateway` and/or `services/osint-python`** to HF Spaces (`docs/OSINT-SERVICE-PLAN.md`).
-9. **OSINT email footprint:** `pip install holehe`, `holehe --only-used -NP <own email>`; then decide own-address-only vs any, server vs phone, free vs paid. holehe is GPL-3 (no code copy); never log the queried email.
-10. **Content:** True Tube logo, Winners' survival guide, hidden guide PDFs for the 404 page.
-11. **Provider keys:** Mapbox token returned 401; YouTube daily quota exhausted at last check. (Not re-checked.)
-12. **Stripe `/donate`:** `_redirects` now has a real payment link. Confirm it is the one you want.
+4. **Deploy `services/search-gateway` and/or `services/osint-python`** to HF Spaces (`docs/OSINT-SERVICE-PLAN.md`).
+5. **OSINT email footprint:** `pip install holehe`, `holehe --only-used -NP <own email>`; then decide own-address-only vs any, server vs phone, free vs paid. holehe is GPL-3 (no code copy); never log the queried email.
+6. **Provider keys:** Mapbox token returned 401; YouTube daily quota exhausted at last check. (Not re-checked.)
+7. **Stripe `/donate`:** `_redirects` now has a real payment link. Confirm it is the one you want.
 
 ### B. Shipped but UNVERIFIED on a real device or in production
 - **Fire Stick checklist after installing 0.3.4** (none of this has run on the real device): (1) Up from the search box and Down from "Open menu" both reach the mode pill; (2) pressing Down no longer loops back to the top near the trending suggestions; (3) Down reaches Features, Feed, then the feed itself; Left walks the Top/Creators/News/Markets tabs; (4) with the feed selected Up/Down scroll it, OK steps into the posts, OK on Play starts a video; (5) Back inside a post goes to the feed, Back again goes to the pill, Back at the pill shows "Press Back again to exit", one more Back closes the app; (6) Back after opening another page returns normally; (7) the "Share feedback" link and the Open-menu button are still reachable (Up/Left from the top of the page). Report anything that differs; the 960x540 browser test does not model the real WebView.
@@ -77,19 +70,16 @@ For Claude: security review not yet done for social/creator routes, maps, Cloudf
 
 ### D. Engineering backlog (code, no owner input needed)
 **Next, from today:**
-- `public/.well-known/assetlinks.json` still lists the old **debug** certificate; replace with the release one (`20:EA:0B:...:06:0E:42`, full value in README).
 - Store assets: screenshots (real captures), 512px icon, `SECURITY.md`, privacy statement.
-- F-Droid repo per `docs/FDROID-REPO-PLAN.md` (after A3).
+- F-Droid repo per `docs/FDROID-REPO-PLAN.md` (after A3 above).
 - Confirm `video_index` exists on production Neon; without it Vibes gets no community seed words.
 - Vote limits are per address and in memory: several addresses can still reach the drop threshold, and a restart forgets counted votes.
-- Browser checks: `feed:test` and `player:test` do not build on Windows (path escaping); `tubephone:test` times out looking for a Play button (cause unknown); `landing:test` "gap 24px" and `feedpage:test` timeout are old failures; `seo:test` has 2 (creator title, sitemap creator list).
-- Old open PRs to close or finish: #322, #297, #268, #248, #220, #207, #159, #147, #69, #41, #38, #10.
 - **Sitewide-taste algorithm** for Tube and Feed (o87Dev "Algorithm 1-5").
 
 **Security (from the 2026-11-26 review, not fixed):**
 - Live site sends **no Content-Security-Policy** (`csp-dropped`).
 - CORS allows any `*.vercel.app` / `*.pages.dev` / `*.ngrok*` origin with credentials; pin to the real hosts.
-- `register-direct` lets anyone open a pending account for any email (squatting); Stripe webhook has no event-id dedupe; `apps/backend/public/test*.html` still served in prod; no minimum-length check on `JWT_SECRET`.
+- `register-direct` lets anyone open a pending account for any email (squatting); Stripe webhook has no event-id dedupe; no minimum-length check on `JWT_SECRET`.
 - Nephesh anti-injection security sub-agent (planned).
 **Bugs:**
 - **TV repro harness not committed:** the Playwright scripts used 2026-12-16 (mock `/api/social/feed`, Fire TV user agent, `localStorage truegle_app_offer_dismissed_at`, `history.back()` as Back) lived in the session scratch folder. `apps/frontend/scripts/verify-tv-mode.mjs` still passes (19/19) but does not cover the feed region or Back. Worth porting into a `verify-tv-feed.mjs`. (The repo script imports `playwright` as an ES module; in a cloud container link the preinstalled copy into the git-ignored `node_modules` first.)
