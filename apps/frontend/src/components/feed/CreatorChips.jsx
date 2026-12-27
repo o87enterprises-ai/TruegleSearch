@@ -8,7 +8,8 @@ export const KINDS = [{ id: 'all', label: 'All' }, { id: 'video', label: 'Videos
 
 // `filtersSlot` is the Feed's Sort By / Order / Date control (FeedFilters), shown
 // directly under the All · Videos · Shorts pills.
-export default function CreatorChips({ value, onChange, kind = 'all', onKind, filtersSlot = null }) {
+export default function CreatorChips({ value, onChange, kind = 'all', onKind, filtersSlot = null, category = '' }) {
+  const creators = category ? CREATORS.filter((c) => c.categories?.includes(category)) : CREATORS;
   return (
     <>
       {onKind && (
@@ -29,7 +30,7 @@ export default function CreatorChips({ value, onChange, kind = 'all', onKind, fi
       )}
       {filtersSlot}
     <div className="max-w-4xl mx-auto mb-3 flex gap-1.5 overflow-x-auto sm:flex-wrap sm:max-h-32 sm:overflow-y-auto pb-1" data-creator-chips="" role="group" aria-label="Show one creator">
-      {[{ slug: '', name: 'All' }, ...CREATORS].map((c) => (
+      {[{ slug: '', name: 'All' }, ...creators].map((c) => (
         <button
           key={c.slug || 'all'}
           type="button"

@@ -145,7 +145,10 @@ export default function FeedPage() {
   const [kind, setKind] = useState('all');
   // Sort By / Order / Date: the mainstream Filters control, on every category.
   const [filters, setFilters] = useState(DEFAULT_FEED_FILTERS);
-  useEffect(() => { if (openCategory?.id !== 'creators') { setCreator(''); setKind('all'); } }, [openCategory?.id]);
+  useEffect(() => { setCreator(''); setKind('all'); }, [openCategory?.id]);
+  // The Creators category and its subject rows share the creator controls.
+  const creatorCategory = openCategory?.creatorCategory;
+  const isCreators = openCategory?.id === 'creators' || !!creatorCategory;
 
   // What actually gets asked for: the servers switched on here, plus anything
   // connected through an account. A connected source the visitor has since
@@ -179,8 +182,8 @@ export default function FeedPage() {
     // typed something — what they typed always wins over the category's seed.
     query: person?.subject || submitted || openCategory?.topic || '',
     platforms,
-    creator: openCategory?.id === 'creators' ? creator : '',
-    kind: openCategory?.id === 'creators' ? kind : 'all',
+    creator: isCreators ? creator || (creatorCategory ? `cat:${creatorCategory}` : '') : '',
+    kind: isCreators ? kind : 'all',
     filters,
     enabled: platforms.length > 0 && !homeTabs,
     // The aggregated timeline: one post from every source in turn rather than
@@ -374,8 +377,8 @@ export default function FeedPage() {
       {/* Sort By · Order · Date — the mainstream search Filters control, across
           every platform and category. Home draws its own through FeedPills. On
           Creators it sits directly under All · Videos · Shorts. */}
-      {openCategory?.id === 'creators'
-        ? <CreatorChips value={creator} onChange={setCreator} kind={kind} onKind={setKind} filtersSlot={<FeedFilters filters={filters} onChange={setFilters} />} />
+      {isCreators
+        ? <CreatorChips category={creatorCategory} value={creator} onChange={setCreator} kind={kind} onKind={setKind} filtersSlot={<FeedFilters filters={filters} onChange={setFilters} />} />
         : view !== 'browse' && !homeTabs && <FeedFilters filters={filters} onChange={setFilters} />}
       {openCategory?.id === 'soc' && (
         <div className="max-w-4xl mx-auto mb-2 px-1"><VibesToggle on={tabs.vibesOn} onChange={tabs.setVibesOn} /></div>

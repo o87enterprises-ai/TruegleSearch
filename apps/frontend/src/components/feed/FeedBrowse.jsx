@@ -36,6 +36,7 @@ function CategoryRow({ category, enabledIds, onOpen }) {
   const feed = useSocialFeed({
     query: category.topic || '',
     platforms,
+    creator: category.creatorCategory ? `cat:${category.creatorCategory}` : '',
     enabled: platforms.length > 0,
     interleave: true,
     // NOT remembered. The persistent seen-ledger belongs to the main timeline,
