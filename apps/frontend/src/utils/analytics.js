@@ -46,7 +46,7 @@ export function initAnalytics() {
   // The site token is public (it ships in the page). Only the real site falls back to it,
   // so dev builds and forks stay dark.
   const token = import.meta.env.VITE_CF_BEACON_TOKEN
-    || (window.location.hostname === 'truegle.info' ? '06bda9fe17a948eaba1703b5e5b9414d' : '');
+    || (window.location.hostname === 'truegle.info' ? '29a9bb1ddf7a4313bb23830c19ecd7e0' : '');
   if (!token) return false;          // not configured — stay dark
   if (optedOut()) return false;      // DNT / GPC — respect it
   if (document.querySelector(`script[src="${BEACON_SRC}"]`)) return false;

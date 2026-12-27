@@ -5,13 +5,13 @@ import CreatorChips from './CreatorChips';
 import VibesToggle from './VibesToggle';
 import FeedFilters from './FeedFilters';
 
-// The landing frame's pill rows — tabs, Top's server pills + Shuffle, the
-// fallback note, and the Creators tab's creator chips — rendered from a
-// useFeedTabs() result. Used by LandingFeedFrame AND /feed Home.
-export default function FeedPills({ t, dataPrefix = 'feed' }) {
+// The landing frame's and /feed Home's controls, from one useFeedTabs() result:
+// the tab pills (FeedTabs), then everything else — network pills, Vibes, Shuffle,
+// filters and creator chips. `wrap` puts that second part into a menu;
+// `tabs={false}` leaves the tabs to the caller, which draws FeedTabs itself.
+export function FeedTabs({ t }) {
   const accent = MODE_COLORS.yellow;
   return (
-    <>
       <div role="tablist" aria-label="Feed category" className="flex gap-1 mb-2 px-1 overflow-x-auto sm:flex-wrap">
         {t.tabs.map((x) => {
           const active = x.id === t.tab;
@@ -32,6 +32,12 @@ export default function FeedPills({ t, dataPrefix = 'feed' }) {
           );
         })}
       </div>
+  );
+}
+
+export default function FeedPills({ t, dataPrefix = 'feed', tabs = true, wrap = null }) {
+  const rest = (
+    <>
       {t.lead && (
         <div aria-label="Server" className="flex gap-1 mb-2 px-1 overflow-x-auto sm:flex-wrap items-center">
           <VibesToggle on={t.vibesOn} onChange={t.setVibesOn} locked={t.lockVibes} />
@@ -67,6 +73,12 @@ export default function FeedPills({ t, dataPrefix = 'feed' }) {
       {t.tab === 'creators'
         ? <CreatorChips value={t.creator} onChange={t.setCreator} kind={t.kind} onKind={t.setKind} filtersSlot={<FeedFilters filters={t.filters} onChange={t.setFilters} />} />
         : <FeedFilters filters={t.filters} onChange={t.setFilters} />}
+    </>
+  );
+  return (
+    <>
+      {tabs && <FeedTabs t={t} />}
+      {wrap ? wrap(rest) : rest}
       {t.usingFallback && (
         <p data-landing-feed-fallback="" className="text-[11px] text-white/40 mb-1 px-1">
           Showing top “{t.query}” posts, newest first.

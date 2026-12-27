@@ -291,6 +291,7 @@ await guarded('feed heading + no modal', async () => {
   await until(() => page.locator('[data-landing-feed-title]').count(), { what: 'the Feed card to open' });
   check(await title() === 'Trending posts across all platforms', 'heading: "Trending posts across all platforms" with All selected', await title());
   const WANT = { instagram: 'Trending Posts on Instagram', facebook: 'Trending Posts on Facebook', x: 'Trending Posts on X', reddit: 'Trending Posts on Reddit', truthsocial: 'Trending Posts on Truth Social' };
+  await page.locator('[data-landing-feed] [data-feed-menu-toggle]').dispatchEvent('click');
   for (const [id, want] of Object.entries(WANT)) {
     await page.locator(`[data-landing-feed-server="${id}"]`).dispatchEvent('click');
     await until(() => title().then((t) => t === want), { what: `the heading for ${id}`, timeout: 4000 }).catch(() => {});

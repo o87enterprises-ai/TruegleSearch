@@ -11,7 +11,6 @@ import { usePlayInPlayer } from '../hooks/usePlayInPlayer';
 import FeedCard from '../components/feed/FeedCards';
 import { PROVIDERS, platformsFor, needsAuth, isConnectable, BROWSE_ONLY } from '../config/socialProviders';
 import FeedServers from '../components/feed/FeedServers';
-import FeedModeSelector from '../components/feed/FeedModeSelector';
 import FeedBrowse from '../components/feed/FeedBrowse';
 import { categoryById, platformsForCategory } from '../config/feedCategories';
 import { useSocialConnections, connect as connectSource } from '../hooks/useSocialConnections';
@@ -19,7 +18,9 @@ import { useSocialFeed } from '../hooks/useSocialFeed';
 import CreatorChips from '../components/feed/CreatorChips';
 import FeedFilters from '../components/feed/FeedFilters';
 import { DEFAULT_FEED_FILTERS } from '../utils/feedFilters';
-import FeedPills from '../components/feed/FeedPills';
+import FeedPills, { FeedTabs } from '../components/feed/FeedPills';
+import { NETWORK_LABELS } from '../hooks/useFeedTabs';
+import FeedMenu from '../components/feed/FeedMenu';
 import VibesToggle from '../components/feed/VibesToggle';
 import { useFeedTabs } from '../hooks/useFeedTabs';
 import { useFeedFocus } from '../hooks/useFeedFocus';
@@ -247,7 +248,41 @@ export default function FeedPage() {
     [activeFeed.platformErrors],
   );
 
+  // Every feed control, behind the one Filters button above the search bar.
+  const viewLabel = openCategory?.label
+    || (view === 'browse' ? 'Browse' : homeTabs
+      ? [tabs.tabs.find((x) => x.id === tabs.tab)?.label, tabs.lead && NETWORK_LABELS[tabs.server]].filter(Boolean).join(' · ')
+      : 'Search');
+  const menu = (
+    <FeedMenu summary={viewLabel}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <SafeSearchToggle />
+          {/* Local (this device's language) / Global — every view on this page. */}
+          <LangModeToggle />
+          <FeedServers
+            selected={servers}
+            onChange={setServers}
+            down={downProviders}
+            connected={connections.map((c) => c.provider)}
+            onConnect={start}
+            onDisconnect={disconnect}
+            busy={busy}
+          />
+        </div>
+      </div>
+      {view !== 'browse' && (homeTabs
+        ? <FeedPills t={tabs} tabs={false} />
+        : isCreators
+          ? <CreatorChips category={creatorCategory} value={creator} onChange={setCreator} kind={kind} onKind={setKind} filtersSlot={<FeedFilters filters={filters} onChange={setFilters} />} />
+          : <FeedFilters filters={filters} onChange={setFilters} />)}
+      {openCategory?.id === 'soc' && <VibesToggle on={tabs.vibesOn} onChange={tabs.setVibesOn} />}
+    </FeedMenu>
+  );
+
   const searchBar = (
+    <>
+    {menu}
     <SearchBar
       value={query}
       showSearchButton={false}
@@ -260,6 +295,7 @@ export default function FeedPage() {
       onClear={() => { setQuery(''); setSubmitted(''); }}
       placeholder={feedPlaceholder}
     />
+    </>
   );
 
   return (
@@ -310,51 +346,36 @@ export default function FeedPage() {
           slower machine for reasons that have nothing to do with the code. */}
       <div data-feed-state={platforms.length ? 'connected' : 'arrival'} hidden />
 
-      {/* THE CHROME: which view is open, and which servers feed the
-          timeline. Sits directly under the pill now — no search bar row
-          between them any more, see the header note. */}
-      <div className="max-w-4xl mx-auto mb-4 flex flex-wrap items-center justify-between gap-2">
-        <FeedModeSelector active="feed" />
-        <div className="flex flex-wrap items-center gap-2">
-          <SafeSearchToggle />
-          {/* Local (this device's language) / Global — every view on this page. */}
-          <LangModeToggle />
-          {/* HOME / BROWSE. Home is the randomized timeline; Browse is the
-              category rows. An opened category counts as Browse, because that
-              is where its Back button returns to. */}
-          <div className="inline-flex rounded-full p-0.5 border border-white/15" role="group" aria-label="View">
-            {[['home', 'Home'], ['browse', 'Browse']].map(([id, label]) => {
-              const on = id === 'home' ? view === 'home' : view !== 'home';
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  data-feed-view={id}
-                  aria-current={on ? 'page' : undefined}
-                  onClick={() => setView(id)}
-                  // Feed-only control, so its active state matches Feed's own
-                  // pill colour rather than the generic white every other
-                  // page's toggle uses.
-                  className={`px-3 py-1 text-xs rounded-full transition-colors ${
-                    on ? 'bg-yellow-500/15 text-yellow-300' : 'text-white/50 hover:text-white/80'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-          <FeedServers
-            selected={servers}
-            onChange={setServers}
-            down={downProviders}
-            connected={connections.map((c) => c.provider)}
-            onConnect={start}
-            onDisconnect={disconnect}
-            busy={busy}
-          />
+      {/* Home / Browse stays on the page, under the bar (owner, 2026-12-27). */}
+      <div className="max-w-4xl mx-auto mb-4">
+        {/* HOME / BROWSE. Home is the randomized timeline; Browse is the
+            category rows. An opened category counts as Browse, because that
+            is where its Back button returns to. */}
+        <div className="inline-flex rounded-full p-0.5 border border-white/15" role="group" aria-label="View">
+          {[['home', 'Home'], ['browse', 'Browse']].map(([id, label]) => {
+            const on = id === 'home' ? view === 'home' : view !== 'home';
+            return (
+              <button
+                key={id}
+                type="button"
+                data-feed-view={id}
+                aria-current={on ? 'page' : undefined}
+                onClick={() => setView(id)}
+                // Feed-only control, so its active state matches Feed's own
+                // pill colour rather than the generic white every other
+                // page's toggle uses.
+                className={`px-3 py-1 text-xs rounded-full transition-colors ${
+                  on ? 'bg-yellow-500/15 text-yellow-300' : 'text-white/50 hover:text-white/80'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
       </div>
+
+      {homeTabs && <div className="max-w-4xl mx-auto"><FeedTabs t={tabs} /></div>}
 
       {/* Which category is open, and the way back. Back goes to the rows rather
           than to Home: you arrived from Browse, so that is where returning
@@ -374,14 +395,10 @@ export default function FeedPage() {
         </div>
       )}
 
-      {/* Sort By · Order · Date — the mainstream search Filters control, across
-          every platform and category. Home draws its own through FeedPills. On
-          Creators it sits directly under All · Videos · Shorts. */}
-      {isCreators
-        ? <CreatorChips category={creatorCategory} value={creator} onChange={setCreator} kind={kind} onKind={setKind} filtersSlot={<FeedFilters filters={filters} onChange={setFilters} />} />
-        : view !== 'browse' && !homeTabs && <FeedFilters filters={filters} onChange={setFilters} />}
-      {openCategory?.id === 'soc' && (
-        <div className="max-w-4xl mx-auto mb-2 px-1"><VibesToggle on={tabs.vibesOn} onChange={tabs.setVibesOn} /></div>
+      {homeTabs && tabs.usingFallback && (
+        <p className="max-w-4xl mx-auto text-[11px] text-white/40 mb-2 px-1">
+          Showing top “{tabs.query}” posts, newest first.
+        </p>
       )}
 
       {/* NO LONGER A GATE.
@@ -400,7 +417,6 @@ export default function FeedPage() {
         <ArrivalState onConnect={start} busy={busy} />
       ) : (
         <>
-          {homeTabs && <FeedPills t={tabs} />}
           <FeedList feed={activeFeed} searching={Boolean(person?.subject || submitted)} autoPlayUrl={searchParams.get('play') || ''} />
         </>
       )}
@@ -524,7 +540,7 @@ export function FeedList({ feed, searching = false, autoPlayUrl = '', loadingNot
           claim the data cannot support. A search is not "popular right now",
           so it says what it is instead. */}
       <p className="text-white/30 text-[11px] mb-3">
-        {searching ? 'Public posts matching your search.' : 'Popular right now.'} For your own accounts, connect them under Servers.
+        {searching ? 'Public posts matching your search.' : 'Popular right now.'} For your own accounts, connect them on the Feed page, under Filters → Servers.
       </p>
 
       <div className="space-y-3">
