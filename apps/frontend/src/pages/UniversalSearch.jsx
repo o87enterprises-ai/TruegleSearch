@@ -488,10 +488,9 @@ export default function UniversalSearch({ pathMode = null, lockedTube: lockedTub
   // The URL seeds it; the Tube chip row (TubeScopeBar) changes it from there.
   const [tubeScope, setTubeScope] = useState(urlScope);
   useEffect(() => { setTubeScope(urlScope); }, [urlScope]);
-  // Streaming is what a plain visit to Tube opens on. A link that asks for something (a search, a scope,
-  // a shared video) gets that instead. While it is on, the Tube player and its results step aside: one
-  // player on the page at a time.
-  const [streamingPicked, setStreaming] = useState(() => [...searchParams.keys()].every((k) => k === 'tv'));
+  // Tube opens on All; Streaming is only shown when its chip is tapped (owner, 2026-12-27). While it is
+  // on, the Tube player and its results step aside: one player on the page at a time.
+  const [streamingPicked, setStreaming] = useState(false);
   const streaming = mode === 'tube' && !poppedOut && streamingPicked;
   useEffect(() => {
     if (!streaming) return undefined;
