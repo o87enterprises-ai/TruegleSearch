@@ -2960,6 +2960,14 @@
         "body": "Owner 2026-12-24: anonymous likes/dislikes reorder the social feed for everyone; a post or creator with 5+ dislikes and 3x more dislikes than likes is left out of the social lanes (services/CommunityTaste.js). Supersedes 'votes never hide' for the social feed only. Socials is the landing default; Vibes first and on by default.",
         "ts": "2026-12-24",
         "created": "2026-12-24"
+      },
+      "tube-default-all": {
+        "Id": "tube-default-all",
+        "Type": "decision",
+        "Label": "Tube opens on All, not Streaming",
+        "body": "2026-12-27 owner: a plain visit to /tube selects All; Streaming only via its chip. Supersedes the 'Streaming is default' part of streaming-0-3-5. Bumped Android to 0.3.16.",
+        "ts": "2026-12-27",
+        "created": "2026-12-27"
       }
     },
     "thread": {
@@ -5534,5 +5542,5 @@
       }
     }
   },
-  "updated": "2026-12-26"
+  "updated": "2026-12-27"
 }
