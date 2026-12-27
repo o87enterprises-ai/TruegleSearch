@@ -44,7 +44,7 @@ At the START of every session, before acting:
   nothing to consent to.
 - **Analytics:** Cloudflare Web Analytics, plus the Optimo counter (`public/t.js`, kept for now
   by the owner on 2026-12-27; both disclosed at `/privacy`). Cloudflare's (`src/utils/analytics.js`): cookieless, no
-  fingerprinting, inert unless `VITE_CF_BEACON_TOKEN` is set, skipped on DNT/GPC. Search
+  fingerprinting, inert away from truegle.info unless `VITE_CF_BEACON_TOKEN` is set, skipped on DNT/GPC. Search
   Console is the authoritative organic-search source (setup pending — needs a browser login).
   `/api/analytics` counters are process-local and reset on cold start; they are NOT traffic
   numbers and must never be quoted (they used to ship a fake 1500-search seed — removed).
