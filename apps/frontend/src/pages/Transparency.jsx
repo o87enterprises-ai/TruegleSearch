@@ -18,8 +18,20 @@ const Transparency = () => (
 
     <LegalSection heading="Who runs it and how it is paid for">
       <p>
-        Truegle is run by o87 Enterprises. It carries no advertising and sells no data. It runs
-        largely on free service tiers, and there is an optional donation link.
+        Truegle is run by o87 Enterprises. In the founder&rsquo;s words:
+      </p>
+      <blockquote className="border-l-2 border-white/20 pl-4 italic">
+        &ldquo;I fund Truegle 100% myself. It uses free hosting wherever it is available, and any fees
+        come straight out of my pocket. I genuinely hate Google and data farms. I created Truegle
+        to be a safe, private, innovative way to surf the web, without results swayed by our
+        personal opinions and without trying to sell your data to brokers.&rdquo;
+      </blockquote>
+      <p>
+        <a href="https://www.facebook.com/share/1NLVPebAvV/" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300">
+          The founder on Facebook
+        </a>
+        . Truegle carries no advertising, and there is an optional donation link for anyone who
+        wants to help.
       </p>
     </LegalSection>
 

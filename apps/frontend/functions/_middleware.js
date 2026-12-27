@@ -552,16 +552,14 @@ function videoSitemapResponse() {
   });
 }
 
-// Cloudflare adds its analytics beacon to any HTML it may rewrite, which ignores
-// Do Not Track and Global Privacy Control. no-transform stops that; the app loads
-// the beacon itself (src/utils/analytics.js) and only when neither signal is on.
+// Cloudflare adds its analytics beacon to the HTML, which ignores Do Not Track and
+// Global Privacy Control. Take that tag out; the app loads the beacon itself
+// (src/utils/analytics.js) and only when neither signal is on.
 export async function onRequest(context) {
   const response = await handle(context);
+  if (typeof HTMLRewriter === 'undefined') return response;
   if (!(response.headers.get('content-type') || '').includes('text/html')) return response;
-  const headers = new Headers(response.headers);
-  const cache = headers.get('cache-control') || 'public, max-age=0, must-revalidate';
-  if (!cache.includes('no-transform')) headers.set('cache-control', `${cache}, no-transform`);
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  return new HTMLRewriter().on('script[data-cf-beacon]', { element: (el) => el.remove() }).transform(response);
 }
 
 async function handle(context) {
