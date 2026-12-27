@@ -38,6 +38,10 @@ const PORT = 5178;
 const server = await createServer({ server: { port: PORT, strictPort: true }, logLevel: 'error' });
 await server.listen();
 const BASE = `http://localhost:${PORT}`;
+// The Feed's controls sit behind the Filters button; open it once per page load.
+const openMenu = async (pg) => {
+  if (!(await pg.locator('[data-feed-menu]').count())) await pg.click('[data-feed-menu-toggle]');
+};
 const browser = await launchChromium();
 
 // A YouTube URL — real, recognisable shape, so getPlayable() classifies it as
@@ -395,6 +399,7 @@ await page.waitForTimeout(300);
     bodies.length = 0;
     const { c, pg } = await newCtx();
     await openApp(pg, `${BASE}/feed?category=creators`);
+    await openMenu(pg);
     await until(() => pg.locator('[data-creator-chip="roland-martin"]').count().then((n) => n === 1), { what: 'the creator chips' });
     await pg.click('[data-creator-chip="roland-martin"]');
     await until(() => bodies.some((b) => b.creator === 'roland-martin'), { what: 'the isolated feed request' });

@@ -8,7 +8,9 @@ import FeedFilters from './FeedFilters';
 // The landing frame's pill rows — tabs, Top's server pills + Shuffle, the
 // fallback note, and the Creators tab's creator chips — rendered from a
 // useFeedTabs() result. Used by LandingFeedFrame AND /feed Home.
-export default function FeedPills({ t, dataPrefix = 'feed' }) {
+// `networks` draws Top/Socials' one-network pills: the landing frame has them,
+// /feed does not (its Servers list does that job).
+export default function FeedPills({ t, dataPrefix = 'feed', networks = true }) {
   const accent = MODE_COLORS.yellow;
   return (
     <>
@@ -35,7 +37,7 @@ export default function FeedPills({ t, dataPrefix = 'feed' }) {
       {t.lead && (
         <div aria-label="Server" className="flex gap-1 mb-2 px-1 overflow-x-auto sm:flex-wrap items-center">
           <VibesToggle on={t.vibesOn} onChange={t.setVibesOn} locked={t.lockVibes} />
-          {['all', ...TOP_SERVER_IDS].map((id) => {
+          {networks && ['all', ...TOP_SERVER_IDS].map((id) => {
             const active = id === t.server;
             return (
               <button

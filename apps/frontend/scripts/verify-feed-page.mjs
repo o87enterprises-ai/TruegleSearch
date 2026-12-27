@@ -25,6 +25,10 @@ const check = (c, l, e = '') => (c ? ok : bad).push(`${c ? 'PASS' : 'FAIL'} ${l}
 const server = await createServer({ server: { port: 5173, strictPort: true }, logLevel: 'error' });
 await server.listen();
 const BASE = 'http://localhost:5173';
+// The Feed's controls sit behind the Filters button; open it once per page load.
+const openMenu = async (pg) => {
+  if (!(await pg.locator('[data-feed-menu]').count())) await pg.click('[data-feed-menu-toggle]');
+};
 
 const browser = await launchChromium();
 
@@ -211,6 +215,7 @@ check(await page.locator('button[title^="Click to switch mode"]').count() === 1,
 // is always a feed and nothing to gate. The full provider list — including the
 // ones that cannot work and why — now lives in the Servers dropdown, and the
 // same honesty has to hold there or it holds nowhere.
+await openMenu(page);
 await page.click('[data-feed-servers-toggle]');
 await until(() => page.locator('[data-feed-server]').count().then((n) => n > 0),
   { what: 'the servers menu to open' });
@@ -363,6 +368,7 @@ check(!calls.some((c) => c.path === '/api/search'),
 // 'hackernews'] and broke the moment five more keyless sources were added —
 // which is a test pinning today's provider roster rather than the rule. The
 // rule is: the request carries exactly the servers that are switched on.
+await openMenu(page);
 const usable = await page.evaluate(async () => {
   const open = () => document.querySelector('[data-feed-servers-toggle]');
   if (!document.querySelector('[data-feed-server]')) open()?.click();
@@ -400,6 +406,7 @@ check(arrived.every((c) => (c.body.platforms || []).every((pl) => usable.include
 // nothing to sign into.
 check(await page.locator('[data-provider]').count() === 0,
   'the per-account chip row is gone from a connected feed');
+await openMenu(page);
 await page.click('[data-feed-servers-toggle]');
 check(await page.locator('[data-feed-server="hackernews"][data-usable="yes"]').count() === 1,
   '…Hacker News is in the Servers dropdown and usable');
@@ -562,6 +569,7 @@ await openApp(errPage, `${BASE}/feed`);
 // state about one run in three. The old four-second sleep hid that by being
 // longer than the round trip, which is exactly the kind of thing a fixed
 // sleep hides until the day it does not.
+await openMenu(errPage);
 await errPage.click('[data-feed-servers-toggle]');
 const downRow = await until(async () => errPage.evaluate(() => {
   const el = document.querySelector('[data-feed-server="github"][data-down="yes"]');
@@ -676,6 +684,7 @@ check(true, 'Home switches back to the timeline');
 // ── HOME RUNS THE LANDING PILL FLOW (owner, 2026-11-08) ────────────────────
 // Top · Socials · Creators · News · Markets, on /feed Home, from the same hook the
 // landing frame uses. Creators carries the one-creator chips.
+await openMenu(page);
 check(await page.locator('[data-feed-tab]').count() === 5, 'Home shows five pills (Top, Socials, Creators, News, Markets)');
 check(await page.locator('[data-feed-tab="socials"][aria-selected="true"]').count() === 1, '…with Socials selected by default');
 calls.length = 0;
