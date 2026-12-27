@@ -262,7 +262,7 @@ export function NuclearOptionButton({ onWipeComplete, token, className = '', siz
                     </li>
                     <li className="flex items-center gap-2">
                       <span className="w-2 h-2 bg-red-500 rounded-full"></span>
-                      Server ephemeral logs
+                      A wipe request to our server
                     </li>
                   </ul>
 
@@ -321,10 +321,8 @@ export function NuclearOptionButton({ onWipeComplete, token, className = '', siz
                       </p>
                       <p className="text-gray-500 text-xs mb-4">
                         {wipeResult.server?.success === false
-                          ? 'The server could not be reached, so its ephemeral logs were left alone. They expire on their own within 24 hours.'
-                          : wipeResult.server?.authenticated
-                            ? 'Server-side ephemeral logs and cached session rows were deleted too.'
-                            : 'Server-side ephemeral logs for your connection were deleted too.'}
+                          ? 'The server could not be reached. It keeps no per-visitor logs, so nothing of yours was left there.'
+                          : 'Our server keeps no per-visitor logs. It confirmed there is nothing of yours left to delete.'}
                       </p>
                     </>
                   ) : (

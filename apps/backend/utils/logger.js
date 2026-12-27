@@ -142,8 +142,6 @@ logger.logRequest = (req, extra = {}) => {
   logger.http('Incoming request', {
     method: req.method,
     path: req.path,
-    ip: req.ip,
-    userAgent: req.get('user-agent'),
     userId: req.user?.userId,
     ...extra,
   });
@@ -172,7 +170,6 @@ logger.logError = (error, req = null, extra = {}) => {
   if (req) {
     errorLog.method = req.method;
     errorLog.path = req.path;
-    errorLog.ip = req.ip;
     errorLog.userId = req.user?.userId;
   }
 

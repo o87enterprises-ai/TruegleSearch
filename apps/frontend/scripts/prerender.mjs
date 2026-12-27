@@ -35,6 +35,11 @@ const META = {
     description:
       "Truegle is a privacy-first search engine built on a simple belief: you deserve to see the web without a filter bubble deciding what you're allowed to find.",
   },
+  '/transparency': {
+    title: 'Transparency — Truegle',
+    description:
+      'Who runs Truegle, how it is funded, what is stored and for how long, with links to the source code behind each claim.',
+  },
   '/privacy': {
     title: 'Privacy Policy — Truegle',
     description:

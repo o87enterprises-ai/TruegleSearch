@@ -42,6 +42,7 @@ const LegalPage = ({ title, docTitle, lastUpdated, children }) => {
             <Link to="/privacy" className="hover:text-gray-300">Privacy</Link>
             <Link to="/terms" className="hover:text-gray-300">Terms</Link>
             <Link to="/about" className="hover:text-gray-300">About</Link>
+            <Link to="/transparency" className="hover:text-gray-300">Transparency</Link>
             <a href="mailto:truegleai@proton.me" className="hover:text-gray-300">
               Contact
             </a>

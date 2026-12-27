@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import About from '../src/pages/About.jsx';
 import PrivacyPolicy from '../src/pages/PrivacyPolicy.jsx';
+import Transparency from '../src/pages/Transparency.jsx';
 import TermsOfService from '../src/pages/TermsOfService.jsx';
 import Developers from '../src/pages/Developers.jsx';
 import PrivacyResourceHub from '../src/pages/PrivacyResourceHub.jsx';
@@ -22,6 +23,7 @@ const PAGES = {
   '/': { Component: HomeStaticContent, useRouter: false },
   '/about': { Component: About, useRouter: true },
   '/privacy': { Component: PrivacyPolicy, useRouter: true },
+  '/transparency': { Component: Transparency, useRouter: true },
   '/terms': { Component: TermsOfService, useRouter: true },
   '/developers': { Component: Developers, useRouter: true },
   '/privacy-resource-hub': { Component: PrivacyResourceHub, useRouter: true },

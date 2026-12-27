@@ -1,0 +1,6 @@
+Contact: https://github.com/o87enterprises-ai/TruegleSearch/security/advisories/new
+Contact: https://truegle.info/privacy/
+Policy: https://github.com/o87enterprises-ai/TruegleSearch/blob/main/SECURITY.md
+Preferred-Languages: en
+Canonical: https://truegle.info/.well-known/security.txt
+Expires: 2027-12-01T00:00:00Z

@@ -781,8 +781,8 @@ export default function LandingPage() {
                   offline cache). Only your theme and language choice are kept.
                 </li>
                 <li>
-                  <strong className="text-gray-200">Asks Truegle&apos;s server to delete the short-lived logs tied
-                  to your connection</strong> — the ones that otherwise expire on their own within 24 hours.
+                  <strong className="text-gray-200">Sends a wipe request to Truegle&apos;s server</strong>, which keeps
+                  no per-visitor logs in the first place.
                 </li>
                 <li>
                   <strong className="text-gray-200">Starts you over</strong> on a fresh home page, as if you had
