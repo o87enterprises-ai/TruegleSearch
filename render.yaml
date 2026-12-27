@@ -19,6 +19,9 @@ services:
         sync: false
       - key: DATABASE_URL
         sync: false
+      # Optional: when set, only requests through our Cloudflare zone are served.
+      - key: ORIGIN_KEY
+        sync: false
       # Optional: services/osint-python. Unset = deep scan shows offline.
       - key: OSINT_SERVICE_URL
         sync: false

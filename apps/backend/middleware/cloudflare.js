@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const net = require('node:net');
 
 /**
@@ -54,4 +55,32 @@ function viaCloudflare(req) {
   return !!req && isCloudflareIp(req.ip);
 }
 
-module.exports = { isCloudflareIp, viaCloudflare };
+/**
+ * Origin lock: with ORIGIN_KEY set, only requests carrying it are served, so
+ * truegle-backend.onrender.com cannot be used to walk round our Cloudflare zone.
+ * A Cloudflare Transform Rule adds X-Origin-Key and X-Client-IP (ip.src). Unset
+ * (the default) this does nothing. /api/health stays open for Render's check,
+ * and the backup Worker's endpoint because it refuses without CRON_SECRET.
+ */
+const OPEN_PATHS = new Set(['/api/health', '/api/cron/db-backup']);
+
+function originLock(req, res, next) {
+  const key = process.env.ORIGIN_KEY;
+  const sent = req.headers['x-origin-key'];
+  const client = req.headers['x-client-ip'];
+  delete req.headers['x-origin-key'];
+  delete req.headers['x-client-ip'];
+  if (!key) return next();
+
+  const a = Buffer.from(String(sent || ''));
+  const b = Buffer.from(key);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return OPEN_PATHS.has(req.path) ? next() : res.status(403).json({ error: 'Forbidden' });
+  }
+  // Behind two Cloudflare layers CF-Connecting-IP may be our own edge; the rule's
+  // header is the visitor, and getClientIp reads CF-Connecting-IP.
+  if (net.isIP(String(client || ''))) req.headers['cf-connecting-ip'] = client;
+  return next();
+}
+
+module.exports = { isCloudflareIp, viaCloudflare, originLock };

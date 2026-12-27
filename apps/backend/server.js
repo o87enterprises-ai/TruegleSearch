@@ -22,6 +22,9 @@ const PORT = config.port;
 // (and req.ip / secure cookies) read the real client IP from X-Forwarded-For.
 app.set('trust proxy', 1);
 
+// First, so nothing runs for a request that skipped our Cloudflare zone.
+app.use(require('./middleware/cloudflare').originLock);
+
 // CORS - must run before all other middleware. The allow-list and the reasoning behind
 // it live in middleware/corsOrigins.js (no wildcards on hosts anyone can publish to).
 const corsOptions = {
