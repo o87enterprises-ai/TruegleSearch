@@ -6,6 +6,7 @@ import { PROVIDERS, platformsFor, isConnectable } from '../../config/socialProvi
 import { MODE_COLORS } from '../../config/modeTheme';
 import { useFeedTabs, TABS, NETWORK_LABELS } from '../../hooks/useFeedTabs';
 import FeedPills from '../feed/FeedPills';
+import FeedMenu from '../feed/FeedMenu';
 import TruegleLogo from '../ui/TruegleLogo';
 import LangModeToggle from '../ui/LangModeToggle';
 
@@ -77,9 +78,18 @@ export default function LandingFeedFrame({ embedded = false }) {
           Open full feed <ArrowUpRight size={12} />
         </Link>
       </div>
-      <FeedPills t={t} />
-      {/* Local (this device's language) / Global. */}
-      <LangModeToggle className="mb-2 px-1" />
+      {/* Only the tab pills stay out; every other choice is in a menu that starts
+          closed, so a first visit is not a wall of options (owner, 2026-12-27). */}
+      <FeedPills
+        t={t}
+        wrap={(rest) => (
+          <FeedMenu>
+            {rest}
+            {/* Local (this device's language) / Global. */}
+            <LangModeToggle />
+          </FeedMenu>
+        )}
+      />
       {/* SCROLL CHAINING (owner, 2026-11-09): inside the frame the wheel / finger
           scrolls the frame; once it reaches its top or bottom the PAGE carries on.
           `overscroll-y-auto` is the browser default made explicit — this was

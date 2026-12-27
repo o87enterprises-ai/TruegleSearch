@@ -25,6 +25,8 @@ export default function FeedFilters({ filters, onChange }) {
         onFiltersChange={(next) => onChange(normalizeFilters(next))}
         options={{ sortBy: SORT, order: ORDER[f.sortBy] || ORDER.date }}
         hideOrderOnRelevance
+        // Already inside a Filters menu: no second button.
+        showToggle={false}
         themeColor="yellow"
       />
     </div>

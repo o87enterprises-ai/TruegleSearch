@@ -10,30 +10,12 @@ import FeedFilters from './FeedFilters';
 // useFeedTabs() result. Used by LandingFeedFrame AND /feed Home.
 // `networks` draws Top/Socials' one-network pills: the landing frame has them,
 // /feed does not (its Servers list does that job).
-export default function FeedPills({ t, dataPrefix = 'feed', networks = true }) {
+// `wrap` puts everything under the tab pills somewhere else (the landing's
+// retracted menu), leaving the tabs on the page.
+export default function FeedPills({ t, dataPrefix = 'feed', networks = true, wrap = null }) {
   const accent = MODE_COLORS.yellow;
-  return (
+  const rest = (
     <>
-      <div role="tablist" aria-label="Feed category" className="flex gap-1 mb-2 px-1 overflow-x-auto sm:flex-wrap">
-        {t.tabs.map((x) => {
-          const active = x.id === t.tab;
-          return (
-            <button
-              key={x.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              data-landing-feed-tab={x.id}
-              data-feed-tab={x.id}
-              onClick={() => t.setTab(x.id)}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors border ${active ? 'text-black' : 'text-white/60 hover:text-white border-white/10'}`}
-              style={active ? { background: accent, borderColor: accent } : undefined}
-            >
-              {x.label}
-            </button>
-          );
-        })}
-      </div>
       {t.lead && (
         <div aria-label="Server" className="flex gap-1 mb-2 px-1 overflow-x-auto sm:flex-wrap items-center">
           <VibesToggle on={t.vibesOn} onChange={t.setVibesOn} locked={t.lockVibes} />
@@ -69,6 +51,31 @@ export default function FeedPills({ t, dataPrefix = 'feed', networks = true }) {
       {t.tab === 'creators'
         ? <CreatorChips value={t.creator} onChange={t.setCreator} kind={t.kind} onKind={t.setKind} filtersSlot={<FeedFilters filters={t.filters} onChange={t.setFilters} />} />
         : <FeedFilters filters={t.filters} onChange={t.setFilters} />}
+    </>
+  );
+  return (
+    <>
+      <div role="tablist" aria-label="Feed category" className="flex gap-1 mb-2 px-1 overflow-x-auto sm:flex-wrap">
+        {t.tabs.map((x) => {
+          const active = x.id === t.tab;
+          return (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              data-landing-feed-tab={x.id}
+              data-feed-tab={x.id}
+              onClick={() => t.setTab(x.id)}
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors border ${active ? 'text-black' : 'text-white/60 hover:text-white border-white/10'}`}
+              style={active ? { background: accent, borderColor: accent } : undefined}
+            >
+              {x.label}
+            </button>
+          );
+        })}
+      </div>
+      {wrap ? wrap(rest) : rest}
       {t.usingFallback && (
         <p data-landing-feed-fallback="" className="text-[11px] text-white/40 mb-1 px-1">
           Showing top “{t.query}” posts, newest first.

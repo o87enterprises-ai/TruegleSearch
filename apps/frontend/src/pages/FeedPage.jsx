@@ -11,7 +11,6 @@ import { usePlayInPlayer } from '../hooks/usePlayInPlayer';
 import FeedCard from '../components/feed/FeedCards';
 import { PROVIDERS, platformsFor, needsAuth, isConnectable, BROWSE_ONLY } from '../config/socialProviders';
 import FeedServers from '../components/feed/FeedServers';
-import FeedModeSelector from '../components/feed/FeedModeSelector';
 import FeedBrowse from '../components/feed/FeedBrowse';
 import { categoryById, platformsForCategory } from '../config/feedCategories';
 import { useSocialConnections, connect as connectSource } from '../hooks/useSocialConnections';
@@ -254,7 +253,6 @@ export default function FeedPage() {
   const menu = (
     <FeedMenu summary={viewLabel}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <FeedModeSelector active="feed" />
         <div className="flex flex-wrap items-center gap-2">
           <SafeSearchToggle />
           {/* Local (this device's language) / Global — every view on this page. */}
