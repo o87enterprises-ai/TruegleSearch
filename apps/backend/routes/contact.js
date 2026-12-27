@@ -10,6 +10,7 @@ const esc = (s) => String(s || '').replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>':
 // Public form that sends REAL email to the Truegle inbox: without a ceiling it
 // is a free spam cannon and burns the Resend quota. 5 per hour per IP.
 const contactLimiter = rateLimit({
+  keyGenerator: (req) => require('../middleware/botDetection').getClientIp(req),
   windowMs: 60 * 60 * 1000,
   max: 5,
   standardHeaders: true,

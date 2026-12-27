@@ -23,6 +23,7 @@ const rooms = new Map(); // room id -> the TV's open response
 const open = new Map(); // address -> streams it holds (memory only)
 
 const limit = (max) => rateLimit({
+  keyGenerator: (req) => getClientIp(req),
   windowMs: 60 * 1000,
   max,
   standardHeaders: true,

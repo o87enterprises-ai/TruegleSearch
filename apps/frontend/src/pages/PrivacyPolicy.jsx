@@ -94,7 +94,9 @@ const PrivacyPolicy = () => (
           <strong>Technical data:</strong> Like most web services, our servers process standard
           request data (such as IP address and browser type) transiently to deliver results,
           prevent abuse, and apply rate limits. We do not use this to identify or track you. Our
-          hosting providers, Cloudflare and Render, keep their own technical logs.
+          hosting providers, Cloudflare and Render, keep their own technical logs. All traffic to
+          truegle.info passes through Cloudflare, so Cloudflare sees your IP address and the pages
+          you request.
         </li>
       </ul>
     </LegalSection>

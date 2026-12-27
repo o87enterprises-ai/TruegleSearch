@@ -52,14 +52,6 @@ const authenticate = async (req, res, next) => {
 
     const token = authHeader.substring(7); // Remove 'Bearer ' prefix
 
-    // Check if token has been revoked (logout denylist)
-    if (tokenDenylist.isRevoked(token)) {
-      return res.status(401).json({
-        error: 'Token revoked',
-        message: 'This session has been logged out. Please sign in again.',
-      });
-    }
-
     // Verify token - JWT_SECRET is required, no fallback allowed
     if (!jwtSecret()) {
       logger.error('CRITICAL: JWT_SECRET environment variable is not set');
@@ -69,6 +61,14 @@ const authenticate = async (req, res, next) => {
       });
     }
     const decoded = jwt.verify(token, jwtSecret(), { algorithms: ['HS256'] });
+
+    // Signed out? Asked only about tokens that verified.
+    if (await tokenDenylist.isRevoked(token)) {
+      return res.status(401).json({
+        error: 'Token revoked',
+        message: 'This session has been logged out. Please sign in again.',
+      });
+    }
 
     if (await belongsToOther(decoded)) {
       return res.status(401).json({
@@ -127,7 +127,7 @@ const optionalAuth = async (req, res, next) => {
       jwtSecret()
     ) {
       const token = authHeader.substring(7);
-      if (tokenDenylist.isRevoked(token)) {
+      if (await tokenDenylist.isRevoked(token)) {
         req.user = { isAuthenticated: false, role: 'guest' };
         return next();
       }

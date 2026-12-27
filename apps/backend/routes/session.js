@@ -48,6 +48,7 @@ const { privacySafeLog } = require('../middleware/privacy');
  *   • wipeLimiter below stops it being used to hammer the database.
  */
 const wipeLimiter = rateLimit({
+  keyGenerator: (req) => require('../middleware/botDetection').getClientIp(req),
   windowMs: 15 * 60 * 1000,
   max: 20, // a person wipes once; twenty is generous and still not a hammer
   message: {

@@ -3,7 +3,6 @@ const upstream = require('../utils/upstreamStats');
 const axios = require('axios');
 const router = express.Router();
 const { authenticate, optionalAuth, requireAdmin } = require('../middleware/auth');
-const { rateLimitSearch } = require('../middleware/rateLimit');
 const SearchService = require('../services/SearchService');
 const { viralVideos } = require('../services/ViralVideos');
 const config = require('../config/env');
@@ -33,7 +32,7 @@ function logSearchQuery(rawQuery, mode) {
  * @desc    Perform unbiased search across multiple sources
  * @access  Public (rate limited)
  */
-router.post('/', rateLimitSearch, optionalAuth, async (req, res) => {
+router.post('/', optionalAuth, async(req, res) => {
   try {
     const { query, filters = {}, mode = 'blue-pill' } = req.body;
 
@@ -182,7 +181,7 @@ router.post('/', rateLimitSearch, optionalAuth, async (req, res) => {
  *          replaced them) and nothing public reads this, so it is kept only for
  *          the owner's own analysis (see the marketing skill), behind a login.
  */
-router.get('/viral', rateLimitSearch, async (req, res) => {
+router.get('/viral', async(req, res) => {
   const result = await viralVideos(String(req.query.q || ''), { key: config.searchApis.youtube.apiKey });
   res.json(result);
 });

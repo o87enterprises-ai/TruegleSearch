@@ -25,6 +25,7 @@ const ID_RE = /^[A-Za-z0-9_-]{12}$/;
 const db = () => require('../db/connection').query;
 
 const writeLimiter = rateLimit({
+  keyGenerator: (req) => require('../middleware/botDetection').getClientIp(req),
   windowMs: 60 * 60 * 1000,
   max: 30,
   standardHeaders: true,

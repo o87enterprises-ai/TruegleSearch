@@ -325,8 +325,7 @@ app.use('/api/shopping', require('./routes/shopping'));
 // An endless feed hammers this, and it was mounted bare — no limiter, no bot
 // blocking, unlike /api/search. GitHub's unauthenticated search allows 10
 // requests a minute for the whole server, so one scroller could exhaust it for
-// everyone. `searchLimiter` (not `rateLimitSearch`, which only writes a field
-// and enforces nothing) keys on user-or-IP at 30/min.
+// everyone. `searchLimiter` keys on user-or-IP at 30/min.
 app.use('/api/social', [searchLimiter, require('./routes/social')]);
 app.use('/api/social-auth', require('./routes/socialAuth'));
 app.use('/api/open-search', [searchLimiter, require('./routes/openSearch')]);
