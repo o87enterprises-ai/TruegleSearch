@@ -229,6 +229,20 @@ export const CREATORS = [
     avatar: null, refCode: 'almost-friday-tv', featured: false,
     socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@AlmostFridayTV' }],
   },
+  {
+    slug: 'dont-tell-comedy', name: "Don't Tell Comedy", tagline: '',
+    channelId: 'UC7MgijK9WL_EqCo1juUERwg',
+    channelUrl: 'https://www.youtube.com/@donttellcomedy',
+    avatar: null, refCode: 'dont-tell-comedy', featured: false,
+    socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@donttellcomedy' }],
+  },
+  {
+    slug: 'dry-bar-comedy', name: 'Dry Bar Comedy', tagline: '',
+    channelId: 'UCvlVuntLjdURVD3b3Hx7kxw',
+    channelUrl: 'https://www.youtube.com/@drybarcomedy',
+    avatar: null, refCode: 'dry-bar-comedy', featured: false,
+    socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@drybarcomedy' }],
+  },
 ];
 
 export const getCreator = (slug) => CREATORS.find((c) => c.slug === slug) || null;

@@ -47,4 +47,6 @@ module.exports = [
   { slug: 'casual-geographic', name: 'Casual Geographic', channelId: 'UC5Yo88QF-chdugJbAnB2tUw' },
   { slug: 'ryan-george', name: 'Ryan George', channelId: 'UCh9IfI45mmk59eDvSWtuuhQ' },
   { slug: 'almost-friday-tv', name: 'Almost Friday TV', channelId: 'UCCgK6peZI5-FKDCWzMIFk2A' },
+  { slug: 'dont-tell-comedy', name: "Don't Tell Comedy", channelId: 'UC7MgijK9WL_EqCo1juUERwg' },
+  { slug: 'dry-bar-comedy', name: 'Dry Bar Comedy', channelId: 'UCvlVuntLjdURVD3b3Hx7kxw' },
 ];
