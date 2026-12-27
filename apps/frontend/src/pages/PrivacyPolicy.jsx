@@ -10,7 +10,7 @@ import LegalPage, { LegalSection } from '../components/LegalPage';
  */
 
 const PrivacyPolicy = () => (
-  <LegalPage title="Privacy Policy" lastUpdated="December 8, 2026">
+  <LegalPage title="Privacy Policy" lastUpdated="December 27, 2026">
     <p>
       Truegle Search ("Truegle", "we", "us") is a privacy-first search engine. This
       policy explains what information we do and do not collect when you use{' '}
@@ -93,7 +93,8 @@ const PrivacyPolicy = () => (
         <li>
           <strong>Technical data:</strong> Like most web services, our servers process standard
           request data (such as IP address and browser type) transiently to deliver results,
-          prevent abuse, and apply rate limits. We do not use this to identify or track you.
+          prevent abuse, and apply rate limits. We do not use this to identify or track you. Our
+          hosting providers, Cloudflare and Render, keep their own technical logs.
         </li>
       </ul>
     </LegalSection>
@@ -166,15 +167,25 @@ const PrivacyPolicy = () => (
 
     <LegalSection heading="Analytics">
       <p>
-        Our only measurement is <strong>Cloudflare Web Analytics</strong>, chosen because it
-        sets no cookies, does no fingerprinting, and builds no cross-site profile. It reports
-        aggregate page views and page-load timings, and it cannot see your search queries —
-        queries never appear in the URLs it reports. There is no user identifier to leak,
-        because none is created.
+        We count visits with two tools. Neither sets a cookie or gives you an identifier.
       </p>
+      <ul className="list-disc pl-6 space-y-2">
+        <li>
+          <strong>Cloudflare Web Analytics</strong> reports aggregate page views and page-load
+          timings.
+        </li>
+        <li>
+          <strong>Optimo Prim3</strong>, our own visit counter, hosted on Cloudflare. Once per
+          browser session it sends the path of the page you arrived on, the website that referred
+          you (not the page on it), and a campaign tag if it names a search engine or AI
+          assistant. It keeps only daily totals by page, source and country. No IP address,
+          browser identity or visitor ID is stored with them. A marker in your browser's session
+          storage stops a second count.
+        </li>
+      </ul>
       <p>
-        It also honours <strong>Do Not Track</strong> and <strong>Global Privacy Control</strong>:
-        if your browser sends either signal, the beacon is never loaded.
+        Both honour <strong>Do Not Track</strong> and <strong>Global Privacy Control</strong>:
+        if your browser sends either signal, neither one runs.
       </p>
     </LegalSection>
 
@@ -182,9 +193,16 @@ const PrivacyPolicy = () => (
       <p>To provide search and related features, we send requests to third parties, including:</p>
       <ul className="list-disc pl-6 space-y-2">
         <li>
-          <strong>Search &amp; content providers</strong> (e.g. Brave, news, map and video
-          APIs) to fetch the results you request. These are called from our servers, so the
-          provider sees Truegle rather than you — but it does see the words you searched.
+          <strong>Search &amp; content providers</strong> (e.g. Brave, news and video APIs) to
+          fetch the results you request. These are called from our servers, so the provider sees
+          Truegle rather than you — but it does see the words you searched.
+        </li>
+        <li>
+          <strong>Services your browser contacts directly</strong>, which therefore see your IP
+          address: Google Fonts (on page load); map providers such as OpenStreetMap (some pages
+          load map images as soon as they open), which also receive the area you view and any
+          place or route you look up on the map; and, only if
+          you run an email check, Gravatar (a hash of the address) and XposedOrNot (the address).
         </li>
         <li>
           <strong>Hosted AI providers</strong> (currently including NVIDIA and Groq, with

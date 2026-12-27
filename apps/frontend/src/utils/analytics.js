@@ -19,8 +19,8 @@
  * because queries never appear in a Truegle URL path we report.
  *
  * INERT BY DEFAULT
- * With no VITE_CF_BEACON_TOKEN set, this function returns immediately and no
- * script is ever requested — dev builds and forks stay completely dark. The
+ * Away from truegle.info with no VITE_CF_BEACON_TOKEN set, no script is ever
+ * requested — dev builds and forks stay completely dark. The
  * beacon also honours Do Not Track and Global Privacy Control, which is
  * stricter than Cloudflare requires: a visitor who has asked not to be measured
  * is not measured, even though the beacon collects nothing personal.
@@ -43,7 +43,10 @@ function optedOut() {
 }
 
 export function initAnalytics() {
-  const token = import.meta.env.VITE_CF_BEACON_TOKEN;
+  // The site token is public (it ships in the page). Only the real site falls back to it,
+  // so dev builds and forks stay dark.
+  const token = import.meta.env.VITE_CF_BEACON_TOKEN
+    || (window.location.hostname === 'truegle.info' ? '06bda9fe17a948eaba1703b5e5b9414d' : '');
   if (!token) return false;          // not configured — stay dark
   if (optedOut()) return false;      // DNT / GPC — respect it
   if (document.querySelector(`script[src="${BEACON_SRC}"]`)) return false;

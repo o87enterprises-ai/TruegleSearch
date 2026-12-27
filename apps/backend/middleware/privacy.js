@@ -102,13 +102,6 @@ const noTrackMiddleware = (req, res, next) => {
   res.setHeader('Tk', 'N'); // Tracking Status: Not tracking
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
-  // Remove any tracking-related cookies from request
-  // (In case third-party scripts try to set them)
-  res.setHeader(
-    'Set-Cookie',
-    '_truegle_no_track=1; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'
-  );
-
   next();
 };
 

@@ -80,6 +80,7 @@ const CreatorsPage = lazy(() => import('./pages/CreatorsPage'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 const About = lazy(() => import('./pages/About'));
+const Transparency = lazy(() => import('./pages/Transparency'));
 const PrivacyResourceHub = lazy(() => import('./pages/PrivacyResourceHub'));
 const Developers = lazy(() => import('./pages/Developers'));
 const Blog = lazy(() => import('./pages/Blog'));
@@ -449,6 +450,7 @@ const AppContent = () => {
         {/* Legal / Info Pages (required for OAuth publishing + AdSense) */}
         <Route path="/privacy" element={<RouteBoundary><PrivacyPolicy /></RouteBoundary>} />
         <Route path="/terms" element={<RouteBoundary><TermsOfService /></RouteBoundary>} />
+        <Route path="/transparency" element={<RouteBoundary><Transparency /></RouteBoundary>} />
         <Route path="/about" element={<RouteBoundary><About /></RouteBoundary>} />
         {/* Content-hub pillar page (privacy + OSINT) */}
         <Route path="/privacy-resource-hub" element={<RouteBoundary><PrivacyResourceHub /></RouteBoundary>} />

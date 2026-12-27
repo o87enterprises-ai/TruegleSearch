@@ -552,7 +552,17 @@ function videoSitemapResponse() {
   });
 }
 
+// Cloudflare adds its analytics beacon to the HTML, which ignores Do Not Track and
+// Global Privacy Control. Take that tag out; the app loads the beacon itself
+// (src/utils/analytics.js) and only when neither signal is on.
 export async function onRequest(context) {
+  const response = await handle(context);
+  if (typeof HTMLRewriter === 'undefined') return response;
+  if (!(response.headers.get('content-type') || '').includes('text/html')) return response;
+  return new HTMLRewriter().on('script[data-cf-beacon]', { element: (el) => el.remove() }).transform(response);
+}
+
+async function handle(context) {
   const { request, next, env } = context;
 
   // Only process GET/HEAD — skip POST, preflight, etc.

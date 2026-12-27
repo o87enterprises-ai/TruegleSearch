@@ -314,8 +314,8 @@ const SettingsPage = () => {
                     the server leg was gated behind a login so most visitors
                     never got it. Both are real now — hence the last clause. */}
                 <p className="text-sm text-white/60">
-                  Wipe local storage, session data, and cached results, plus server-side
-                  ephemeral logs. No account needed.
+                  Wipe local storage, session data, and cached results from this device.
+                  No account needed.
                 </p>
               </div>
               <NuclearOptionButton token={localStorage.getItem('truegle_token')} />
