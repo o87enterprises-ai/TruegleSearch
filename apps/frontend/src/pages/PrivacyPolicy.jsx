@@ -199,8 +199,9 @@ const PrivacyPolicy = () => (
         </li>
         <li>
           <strong>Services your browser contacts directly</strong>, which therefore see your IP
-          address: Google Fonts (on page load); map providers such as OpenStreetMap, which also
-          receive the area you view and any place or route you look up on the map; and, only if
+          address: Google Fonts (on page load); map providers such as OpenStreetMap (some pages
+          load map images as soon as they open), which also receive the area you view and any
+          place or route you look up on the map; and, only if
           you run an email check, Gravatar (a hash of the address) and XposedOrNot (the address).
         </li>
         <li>
