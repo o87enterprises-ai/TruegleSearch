@@ -5,21 +5,43 @@ import CreatorChips from './CreatorChips';
 import VibesToggle from './VibesToggle';
 import FeedFilters from './FeedFilters';
 
-// The landing frame's pill rows — tabs, Top's server pills + Shuffle, the
-// fallback note, and the Creators tab's creator chips — rendered from a
-// useFeedTabs() result. Used by LandingFeedFrame AND /feed Home.
-// `networks` draws Top/Socials' one-network pills: the landing frame has them,
-// /feed does not (its Servers list does that job).
-// `wrap` puts everything under the tab pills somewhere else (the landing's
-// retracted menu), leaving the tabs on the page.
-export default function FeedPills({ t, dataPrefix = 'feed', networks = true, wrap = null }) {
+// The landing frame's and /feed Home's controls, from one useFeedTabs() result:
+// the tab pills (FeedTabs), then everything else — network pills, Vibes, Shuffle,
+// filters and creator chips. `wrap` puts that second part into a menu;
+// `tabs={false}` leaves the tabs to the caller, which draws FeedTabs itself.
+export function FeedTabs({ t }) {
   const accent = MODE_COLORS.yellow;
+  return (
+      <div role="tablist" aria-label="Feed category" className="flex gap-1 mb-2 px-1 overflow-x-auto sm:flex-wrap">
+        {t.tabs.map((x) => {
+          const active = x.id === t.tab;
+          return (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              data-landing-feed-tab={x.id}
+              data-feed-tab={x.id}
+              onClick={() => t.setTab(x.id)}
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors border ${active ? 'text-black' : 'text-white/60 hover:text-white border-white/10'}`}
+              style={active ? { background: accent, borderColor: accent } : undefined}
+            >
+              {x.label}
+            </button>
+          );
+        })}
+      </div>
+  );
+}
+
+export default function FeedPills({ t, dataPrefix = 'feed', tabs = true, wrap = null }) {
   const rest = (
     <>
       {t.lead && (
         <div aria-label="Server" className="flex gap-1 mb-2 px-1 overflow-x-auto sm:flex-wrap items-center">
           <VibesToggle on={t.vibesOn} onChange={t.setVibesOn} locked={t.lockVibes} />
-          {networks && ['all', ...TOP_SERVER_IDS].map((id) => {
+          {['all', ...TOP_SERVER_IDS].map((id) => {
             const active = id === t.server;
             return (
               <button
@@ -55,26 +77,7 @@ export default function FeedPills({ t, dataPrefix = 'feed', networks = true, wra
   );
   return (
     <>
-      <div role="tablist" aria-label="Feed category" className="flex gap-1 mb-2 px-1 overflow-x-auto sm:flex-wrap">
-        {t.tabs.map((x) => {
-          const active = x.id === t.tab;
-          return (
-            <button
-              key={x.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              data-landing-feed-tab={x.id}
-              data-feed-tab={x.id}
-              onClick={() => t.setTab(x.id)}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors border ${active ? 'text-black' : 'text-white/60 hover:text-white border-white/10'}`}
-              style={active ? { background: accent, borderColor: accent } : undefined}
-            >
-              {x.label}
-            </button>
-          );
-        })}
-      </div>
+      {tabs && <FeedTabs t={t} />}
       {wrap ? wrap(rest) : rest}
       {t.usingFallback && (
         <p data-landing-feed-fallback="" className="text-[11px] text-white/40 mb-1 px-1">

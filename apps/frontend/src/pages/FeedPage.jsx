@@ -18,7 +18,8 @@ import { useSocialFeed } from '../hooks/useSocialFeed';
 import CreatorChips from '../components/feed/CreatorChips';
 import FeedFilters from '../components/feed/FeedFilters';
 import { DEFAULT_FEED_FILTERS } from '../utils/feedFilters';
-import FeedPills from '../components/feed/FeedPills';
+import FeedPills, { FeedTabs } from '../components/feed/FeedPills';
+import { NETWORK_LABELS } from '../hooks/useFeedTabs';
 import FeedMenu from '../components/feed/FeedMenu';
 import VibesToggle from '../components/feed/VibesToggle';
 import { useFeedTabs } from '../hooks/useFeedTabs';
@@ -249,7 +250,9 @@ export default function FeedPage() {
 
   // Every feed control, behind the one Filters button above the search bar.
   const viewLabel = openCategory?.label
-    || (view === 'browse' ? 'Browse' : homeTabs ? tabs.tabs.find((x) => x.id === tabs.tab)?.label : 'Search');
+    || (view === 'browse' ? 'Browse' : homeTabs
+      ? [tabs.tabs.find((x) => x.id === tabs.tab)?.label, tabs.lead && NETWORK_LABELS[tabs.server]].filter(Boolean).join(' · ')
+      : 'Search');
   const menu = (
     <FeedMenu summary={viewLabel}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -269,7 +272,7 @@ export default function FeedPage() {
         </div>
       </div>
       {view !== 'browse' && (homeTabs
-        ? <FeedPills t={tabs} networks={false} />
+        ? <FeedPills t={tabs} tabs={false} />
         : isCreators
           ? <CreatorChips category={creatorCategory} value={creator} onChange={setCreator} kind={kind} onKind={setKind} filtersSlot={<FeedFilters filters={filters} onChange={setFilters} />} />
           : <FeedFilters filters={filters} onChange={setFilters} />)}
@@ -371,6 +374,8 @@ export default function FeedPage() {
           })}
         </div>
       </div>
+
+      {homeTabs && <div className="max-w-4xl mx-auto"><FeedTabs t={tabs} /></div>}
 
       {/* Which category is open, and the way back. Back goes to the rows rather
           than to Home: you arrived from Browse, so that is where returning
