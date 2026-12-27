@@ -251,14 +251,18 @@ function spreadByChannel(items, seed = Math.floor(Date.now() / 3600000)) {
 // `creatorSlug`, when it names a roster member, isolates that one creator:
 // only their channel is fetched, so the feed is entirely theirs and pages
 // properly. An unknown slug falls back to the whole roster rather than an
-// empty feed.
+// empty feed. `cat:<category>` isolates every creator tagged with it (the
+// Feed's Reactions / Spirituality / Science / Comedy rows).
 // Date presets for the Creators "when" filter. Anything else means "any time".
 const SINCE_MS = { hour: 36e5, day: 864e5, week: 7 * 864e5, month: 30 * 864e5, year: 365 * 864e5 };
 
 async function fetchCreatorsFeed(query, limit = 20, cursor, creatorSlug, kind = 'all', since = 'any', order = 'mix') {
   const window = SINCE_MS[since] || 0;
   const cutoff = window ? Date.now() - window : 0;
-  const only = creatorSlug ? roster.filter((c) => c.slug === String(creatorSlug)) : [];
+  const want = String(creatorSlug || '');
+  const only = want.startsWith('cat:')
+    ? roster.filter((c) => c.categories?.includes(want.slice(4)))
+    : roster.filter((c) => c.slug === want);
   const settled = await Promise.allSettled(
     (only.length ? only : roster).map((c) => getChannelVideos(c.channelId).then((r) => ({ creator: c, videos: r.videos }))),
   );

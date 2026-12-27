@@ -109,6 +109,14 @@ export const CATEGORIES = [
     // row is the roster's own latest uploads, not a query against it.
     platforms: ['creators'],
   },
+  // The roster, by subject. `creatorCategory` narrows the creators source to the
+  // channels tagged with it (`categories` in content/creators.js).
+  ...[
+    ['reactions', 'Reactions', 'Creators reacting to what is going around'],
+    ['spirituality', 'Spirituality', 'Faith, meaning and the inner life'],
+    ['science', 'Science', 'Space, nature and how things work'],
+    ['comedy', 'Comedy', 'Comic relief'],
+  ].map(([id, label, blurb]) => ({ id, label, blurb, platforms: ['creators'], creatorCategory: id })),
 ];
 
 export const categoryById = (id) => CATEGORIES.find((c) => c.id === id) || null;
