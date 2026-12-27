@@ -59,8 +59,11 @@ function viaCloudflare(req) {
  * Origin lock: with ORIGIN_KEY set, only requests carrying it are served, so
  * truegle-backend.onrender.com cannot be used to walk round our Cloudflare zone.
  * A Cloudflare Transform Rule adds X-Origin-Key and X-Client-IP (ip.src). Unset
- * (the default) this does nothing. /api/health stays open for Render's check.
+ * (the default) this does nothing. /api/health stays open for Render's check,
+ * and the backup Worker's endpoint because it refuses without CRON_SECRET.
  */
+const OPEN_PATHS = new Set(['/api/health', '/api/cron/db-backup']);
+
 function originLock(req, res, next) {
   const key = process.env.ORIGIN_KEY;
   const sent = req.headers['x-origin-key'];
@@ -72,7 +75,7 @@ function originLock(req, res, next) {
   const a = Buffer.from(String(sent || ''));
   const b = Buffer.from(key);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    return req.path === '/api/health' ? next() : res.status(403).json({ error: 'Forbidden' });
+    return OPEN_PATHS.has(req.path) ? next() : res.status(403).json({ error: 'Forbidden' });
   }
   // Behind two Cloudflare layers CF-Connecting-IP may be our own edge; the rule's
   // header is the visitor, and getClientIp reads CF-Connecting-IP.

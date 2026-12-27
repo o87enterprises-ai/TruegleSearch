@@ -20,6 +20,8 @@ describe('originLock', () => {
     expect((await request(app).get('/api/search')).status).toBe(403);
     expect((await request(app).get('/api/search').set('X-Origin-Key', 'wrong-key')).status).toBe(403);
     expect((await request(app).get('/api/health')).status).toBe(200);
+    expect((await request(app).get('/api/cron/db-backup')).status).toBe(200);
+    expect((await request(app).get('/api/cron/refresh-top-feed')).status).toBe(403);
   });
 
   it('with the key, takes the visitor address and hides the key', async () => {
