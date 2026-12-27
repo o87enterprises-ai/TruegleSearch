@@ -5,6 +5,8 @@ const { getClientIp } = require('./botDetection');
  * General rate limiter for all API endpoints
  */
 const generalLimiter = rateLimit({
+  // By visitor: req.ip is the Cloudflare edge, shared by many people.
+  keyGenerator: (req) => getClientIp(req),
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 500, // Increased limit for map-heavy usage
   message: {
@@ -98,6 +100,7 @@ const suspiciousBotLimiter = rateLimit({
  * Authentication rate limiter to prevent brute force attacks
  */
 const authLimiter = rateLimit({
+  keyGenerator: (req) => getClientIp(req),
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 5, // limit each IP to 5 login attempts per windowMs
   message: {
@@ -126,30 +129,23 @@ const apiKeyLimiter = rateLimit({
  * Custom search rate limiting middleware
  * Applies different limits based on user status
  */
-const rateLimitSearch = (req, res, next) => {
-  // Apply different limits based on user status
-  if (req.user && req.user.role === 'premium') {
-    // Premium users get higher limits
-    req.rateLimit = {
-      windowMs: 1 * 60 * 1000,
-      max: 60, // 60 requests per minute for premium users
-    };
-  } else if (req.user && req.user.isAuthenticated) {
-    // Authenticated regular users
-    req.rateLimit = {
-      windowMs: 1 * 60 * 1000,
-      max: 30, // 30 requests per minute
-    };
-  } else {
-    // Guest users
-    req.rateLimit = {
-      windowMs: 1 * 60 * 1000,
-      max: 10, // 10 requests per minute for guests
-    };
-  }
-
-  next();
+const PER_MINUTE = { premium: 60, user: 45, guest: 30 };
+const tierOf = (req) => {
+  if (req.user?.role === 'premium') return 'premium';
+  return req.user?.isAuthenticated ? 'user' : 'guest';
 };
+const rateLimitSearch = rateLimit({
+  windowMs: 60 * 1000,
+  max: (req) => PER_MINUTE[tierOf(req)],
+  standardHeaders: true,
+  legacyHeaders: false,
+  // Per visitor AND per route, so one feature does not eat another's allowance.
+  keyGenerator: (req) => `${req.user?.userId || getClientIp(req)}:${req.baseUrl}${req.route?.path || req.path}`,
+  message: {
+    error: 'Rate limit exceeded',
+    message: 'Too many requests. Please wait a minute and try again.',
+  },
+});
 
 /**
  * Rate limit by user tier
@@ -181,6 +177,7 @@ const tieredLimiter = (tier = 'free') => {
  * Rate limiter for maps and radar endpoints
  */
 const mapsLimiter = rateLimit({
+  keyGenerator: (req) => getClientIp(req),
   windowMs: 1 * 60 * 1000, // 1 minute
   max: 120, // 120 requests per minute
   message: {

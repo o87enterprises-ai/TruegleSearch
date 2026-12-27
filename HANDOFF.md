@@ -28,6 +28,22 @@ The app compares its version with the **latest GitHub release**. `ship-apk.ps1` 
 ## 2. Open tasks
 The o87Dev dashboard (project Truegle) is the task list; this section holds the detail.
 
+### ▶ Start here next session (from 2026-12-27): guide the owner through these
+**How:** 2-3 steps at a time. Give the link AND the full click path, say what the page should show, and wait for the owner to confirm before the next step. No step that assumes they can find it themselves. Claude cannot drive their browser from a cloud session.
+
+Cloudflare (dashboard paths are from Cloudflare's docs, not yet seen in this account; account ID `1052be08b0c9382768667a9254936f9c`):
+1. **Web Analytics injection.** Open https://dash.cloudflare.com/?to=/:account/web-analytics → sign in → pick the account → find the `truegle.info` card → **Manage site** → choose **Enable with JS Snippet installation** → **Update**. Do NOT choose Disable (the app loads its own copy). Check the next day that visits still show up.
+2. **Network Error Logging.** https://dash.cloudflare.com/?to=/:account/home → click `truegle.info` → left sidebar **Network** → **Network Error Logging** → switch **Off**. Verify from a session: `curl -sI https://truegle.info/` should show no `nel:` header (cached up to 7 days in browsers).
+3. **Global API Key.** Profile icon (top right) → **Settings** → **User settings** → **API credentials** → **API keys** → **View** next to Global API Key (https://dash.cloudflare.com/?to=/:account/settings/profile/api-keys). One key per user, already full access. **Change** replaces it and breaks anything using the old one. The stored key was rejected on 2026-12-27 (code 9103): also check the login email on the profile page.
+4. **Save it for the projects.** Claude Code on the web → a session's environment menu (title bar) → **Edit** → set `CLOUDFLARE_GLOBAL_TOKEN`. Once per environment (the `Truegle` one also covers `optimo-dash`); new sessions pick it up. Never paste the key in chat.
+
+Also owner-only:
+5. GitHub repo → **Settings** → **Advanced Security** (or "Code security") → enable **Private vulnerability reporting**.
+6. Windows: `C:\Users\there\android-build\ship-apk.ps1` (`-Check` first) for the 2026-12-27 web changes.
+7. Phone: check the new Filters menu on `/feed` and the landing feed.
+
+For Claude: security review not yet done for social/creator routes, maps, Cloudflare functions, dependencies, Android and desktop. Watch for "Too many requests" reports after the new per-route limits (`middleware/rateLimit.js`).
+
 ### A. Owner-only (needs the laptop, a browser, or an account login)
 1. **Phone check of 0.3.15:** update notice appears, lock button works with controls hidden, no Viral option, "Add to Obtainium" adds the app.
 2. **Decide on Android developer verification** (section 1).

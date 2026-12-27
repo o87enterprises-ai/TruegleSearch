@@ -88,7 +88,7 @@ router.get('/validate', async (req, res) => {
 
     // Check denylist
     const tokenDenylist = require('../services/tokenDenylist');
-    if (tokenDenylist.isRevoked(token)) {
+    if (await tokenDenylist.isRevoked(token)) {
       return res.status(401).json({
         error: 'Unauthorized',
         message: 'This session has been logged out',
@@ -147,12 +147,12 @@ router.get('/validate', async (req, res) => {
  * @desc    Logout user and revoke JWT token
  * @access  Private
  */
-router.post('/logout', (req, res) => {
+router.post('/logout', async (req, res) => {
   const tokenDenylist = require('../services/tokenDenylist');
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.split(' ')[1];
-    tokenDenylist.add(token);
+    await tokenDenylist.add(token);
   }
   res.json({
     success: true,
