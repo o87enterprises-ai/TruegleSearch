@@ -535,7 +535,7 @@ export function FeedList({ feed, searching = false, autoPlayUrl = '', loadingNot
           claim the data cannot support. A search is not "popular right now",
           so it says what it is instead. */}
       <p className="text-white/30 text-[11px] mb-3">
-        {searching ? 'Public posts matching your search.' : 'Popular right now.'} For your own accounts, connect them under Filters → Servers.
+        {searching ? 'Public posts matching your search.' : 'Popular right now.'} For your own accounts, connect them on the Feed page, under Filters → Servers.
       </p>
 
       <div className="space-y-3">
