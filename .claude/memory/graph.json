@@ -3789,6 +3789,15 @@
         "status": "open",
         "ts": "2026-12-26",
         "created": "2026-12-26"
+      },
+      "cloudflare-dashboard-followups": {
+        "Id": "cloudflare-dashboard-followups",
+        "Type": "thread",
+        "Label": "Cloudflare dashboard follow-ups (2026-12-27)",
+        "body": "Owner does these with guidance next session: see HANDOFF.md section 2, Start here.",
+        "status": "open",
+        "ts": "2026-12-27",
+        "created": "2026-12-27"
       }
     },
     "entity": {
