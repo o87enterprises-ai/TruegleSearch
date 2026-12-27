@@ -243,6 +243,27 @@ export const CREATORS = [
     avatar: null, refCode: 'dry-bar-comedy', featured: false,
     socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@drybarcomedy' }],
   },
+  {
+    slug: 'kenny-vs-spenny', name: 'Kenny vs. Spenny', tagline: '',
+    channelId: 'UCDbtWmkS6hyey4IBE1kaqrQ',
+    channelUrl: 'https://www.youtube.com/@KennyHotz',
+    avatar: null, refCode: 'kenny-vs-spenny', featured: false,
+    socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@KennyHotz' }],
+  },
+  {
+    slug: 'trailer-park-boys', name: 'Trailer Park Boys', tagline: '',
+    channelId: 'UCvW9uSNy6Lytcnib1CdXrow',
+    channelUrl: 'https://www.youtube.com/@trailerparkboys',
+    avatar: null, refCode: 'trailer-park-boys', featured: false,
+    socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@trailerparkboys' }],
+  },
+  {
+    slug: 'kill-tony', name: 'Kill Tony', tagline: '',
+    channelId: 'UCwzCMiicL-hBUzyjWiJaseg',
+    channelUrl: 'https://www.youtube.com/@KillTony',
+    avatar: null, refCode: 'kill-tony', featured: false,
+    socials: [{ label: 'YouTube', url: 'https://www.youtube.com/@KillTony' }],
+  },
 ];
 
 export const getCreator = (slug) => CREATORS.find((c) => c.slug === slug) || null;

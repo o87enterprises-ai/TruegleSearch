@@ -49,4 +49,7 @@ module.exports = [
   { slug: 'almost-friday-tv', name: 'Almost Friday TV', channelId: 'UCCgK6peZI5-FKDCWzMIFk2A' },
   { slug: 'dont-tell-comedy', name: "Don't Tell Comedy", channelId: 'UC7MgijK9WL_EqCo1juUERwg' },
   { slug: 'dry-bar-comedy', name: 'Dry Bar Comedy', channelId: 'UCvlVuntLjdURVD3b3Hx7kxw' },
+  { slug: 'kenny-vs-spenny', name: 'Kenny vs. Spenny', channelId: 'UCDbtWmkS6hyey4IBE1kaqrQ' },
+  { slug: 'trailer-park-boys', name: 'Trailer Park Boys', channelId: 'UCvW9uSNy6Lytcnib1CdXrow' },
+  { slug: 'kill-tony', name: 'Kill Tony', channelId: 'UCwzCMiicL-hBUzyjWiJaseg' },
 ];
