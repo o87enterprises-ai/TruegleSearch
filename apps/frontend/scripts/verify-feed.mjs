@@ -23,6 +23,7 @@
  *
  * Run it:  npm run feed:test
  */
+import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -51,7 +52,7 @@ writeFileSync(shim, [
 // it its own copy of the module-level Set, so forgetSeen() would clear a ledger
 // nothing under test is reading — and every "fresh ledger" measurement would
 // silently be a measurement of a full one. (That mistake was made once here.)
-const src = (p) => resolve(process.cwd(), p);
+const src = (p) => resolve(process.cwd(), p).replace(/\\/g, '/'); // Windows: backslashes are string escapes
 const entry = join(dir, 'entry.js');
 writeFileSync(entry, [
   `export { useUpNext } from '${src('src/hooks/useUpNext.js')}';`,
@@ -101,7 +102,7 @@ globalThis.fetch = async (url, opts) => {
   return { ok: false, json: async () => null };
 };
 
-const { useUpNext, forgetSeen, seenCount } = await import(out);
+const { useUpNext, forgetSeen, seenCount } = await import(pathToFileURL(out).href);
 const hook = useUpNext();
 const CURRENT = {
   kind: 'youtube',

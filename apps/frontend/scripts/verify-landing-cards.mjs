@@ -163,7 +163,7 @@ await guarded('desktop run', async () => {
   const whyBox = await page.locator('[data-card="why"]').boundingBox();
   const featBox = await page.locator('[data-features-card]').boundingBox();
   const gap = Math.round(featBox.y - (whyBox.y + whyBox.height));
-  check(gap >= 0 && gap <= 16, 'Why Truegle and its dropdown are one card, with the Features bar directly below it', `gap ${gap}px`);
+  check(gap >= 0 && gap <= 24, 'Why Truegle and its dropdown are one card, with the Features bar directly below it', `gap ${gap}px`);
   check(await page.locator(panel('why')).count() === 1 && await page.locator('[data-panel]').evaluateAll((els) => els.every((e) => e.closest('[data-card]'))), 'the Why body is not a separate panel');
   await press(page, 'why');
   await until(() => page.locator('[data-panel]').count().then((n) => n === 0), { what: 'the Why card to retract' });

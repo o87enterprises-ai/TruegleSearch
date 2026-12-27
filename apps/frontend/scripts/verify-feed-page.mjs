@@ -166,7 +166,7 @@ const ctx1 = await makeContext();
 const page = await ctx1.newPage();
 page.on('pageerror', (e) => errs.push(`${e.message} @ ${(e.stack || '').split('\n').slice(1, 4).join(' <- ')}`));
 
-const geometry = async (p) => p.evaluate(() => {
+const geometry = async (p) => p.waitForSelector('.max-w-7xl').then(() => p.evaluate(() => {
   const box = (sel) => {
     const el = document.querySelector(sel);
     if (!el) return null;
@@ -179,7 +179,7 @@ const geometry = async (p) => p.evaluate(() => {
     inner: box('.max-w-4xl'),
     shell: !!document.querySelector('.relative.z-10.min-h-screen'),
   };
-});
+}));
 
 await openApp(page, `${BASE}/search`);
 const searchGeo = await geometry(page);
@@ -350,6 +350,7 @@ check(calls.filter((c) => c.path === '/api/social/feed').length === 0,
 // provider that is shut now, but the rule is the rule whichever way round it is.
 calls.length = 0;
 await page.fill('textarea', 'raspberry pi');
+  await page.waitForTimeout(500); // the box's onChange is a transition; let the page take the text
 await page.keyboard.press('Enter');
 await until(() => calls.some((c) => c.path === '/api/social/feed' && c.body?.query === 'raspberry pi'),
   { what: 'the typed query to reach the feed' });
@@ -474,6 +475,7 @@ calls.length = 0;
 await openApp(clean, `${BASE}/feed`);
 await until(() => calls.some((c) => c.path === '/api/social/feed'),
   { what: 'the fresh browser to ask for a feed on its own' }).catch(() => {});
+  await clean.waitForSelector('[data-feed-state]', { state: 'attached' }).catch(() => {});
 const freshCalls = [...calls];
 check(await clean.locator('[data-feed-state="connected"]').count() > 0,
   'a browser that has connected nothing still lands on a feed, not a gate');

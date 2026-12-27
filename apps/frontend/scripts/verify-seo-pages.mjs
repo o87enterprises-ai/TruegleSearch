@@ -117,7 +117,7 @@ for (const [path, re] of Object.entries(SURFACES)) {
 // ── every creator page ─────────────────────────────────────────────────────
 for (const c of CREATORS) {
   const html = await fetchAs(`/creator/${c.slug}`);
-  const good = title(html)?.startsWith(c.name) && canon(html).length === 1 && canon(html)[0] === `https://truegle.info/creator/${c.slug}`;
+  const good = title(html)?.replace(/&#39;/g, "'").replace(/&amp;/g, '&').startsWith(c.name) && canon(html).length === 1 && canon(html)[0] === `https://truegle.info/creator/${c.slug}`;
   ok(good, `/creator/${c.slug}: own title + self canonical`, title(html));
   previewPicture(html, `/creator/${c.slug}`);
 }

@@ -22,6 +22,7 @@
  *
  * Run it:  npm run player:test
  */
+import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -204,13 +205,13 @@ const dir = mkdtempSync(join(tmpdir(), 'truegle-player-'));
 const outfile = join(dir, 'reloaded.mjs');
 await build({
   stdin: {
-    contents: `export * from '${join(process.cwd(), 'src/utils/seen.js')}';`,
+    contents: `export * from '${join(process.cwd(), 'src/utils/seen.js').replace(/\\/g, '/')}';`,
     resolveDir: process.cwd(),
     loader: 'js',
   },
   bundle: true, format: 'esm', platform: 'node', outfile, logLevel: 'error',
 });
-const reloaded = await import(outfile);
+const reloaded = await import(pathToFileURL(outfile).href);
 check(reloaded.hasSeen(yt('bulk699')), 'AFTER A RELOAD the feed still knows what it has shown you');
 check(!reloaded.hasSeen(yt('never-shown')), 'and has not invented anything it has not');
 check(reloaded.seenCount() === seenCount(), 'the whole ledger came back', `${reloaded.seenCount()} vs ${seenCount()}`);

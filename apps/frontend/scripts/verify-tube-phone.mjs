@@ -12,7 +12,7 @@
  *
  * Pinned:
  *   - nothing playing: after the search the player's result cards are ON SCREEN
- *   - something playing: the results list is ON SCREEN
+ *   - something playing: the results are on the page and the clip stays loaded
  *   - after a pick the Tube bar still holds the query, the page results stay
  *   - popped out on a phone: full width, below ☰/←, nothing covering its header
  *
@@ -113,11 +113,13 @@ const search = async (page, bar) => {
 {
   const { ctx, page, errs, bar } = await open({ playing: true });
   await search(page, bar);
-  await until(async () => (await onScreen(page, '[data-player-results]')) > 0, { what: 'the results list on screen', timeout: 6000 }).catch(() => {});
-  const list = await onScreen(page, '[data-player-results]');
-  check(list > 0, 'something playing: after the search the player\'s results list is ON SCREEN', `${list}`);
-  const rows = await page.getByText(`${QUERY} video 0`).count();
-  check(rows > 0, '…holding the videos for the query');
+  // Inline, results live in the page below the player, not in a list dropping
+  // out of it (the drop-down is full screen only, 2026-11-19).
+  const hits = page.locator(`[aria-label^="Play ${QUERY} video"], :text("${QUERY} video 0")`);
+  await until(async () => (await hits.count()) > 0, { what: 'results for the query', timeout: 6000 }).catch(() => {});
+  if (await hits.count()) await hits.first().scrollIntoViewIfNeeded();
+  check(await hits.count() > 0 && await hits.first().isVisible(), 'something playing: after the search the videos for the query are on the page', `${await hits.count()}`);
+  check(await page.locator('iframe[src*="youtube"]').count() > 0, '…and the clip that was playing is still loaded');
   check(errs.length === 0, 'nothing threw (something playing)', errs.join(' | ') || 'clean');
   await ctx.close();
 }
