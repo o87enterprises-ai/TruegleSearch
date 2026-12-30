@@ -8,3 +8,7 @@ workers_dev = false
 [triggers]
 # The route only acts in the 6 AM Pacific hour, so both UTC times are safe (DST).
 crons = ["0 13 * * *", "0 14 * * *"]
+
+# Keeps each run's log (status of the refresh call) on Cloudflare. Free at this volume.
+[observability]
+enabled = true
