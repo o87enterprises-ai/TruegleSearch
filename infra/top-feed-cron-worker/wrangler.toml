@@ -1,0 +1,10 @@
+# Free replacement for .github/workflows/cron-top-feed.yml (GitHub Actions is billing-locked).
+# Deploy: npx wrangler deploy ; then: npx wrangler secret put CRON_SECRET  (paste the same value Render uses)
+name = "truegle-top-feed-cron"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[triggers]
+# The route only acts in the 6 AM Pacific hour, so both UTC times are safe (DST).
+crons = ["0 13 * * *", "0 14 * * *"]
