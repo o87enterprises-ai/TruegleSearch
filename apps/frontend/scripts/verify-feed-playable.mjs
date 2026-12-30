@@ -88,7 +88,8 @@ async function centerOn(locator) {
   await new Promise((r) => { setTimeout(r, 500); });
 }
 
-const ctx = await testContext(browser);
+// Autoplay is off under reduced motion (the test default), so ask for motion here.
+const ctx = await testContext(browser, { reducedMotion: 'no-preference' });
 await ctx.route(/^https?:\/\/[^/]+\/api\//, async (route) => {
   const url = new URL(route.request().url());
   if (url.pathname === '/api/social/feed') {
@@ -153,17 +154,21 @@ check(wrapCount === 1, 'the GitHub post does NOT — one wrapper, not two', `${w
 check(await page.locator('a[href="https://github.com/example/repo"]').count() === 1,
   'the GitHub card is still a plain outbound link');
 
-// ── zero iframes, ever, in a feed card — the core invariant ─────────────────
-check(await page.locator('[data-feed-card-wrap] iframe').count() === 0,
-  'a playable card renders no iframe merely by being on screen');
-
-// ── centering the playable card gives it the center play button ────────────
+// ── the centred card plays IN PLACE, muted, with no player ──────────────────
+const inline = '[data-feed-card-wrap="youtube"] [data-feed-inline] iframe';
 await centerOn(page.locator('[data-feed-card-wrap="youtube"]'));
-await until(() => page.locator('[data-feed-action="play-center"]').count().then((n) => n === 1),
-  { what: 'the centered playable card to show its play button' });
-check(true, 'centering a playable card reveals its center play button');
-check(await page.locator('[data-feed-card-wrap] iframe').count() === 0,
-  '…and STILL no iframe — focus alone is a static overlay, nothing has played yet');
+await until(() => page.locator(inline).count().then((n) => n === 1), { what: 'the centred card to autoplay' });
+const inlineSrc = await page.locator(inline).getAttribute('src');
+check(/autoplay=1/.test(inlineSrc) && /[?&]mute=1/.test(inlineSrc) && /playsinline=1/.test(inlineSrc),
+  'centering a playable card starts it in the card, muted and inline', inlineSrc);
+check(await page.locator('iframe').count() === 1 && await page.locator('[data-mini] iframe').count() === 0,
+  'one iframe on the page, and no player popped out');
+await page.locator('[data-feed-inline-sound]').click();
+check(await page.locator('[data-feed-inline-sound="on"]').count() === 1, 'the sound button turns sound on');
+await page.locator('[data-feed-card-wrap="youtube"] [data-feed-action="play"]').click();
+await page.waitForTimeout(300);
+check(await page.locator(inline).count() === 1 && await page.locator('[data-mini] iframe').count() === 0,
+  'Play now keeps it in the card');
 
 // The GitHub card, centered instead, must never grow a play button — it has
 // none to show, focused or not.
@@ -172,12 +177,15 @@ await page.waitForTimeout(400);
 check(await page.locator('[data-feed-action="play-center"]').count() === 0,
   'the non-playable card never grows a play button, even while it holds focus');
 
+await page.mouse.wheel(0, 1); // a person's scroll: hands playback back to whatever is centred
+await until(() => page.locator('iframe').count().then((n) => n === 0), { what: 'the video to stop once scrolled past' });
+check(true, 'scrolling past a video stops it');
+
 // ── the inline action row (replaced the tap-to-open sheet) ──────────────────
 // Play now / Add to queue / Open link sit on the card itself, always visible —
 // no modal in the way. Open link warns before leaving Truegle's network.
 await centerOn(page.locator('[data-feed-card-wrap="youtube"]'));
-await until(() => page.locator('[data-feed-action="play-center"]').count().then((n) => n === 1),
-  { what: 'the play button to return once re-centered' });
+await until(() => page.locator(inline).count().then((n) => n === 1), { what: 'it to start again once re-centered' });
 check(await page.locator('[data-feed-card-actions]').count() === 0, 'there is no action sheet any more');
 check(await page.locator('[data-feed-card-wrap="youtube"] [data-feed-action="play"]').count() === 1, 'the card shows Play now inline');
 check(await page.locator('[data-feed-card-wrap="youtube"] [data-feed-action="queue"]').count() === 1, '…Add to queue inline');
@@ -190,14 +198,9 @@ await page.keyboard.press('Escape');
 await until(() => page.locator('[data-leaving-privacy-overlay]').count().then((n) => n === 0),
   { what: 'Escape to close the overlay' });
 check(true, 'Escape closes the overlay without leaving');
-check(await page.locator('[data-feed-card-wrap] iframe').count() === 0,
-  '…and nothing has started playing yet');
 
-// ── clicking the center button plays, no sheet, and the card BECOMES the
-//    slot — the one shared iframe docks directly inside it ────────────────
-await until(() => page.locator('[data-feed-action="play-center"]').count().then((n) => n === 1),
-  { what: 'the play button still present after the overlay interactions' });
-await page.click('[data-feed-action="play-center"]');
+// ── Stream is the one that opens the player, and the card goes quiet ────────
+await page.click('[data-feed-card-wrap="youtube"] [data-feed-action="stream"]');
 await until(() => page.locator('[data-feed-card-wrap="youtube"][data-feed-live="yes"]').count().then((n) => n === 1),
   { what: 'the played card to become the live slot' });
 await until(() => page.locator('iframe').count().then((n) => n === 1),
@@ -302,14 +305,14 @@ await page.waitForTimeout(300);
   await until(() => p2.locator('[data-feed-card-wrap="youtube"]').count().then((n) => n === 1),
     { what: 'the Lemmy YouTube card to render as playable' });
 
-  await p2.locator('[data-feed-card-wrap="youtube"] [data-feed-action="play"]').click();
+  await p2.locator('[data-feed-card-wrap="youtube"] [data-feed-action="stream"]').click();
   await until(() => p2.locator('[data-mini] iframe[src*="dQw4w9WgXcQ"]').count().then((n) => n === 1),
     { what: 'the Lemmy post\'s YouTube video to load in the player' }).catch(() => {});
   check(await p2.locator('[data-mini] iframe[src*="dQw4w9WgXcQ"]').count() === 1,
     'Play on a post whose video is in `url` (not the permalink) actually plays it');
   if (await p2.evaluate(() => !!document.fullscreenElement)) await p2.evaluate(() => document.exitFullscreen());
 
-  await p2.locator('[data-feed-card-wrap="video"] [data-feed-action="play"]').click();
+  await p2.locator('[data-feed-card-wrap="video"] [data-feed-action="stream"]').click();
   await until(() => p2.locator('[data-mini] iframe[src*="dQw4w9WgXcQ"]').count().then((n) => n === 1),
     { what: 'the dead file to be skipped', timeout: 8000 }).catch(() => {});
   check(await p2.locator('[data-mini] video').count() === 0

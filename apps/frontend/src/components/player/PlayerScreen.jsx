@@ -23,7 +23,7 @@ export { PLAYER_SANDBOX };
 // enablejsapi=1 (and an origin, which scopes who it will talk to). These are
 // added HERE rather than in the shared source builder so what we store, share
 // and hand to /w stays a plain embed URL.
-function withPlaybackChannel(kind, src, tiktokCard = false) {
+export function withPlaybackChannel(kind, src, tiktokCard = false) {
   // TikTok's player/v1 carries its own autoplay; older saved sources are
   // upgraded from the /embed/v2 card, which could not be controlled.
   // In the Android app TikTok refuses a page on https://localhost, so the frame is

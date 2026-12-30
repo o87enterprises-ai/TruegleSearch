@@ -25,6 +25,7 @@ import VibesToggle from '../components/feed/VibesToggle';
 import { useFeedTabs } from '../hooks/useFeedTabs';
 import { useFeedFocus } from '../hooks/useFeedFocus';
 import { useFeedCursor } from '../hooks/useFeedCursor';
+import { useOnScreen, autoplayOk } from '../hooks/useOnScreen';
 import { usePlayer } from '../context/PlayerContext';
 import { parseSocialQuery } from '../utils/queryIntent';
 import { feedPlaceholderNow, advanceFeedPlaceholder } from '../config/modePlaceholders';
@@ -494,11 +495,25 @@ export function FeedList({ feed, searching = false, autoPlayUrl = '', loadingNot
   // useFeedFocus's own header for why it's a sibling of useFeedAutoplay
   // rather than a reuse of it.
   const { activeIndex, register } = useFeedFocus();
+  // What plays in its card: the centred one, or one tapped since the last scroll.
+  const [picked, setPicked] = useState(null);
+  // A person's own scroll hands it back to the centred card. Listened for as
+  // input, not 'scroll', so scrollIntoView below does not undo the pick.
+  useEffect(() => {
+    const unpick = () => setPicked(null);
+    const events = ['wheel', 'touchmove', 'keydown'];
+    events.forEach((e) => window.addEventListener(e, unpick, { passive: true, capture: true }));
+    return () => events.forEach((e) => window.removeEventListener(e, unpick, { capture: true }));
+  }, []);
+  const inlineIndex = picked ?? activeIndex;
+  // …and only while that card is actually on screen.
+  const { visible, watch } = useOnScreen(inlineIndex);
   // This page's own feed-follow cursor — see useFeedCursor.js. Starting
   // playback on a card also arms this, so a later fullscreen swipe has
   // this feed's own rows to walk rather than falling through to Tube's
   // unrelated discovery.
   const { beginFrom, beginStream } = useFeedCursor(items, { loadMore: feed.loadMore, done, loading });
+  const cardNodes = useRef(new Map());
 
   // "Featured Feeds", on landing — a card there links straight into the full
   // feed with the post it showed already playing, rather than starting a
@@ -509,7 +524,13 @@ export function FeedList({ feed, searching = false, autoPlayUrl = '', loadingNot
   useEffect(() => {
     if (!autoPlayUrl || autoPlayedRef.current || !items.length) return;
     const hit = items.find((it) => (it.permalink || it.url) === autoPlayUrl);
-    if (hit) { autoPlayedRef.current = true; beginFrom(hit); return; }
+    if (hit) {
+      // Bring it to the centre, where it plays in its own card.
+      autoPlayedRef.current = true;
+      setPicked(items.indexOf(hit));
+      cardNodes.current.get(items.indexOf(hit))?.scrollIntoView?.({ block: 'center' });
+      return;
+    }
     // Not in what loaded — the shelf moved on since the card was drawn (news
     // and markets refresh through the day). Play what was asked for anyway, with
     // the shelf lined up behind it, rather than opening the feed and doing
@@ -545,8 +566,9 @@ export function FeedList({ feed, searching = false, autoPlayUrl = '', loadingNot
 
       <div className="space-y-3">
         {items.map((post, idx) => (
-          <div key={post._key} ref={(el) => register(idx, el)}>
-            <FeedCard post={post} focused={idx === activeIndex} onPlay={() => beginFrom(post)} onStream={() => beginStream(post)} nativeShape />
+          <div key={post._key} ref={(el) => { register(idx, el); watch(idx, el); if (el) cardNodes.current.set(idx, el); else cardNodes.current.delete(idx); }}>
+            <FeedCard post={post} focused={idx === activeIndex} onPlay={() => beginFrom(post)} onStream={() => beginStream(post)} nativeShape
+              onInline={() => setPicked(idx)} inlineActive={idx === inlineIndex && visible && (picked === idx || autoplayOk())} />
           </div>
         ))}
       </div>

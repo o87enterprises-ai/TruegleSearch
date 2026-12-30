@@ -67,7 +67,8 @@ export function useFeedFocus() {
     observer.current = io;
     for (const el of nodes.current.values()) io.observe(el);
 
-    window.addEventListener('scroll', schedule, { passive: true });
+    // capture: the landing feed scrolls inside its own frame, and scroll does not bubble.
+    window.addEventListener('scroll', schedule, { passive: true, capture: true });
     window.addEventListener('resize', schedule);
 
     // Start at the top card rather than waiting for one to reach the band —
@@ -81,7 +82,7 @@ export function useFeedFocus() {
       observer.current = null;
       inBand.current.clear();
       cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('scroll', schedule, { capture: true });
       window.removeEventListener('resize', schedule);
     };
     // Runs once per mount. Cards register/unregister into the same Map as the

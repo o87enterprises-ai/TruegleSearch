@@ -68,8 +68,8 @@ for (const [name, opts] of Object.entries(DEVICES)) {
   const tag = `[${name}]`;
 
   await openApp(page, `${BASE}/feed`);
-  await until(() => page.locator('[data-feed-action="play"]').count(), { what: 'a feed card' });
-  await page.locator('[data-feed-action="play"]').first().dispatchEvent('click');
+  await until(() => page.locator('[data-feed-action="stream"]').count(), { what: 'a feed card' });
+  await page.locator('[data-feed-action="stream"]').first().dispatchEvent('click');
   await until(() => page.locator('iframe[src*="youtube"]').count(), { what: 'the player' });
   await page.waitForTimeout(1200);
 

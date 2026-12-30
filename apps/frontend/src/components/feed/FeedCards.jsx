@@ -7,6 +7,7 @@ import LeavingPrivacyOverlay from './LeavingPrivacyOverlay';
 import ExternalSiteWarning from './ExternalSiteWarning';
 import { gatedSite } from '../../utils/externalSites';
 import { postShape, posterFor } from '../../utils/postShape';
+import InlineVideo, { playsInline, wantSound } from './InlineVideo';
 
 // One post, one card, per platform.
 //
@@ -315,11 +316,10 @@ export const MediaPostCard = ({ post, shape, poster }) => {
 // interception — the chrome below only ever activates for a post something
 // in videoEmbed.js actually recognises.
 //
-// NO CARD EVER HOLDS THE PICTURE. Every play/queue action hands off to the
-// one global player (usePlayer / useFeedCursor), so at most one decoder runs
-// and the feed stays a list of fixed-size cards. A card that grew into a
-// player once pushed its own controls off screen and moved its own centre out
-// of focus, stopping the playback it had just started.
+// IN THE FEED LIST THE CARD HOLDS THE PICTURE (owner, 2026-12-30): the centred
+// card plays in place (InlineVideo) and Play / a tap never opens the player.
+// FeedList mounts at most one, so there is still only one decoder. Stream, Add
+// to queue and Browse's strips still hand off to the global player.
 
 /** Pick the right card for a row. Anything without a bespoke card gets the
  *  generic one in its provider's colour — never nothing, because a dropped row
@@ -338,10 +338,10 @@ export const MediaPostCard = ({ post, shape, poster }) => {
  *  swipe through afterwards. Optional: a caller with no cursor of its own
  *  (Browse's horizontal strips) omits it and gets the plain playNow this
  *  always did. */
-export default function FeedCard({ post, focused = false, onPlay, onStream, nativeShape = false }) {
+export default function FeedCard({ post, focused = false, onPlay, onStream, nativeShape = false, onInline, inlineActive = false }) {
   const [leavingOpen, setLeavingOpen] = useState(false);
   const [warnOpen, setWarnOpen] = useState(false);
-  const { current, startFeed, enqueue, requestFullscreen } = usePlayer();
+  const { current, paused, startFeed, enqueue, requestFullscreen, setPaused } = usePlayer();
 
   // Same answer the feed cursor uses — see feedSource in useFeedCursor.js.
   const source = useMemo(() => feedSource(post), [post]);
@@ -391,6 +391,12 @@ export default function FeedCard({ post, focused = false, onPlay, onStream, nati
 
   const link = source.pageUrl;
 
+  // IN-CARD PLAYBACK (FeedList passes `onInline`; Browse's strips do not). The
+  // video takes the picture's place; only Stream and Add to queue use the player.
+  const inline = !!onInline && playsInline(source);
+  // Never talk over something the player is already playing.
+  const showInline = inline && inlineActive && !(current && !paused);
+
   // THIS is the card the player is showing. `pageUrl` is the identity, set to
   // the same `link` here and in useFeedCursor's rows.
   const isLive = current?.pageUrl === link;
@@ -410,6 +416,13 @@ export default function FeedCard({ post, focused = false, onPlay, onStream, nati
   const playCenter = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (inline) {
+      // The person asked for this one: sound on, and whatever the player had going waits.
+      wantSound();
+      if (current && !paused) setPaused(true);
+      onInline();
+      return;
+    }
     // No cursor (Browse's strips): a one-clip feed run, so the queue still
     // goes on standby rather than having a feed clip pushed into it.
     // Full screen only once something is actually starting — an empty
@@ -446,23 +459,40 @@ export default function FeedCard({ post, focused = false, onPlay, onStream, nati
       onClick={playCenter}
       className={`relative transition-transform duration-200 ${focused ? 'z-10 scale-[1.02] shadow-2xl shadow-black/40' : ''}`}
     >
-      {card}
+      {showInline && shape !== 'row' ? (
+        // Same box as the picture it replaces, so nothing in the feed moves.
+        <div
+          className="relative mx-auto overflow-hidden rounded-xl border border-white/10"
+          style={{
+            aspectRatio: shape === 'tall' ? '9 / 16' : '16 / 9',
+            width: shape === 'tall' ? 'min(100%, 340px, calc(78svh * 9 / 16))' : '100%',
+          }}
+        >
+          <InlineVideo key={link} source={source} title={post.title} />
+        </div>
+      ) : card}
+      {showInline && shape !== 'row' && <p className="mt-1.5 text-sm text-white/90 truncate">{post.title}</p>}
+      {showInline && shape === 'row' && (
+        <div className="relative mt-1.5 aspect-video overflow-hidden rounded-xl">
+          <InlineVideo key={link} source={source} title={post.title} />
+        </div>
+      )}
 
       {/* The always-visible badge — playability has to read while scrolling
           past, not only once a card happens to be centered. */}
-      <span
+      {!showInline && <span
         aria-hidden="true"
         className="absolute top-2 right-2 flex items-center justify-center w-6 h-6 rounded-full bg-black/70 backdrop-blur-sm pointer-events-none"
       >
         <Play size={11} className="text-white ml-0.5" fill="currentColor" />
-      </span>
+      </span>}
 
       {/* THE CENTER PLAY BUTTON — only while this card holds focus, and never
           on the card that is already playing. Clicking it skips the sheet
           entirely: "defaults to auto play in app".
 
           Not on the live card: it is already playing. */}
-      {focused && !isLive && (
+      {focused && !isLive && !showInline && (
         <button
           type="button"
           data-feed-action="play-center"
