@@ -74,8 +74,8 @@ const page = await ctx.newPage();
 const errs = []; page.on('pageerror', (e) => errs.push(e.message));
 
 await openApp(page, `${BASE}/feed`);
-await until(() => page.locator('[data-feed-action="play"]').count(), { what: 'a feed card' });
-await page.locator('[data-feed-action="play"]').first().dispatchEvent('click');
+await until(() => page.locator('[data-feed-action="stream"]').count(), { what: 'a feed card' });
+await page.locator('[data-feed-action="stream"]').first().dispatchEvent('click');
 await until(() => page.locator('iframe[src*="tiktok.com"]').count(), { what: 'the TikTok frame' });
 
 const src = await page.locator('iframe[src*="tiktok.com"]').first().getAttribute('src');
@@ -158,8 +158,8 @@ for (const mode of ['error', 'silent', 'stuck']) {
   });
   const p2 = await c2.newPage();
   await openApp(p2, `${BASE}/feed`);
-  await until(() => p2.locator('[data-feed-action="play"]').count(), { what: 'a feed card' });
-  await p2.locator('[data-feed-action="play"]').first().dispatchEvent('click');
+  await until(() => p2.locator('[data-feed-action="stream"]').count(), { what: 'a feed card' });
+  await p2.locator('[data-feed-action="stream"]').first().dispatchEvent('click');
   await until(() => p2.locator('iframe[src*="tiktok.com"]').count(), { what: 'the TikTok frame' });
   const first = await p2.locator('iframe[src*="tiktok.com"]').first().getAttribute('src');
   check(/player\/v1/.test(first), `[${mode}] it tries the controllable player first`, first.slice(0, 60));
@@ -209,8 +209,8 @@ for (const mode of ['error', 'silent', 'stuck']) {
   await c4.route('**/www.tiktok.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: STUBBORN }));
   const p4 = await c4.newPage();
   await openApp(p4, `${BASE}/feed`);
-  await until(() => p4.locator('[data-feed-action="play"]').count(), { what: 'a feed card' });
-  await p4.locator('[data-feed-action="play"]').first().dispatchEvent('click');
+  await until(() => p4.locator('[data-feed-action="stream"]').count(), { what: 'a feed card' });
+  await p4.locator('[data-feed-action="stream"]').first().dispatchEvent('click');
   await until(() => p4.locator('iframe[src*="tiktok.com"]').count(), { what: 'the TikTok frame' });
   await until(() => p4.locator('[data-tiktok-tap-hint]').count(), { what: 'the tap hint', timeout: 6000 }).catch(() => {});
   check(await p4.locator('[data-tiktok-tap-hint]').count() === 1, 'a TikTok the browser would not start says "Tap the video to start it"');

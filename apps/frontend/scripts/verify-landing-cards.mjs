@@ -273,9 +273,10 @@ await guarded('phone run', async () => {
   const u = new URL(page.url());
   check(u.pathname === '/feed' && u.searchParams.get('category') === 'news' && /vidAAAA0000/.test(u.searchParams.get('play') || ''),
     'a news thumbnail opens the Feed\'s News timeline with that clip', page.url().replace(BASE, ''));
-  await until(() => page.locator('[data-mini] iframe').count().then((n) => n === 1), { what: 'the clip to play in the Feed', timeout: 20000 }).catch(() => {});
-  const src = await page.locator('[data-mini] iframe').first().getAttribute('src').catch(() => '');
+  await until(() => page.locator('[data-feed-inline] iframe').count().then((n) => n === 1), { what: 'the clip to play in the Feed', timeout: 20000 }).catch(() => {});
+  const src = await page.locator('[data-feed-inline] iframe').first().getAttribute('src').catch(() => '');
   check(/youtube(-nocookie)?\.com\/embed\/vidAAAA0000/.test(src || ''), '…and it plays there', (src || '').slice(0, 70));
+  check(await page.locator('[data-mini] iframe').count() === 0, '…in its own card, with no player popping out');
   check(errs.length === 0, 'phone: nothing threw', errs.join(' | ') || 'clean');
   await ctx.close();
 });

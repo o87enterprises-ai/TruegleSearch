@@ -2968,6 +2968,14 @@
         "body": "2026-12-27 owner: a plain visit to /tube selects All; Streaming only via its chip. Supersedes the 'Streaming is default' part of streaming-0-3-5. Bumped Android to 0.3.16.",
         "ts": "2026-12-27",
         "created": "2026-12-27"
+      },
+      "feed-inline-player": {
+        "Id": "feed-inline-player",
+        "Type": "decision",
+        "Label": "Feed videos play inside the card",
+        "body": "2026-12-30 owner: feed + landing feed play inline, no popped-out player. Centred card autoplays muted (off under Data Saver / reduced motion), sound remembered per visit. Play/tap stay in card; only Stream and Add to queue use the player. components/feed/InlineVideo.jsx. Not yet checked on a real phone.",
+        "ts": "2026-12-30",
+        "created": "2026-12-30"
       }
     },
     "thread": {
@@ -3768,8 +3776,8 @@
         "Type": "thread",
         "Label": "In-feed autoplay player brainstorm",
         "body": "Owner idea 2026-12-16: separate feed mode, videos autoplay in their own card while scrolling, Facebook-style. Not started. Start from hooks/useFeedAutoplay.js, useFeedFocus.js, FeedCards.jsx. Settle muted/one-at-a-time/which networks inline/TV focus-based playback; short design note first.",
-        "status": "open",
-        "ts": "2026-12-16",
+        "status": "done",
+        "ts": "2026-12-30",
         "created": "2026-12-16"
       },
       "google-fallback-server": {
@@ -5560,5 +5568,5 @@
       }
     }
   },
-  "updated": "2026-12-27"
+  "updated": "2026-12-30"
 }
