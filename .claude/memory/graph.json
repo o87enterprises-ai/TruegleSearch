@@ -3000,6 +3000,14 @@
         "body": "Owner 2026-12-31: must work with NO app on the TV or the phone. truegle.info/tv in a TV's browser = cast screen (TV mode + kept code); phone links by QR (/cast#CODE) or code. Phone = context/CastContext.jsx, TV = components/tv/CastReceiver.jsx, shared = utils/castLink.js, relay = existing encrypted /api/type (second room code+'<' carries TV reports). While casting the phone mounts no media; its player is the remote. Pages are an allow-list (castPage). Test: npm run cast:test.",
         "ts": "2026-12-31",
         "created": "2026-12-31"
+      },
+      "platform-layer-tappable": {
+        "Id": "platform-layer-tappable",
+        "Type": "decision",
+        "Label": "Platform layer stays tappable",
+        "body": "Owner 2026-12-31: posts (Reddit/X/Truth Social), players we cannot command, and clips stuck on a prompt take taps directly, in card and full screen; swipes use the edges there. Playable videos keep our cover. Stream auto-advances video to video (a post gets 15s if landed on); Next/Previous move one feed item. Test: npm run feedstream:test.",
+        "ts": "2026-12-31",
+        "created": "2026-12-31"
       }
     },
     "thread": {

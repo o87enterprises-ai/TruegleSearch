@@ -14,6 +14,8 @@ import { buildPlayerLink } from '../../utils/playerLink';
 import PlayerScreen from './PlayerScreen';
 import { PlayerLoading, PlayerEnded } from './PlayerLoading';
 import TikTokHelp from './TikTokHelp';
+import PostPause from './PostPause';
+import { isPost } from './playerSandbox';
 import TikTokBlockedPanel from './TikTokBlockedPanel';
 import { TIKTOK_AUTO_ADVANCE_MS, TIKTOK_LINKOUT_ADVANCE_MS } from '../../utils/tiktokBlock';
 import PlayerTransport, { PLAY_MODES, PLAY_MODE_LABEL } from './PlayerTransport';
@@ -488,7 +490,7 @@ export default function TrueglePlayer({
     // A saved list outranks everything: it plays in order and ends where it
     // ends. See PlayerContext's `list`.
     if (playingList) { listNext(false); return; }
-    if (followFeed) { feedNext(); return; }
+    if (followFeed) { feedNext(true); return; }
     // ON THE FEED PAGE, AN EXHAUSTED PLAYER GETS OUT OF THE WAY: the queue
     // stays parked and nothing random plays. Repeat-one and loop are explicit
     // instructions to keep playing, so they outrank this.
@@ -1022,6 +1024,18 @@ export default function TrueglePlayer({
   }, []);
   useEffect(() => () => clearTimeout(autoTimer.current), []);
   const clickThrough = manualThrough || autoThrough;
+  // THE PLATFORM'S OWN LAYER IS LIVE (owner, 2026-12-31: a Reddit post behind a
+  // prompt could not be tapped). Full screen, on a player we cannot work from
+  // outside, or one that is up but has not started (it is asking for something),
+  // every tap goes straight to the platform; swipes move to a strip on each edge.
+  const [stalledFor, setStalledFor] = useState('');
+  const waiting = !!current && embed.tracksStart && embed.heard && !embed.started && !paused;
+  useEffect(() => {
+    if (!waiting) { setStalledFor(''); return undefined; }
+    const t = setTimeout(() => setStalledFor(sourceKey), 5000);
+    return () => clearTimeout(t);
+  }, [waiting, sourceKey]);
+  const handsOn = !!current && !onAir && !nativeMedia && (!embed.canCommand || stalledFor === sourceKey);
   // The pill's button: ends a timed window early, else flips the sticky mode.
   const toggleClickThrough = useCallback(() => {
     if (autoThrough) { endAutoThrough(); setManualThrough(false); return; }
@@ -1114,7 +1128,7 @@ export default function TrueglePlayer({
     // corner (holdSeek, below). Anything else on the glass does nothing.
     // A tap on the glass now hands the picture to the platform for 3 s
     // (armAutoThrough above); the HUD stands down for the same window.
-    onTap: bare ? () => setHideAsked(false) : (onAir ? () => overlay.reveal() : armAutoThrough),
+    onTap: bare ? () => setHideAsked(false) : (onAir || handsOn ? () => overlay.reveal() : armAutoThrough),
     doubleTap: false,
   });
 
@@ -1695,7 +1709,10 @@ export default function TrueglePlayer({
             <span className="px-3 py-1.5 rounded-full bg-black/70 text-white text-xs font-semibold">Tap the video to start it</span>
           </div>
         )}
-        {!swipe && !clickThrough && current && embed.canCommand && !embed.tiktokNeedsTap && !locked && !clipScreen && (
+        {isPost(current?.kind) && followFeed && !cardRun && !clipScreen && !locked && !onAir && (
+          <PostPause key={sourceKey} onAdvance={advance} active={!paused} />
+        )}
+        {!swipe && !clickThrough && !handsOn && current && embed.canCommand && !embed.tiktokNeedsTap && !locked && !clipScreen && (
           <button
             type="button"
             onClick={overlay.reveal}
@@ -1731,7 +1748,7 @@ export default function TrueglePlayer({
                 touches. A full-width live row sat across the middle of the
                 picture and swallowed the second tap of every double-tap, so
                 "double-tap to skip 10s" never worked (player suite). */}
-            {!narrowPicture && (
+            {!narrowPicture && !handsOn && (
             <div data-player-hud-transport="" className={`flex items-center justify-center pointer-events-none gap-6 ${hudVisible ? '[&>button]:pointer-events-auto' : ''}`}>
               <button type="button" onClick={() => { overlay.reveal(); prev(); }} disabled={!history.length}
                 aria-label="Previous" tabIndex={hudVisible ? 0 : -1}
@@ -1750,7 +1767,7 @@ export default function TrueglePlayer({
               </button>
             </div>
             )}
-            <div className={hudVisible ? 'pointer-events-auto' : ''}>
+            <div className={hudVisible && !handsOn ? 'pointer-events-auto' : ''}>
               <PlayerProgress
                 mediaRef={mediaRef}
                 source={current}
@@ -1762,8 +1779,9 @@ export default function TrueglePlayer({
             </div>
           </div>
         )}
-        {swipe && !clickThrough && current && !embed.tiktokNeedsTap && (
+        {swipe && !clickThrough && current && !embed.tiktokNeedsTap && (handsOn ? ['left-0', 'right-0'] : ['inset-x-0']).map((side) => (
           <div
+            key={side}
             {...swipe}
             {/* The reveal gesture rides alongside the swipe sheet in full
                 screen: useSwipeNav listens on TOUCH events and this on POINTER
@@ -1794,13 +1812,13 @@ export default function TrueglePlayer({
               top: 'calc(env(safe-area-inset-top, 0px) + min(76px, 14svh))',
               bottom: 'calc(env(safe-area-inset-bottom, 0px) + min(96px, 18svh))',
             }}
-            className="absolute inset-x-0 z-10"
+            className={`absolute z-10 ${side} ${handsOn ? 'w-[14%]' : ''}`}
             data-swipe-sheet=""
             aria-hidden="true"
           />
-        )}
+        ))}
 
-        {canSeekHold && !clickThrough && !locked && !clipScreen && !embed.tiktokNeedsTap && [-1, 1].map((dir) => (
+        {canSeekHold && !handsOn && !clickThrough && !locked && !clipScreen && !embed.tiktokNeedsTap && [-1, 1].map((dir) => (
           <div
             key={dir}
             data-hold-seek={dir < 0 ? 'back' : 'forward'}

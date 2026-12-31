@@ -50,7 +50,7 @@ export function feedSource(post) {
 const STREAM_LOW_WATER = 4; // load more when this few clips are left to play
 
 export function useFeedCursor(rows, ctl = {}) {
-  const { feedActive, feed: upcoming, startFeed, appendFeed } = usePlayer();
+  const { current, feedActive, feed: upcoming, startFeed, appendFeed } = usePlayer();
   const { loadMore, done, loading } = ctl;
   const startedRef = useRef(false);
   const streamRef = useRef(false);
@@ -73,9 +73,12 @@ export function useFeedCursor(rows, ctl = {}) {
     const grew = playable.length - prevLenRef.current;
     prevLenRef.current = playable.length;
     if (grew > 0 && startedRef.current && feedActive) {
-      appendFeed(playable.slice(-grew));
+      // Everything after the run's last clip, wherever the new rows landed.
+      const last = upcoming?.[upcoming.length - 1] || current;
+      const at = playable.findIndex((p) => p.pageUrl === last?.pageUrl);
+      appendFeed(playable.slice(at >= 0 ? at + 1 : -grew));
     }
-  }, [playable, feedActive, appendFeed]);
+  }, [playable, feedActive, appendFeed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The cursor stops being this page's the moment the feed ends, however it
   // ended — stop, close, a fresh startFeed from elsewhere. A later beginFrom
@@ -110,7 +113,7 @@ export function useFeedCursor(rows, ctl = {}) {
     // ONE PLAYER. The feed run parks the queue on standby (see startFeed and
     // resumeQueue in PlayerContext) rather than joining or consuming it, and
     // plays the rest of the timeline in order when each clip ends.
-    startFeed(from, undefined, card && { ...card, before: playable.slice(Math.max(0, idx - 20), Math.max(0, idx)) });
+    startFeed(from, undefined, card, playable.slice(Math.max(0, idx - 20), Math.max(0, idx)));
     return true;
   }, [playable, startFeed]);
 
