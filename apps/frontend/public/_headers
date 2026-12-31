@@ -29,6 +29,11 @@
   Content-Type: text/html; charset=utf-8
 /k
   Content-Type: text/html; charset=utf-8
+/tv
+  Content-Type: text/html; charset=utf-8
+/cast
+  Content-Type: text/html; charset=utf-8
+  X-Robots-Tag: noindex, follow
 /guide
   Content-Type: text/html; charset=utf-8
 /offline

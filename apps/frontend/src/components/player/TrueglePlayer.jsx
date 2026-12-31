@@ -4,6 +4,9 @@ import { DONATE_LINE } from '../../config/donate';
 import { createPortal } from 'react-dom';
 import { X, Bookmark, SkipBack, SkipForward, Play, Pause, ChevronUp, ChevronDown, VolumeX, Eye, Lock } from 'lucide-react';
 import { usePlayer } from '../../context/PlayerContext';
+import { useCast } from '../../context/CastContext';
+import { PLAYER_EVENT, playhead } from '../../utils/castLink';
+import CastScreen from './CastScreen';
 import { usePageMode } from '../../hooks/usePageMode';
 import { useNarrowViewport } from '../../hooks/useNarrowViewport';
 import { useTouchDevice } from '../../hooks/useTouchDevice';
@@ -92,6 +95,10 @@ export default function TrueglePlayer({
     queueStandby, listStandby, currentStandby, resumeStandby, setPaused, jump: jumpToQueued, stopFeed,
     clearQueue, enqueueMany, cardRun: cardRunState, endCardRun,
   } = usePlayer();
+  // Casting: the TV has the picture, so nothing is mounted here and the controls
+  // steer the TV instead (context/CastContext.jsx).
+  const cast = useCast();
+  const onAir = cast.onAir && !!current;
   // This is a feed card's clip, blown up — see cardRun in PlayerContext.
   const cardRun = feedActive ? cardRunState : null;
   // Platform skin: same layout, the playing platform's colours + corner glyph.
@@ -599,7 +606,7 @@ export default function TrueglePlayer({
     // The iPhone stage renders the root (and so the frame) in <body>; a new
     // frame needs a new listener — see useEmbedPlayback.
     frameKey: pseudoFullscreen ? 'stage' : 'inline',
-    source: current,
+    source: onAir ? null : current,
     onEnded: handleEnded,
     // The embed said it cannot play this. Report it and move on rather than
     // leaving the visitor staring at a black rectangle — this is the whole
@@ -617,8 +624,17 @@ export default function TrueglePlayer({
   useEffect(() => {
     const left = wasFullscreen.current && !fullscreen;
     wasFullscreen.current = fullscreen;
-    if (left && cardRun) endCardRun({ at: mediaRef.current?.currentTime || embed.time || 0 });
+    if (left && cardRun) endCardRun({ at: onAir ? cast.tv.at : (mediaRef.current?.currentTime || embed.time || 0) });
   }, [fullscreen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // For casting: where this clip has got to, and the phone's hand on this player.
+  useEffect(() => {
+    if (presentation === 'collapsed') return;
+    playhead.read = () => ({
+      at: Math.floor(mediaRef.current?.currentTime || embed.time || 0),
+      dur: Math.floor(mediaRef.current?.duration || embed.duration || 0) || 0,
+    });
+  });
 
   // The list can't know how long anything is — the index doesn't carry it and
   // no free API will say. The embed does, the moment it starts, so remember it
@@ -737,7 +753,7 @@ export default function TrueglePlayer({
   // the unmute (embed.silent after unlock), so the pill comes back.
   const [soundUnlocked, setSoundUnlocked] = useState(false);
   const autoplaySilent = startsMutedWithoutGesture && !soundUnlocked;
-  const shownVolume = autoplaySilent ? 0 : volume;
+  const shownVolume = autoplaySilent && !onAir ? 0 : volume;
   // THE INPUTS TO THE MUTE DECISION, recorded whenever any of them changes.
   useEffect(() => {
     if (!current) return;
@@ -916,8 +932,8 @@ export default function TrueglePlayer({
   );
   // TikTok waiting for the viewer's own tap must stay uncovered — see
   // useEmbedPlayback; a loader over it would hide the one thing to press.
-  const loading = !!current && !paused && !began && !embed.tiktokNeedsTap && !embed.tiktokLinkOut;
-  const ended = !!current && endedKey === sourceKey;
+  const loading = !!current && !onAir && !paused && !began && !embed.tiktokNeedsTap && !embed.tiktokLinkOut;
+  const ended = !!current && !onAir && endedKey === sourceKey;
 
   // THE REPORT, for the two stuck states below (the slow/dead loader and the
   // silence pill) — see utils/playerDiagnostics.js. Built from exactly the
@@ -1026,9 +1042,11 @@ export default function TrueglePlayer({
   // would put OUR button back in the way of exactly the press this is for.
   // The exit pill (below) is the one thing that stays reachable regardless.
   // (hudVisible is computed just below, once `overlay` itself exists.)
+  const castSeek = onAir ? cast.seek : null;
   const seekBy = useCallback((delta) => {
     const el = mediaRef.current;
-    if (el && typeof el.currentTime === 'number') {
+    if (castSeek) castSeek(delta);
+    else if (el && typeof el.currentTime === 'number') {
       el.currentTime = Math.max(0, Math.min(el.currentTime + delta, (el.duration || Infinity) - 0.5));
     } else if (!embed.seek(delta)) {
       return; // no channel — say nothing rather than flashing a jump that didn't happen
@@ -1036,8 +1054,17 @@ export default function TrueglePlayer({
     setJump({ dir: delta < 0 ? -1 : 1, at: Date.now() });
     clearTimeout(jumpTimer.current);
     jumpTimer.current = setTimeout(() => setJump(null), 600);
-  }, [embed]);
+  }, [embed, castSeek]);
   useEffect(() => () => clearTimeout(jumpTimer.current), []);
+  useEffect(() => {
+    if (presentation === 'collapsed') return undefined;
+    const onAsk = ({ detail }) => {
+      if (typeof detail?.seek === 'number') seekBy(detail.seek);
+      if (detail?.leave) { if (fullscreen) exitFullscreen(); else if (cardRun) endCardRun({ quiet: true }); }
+    };
+    window.addEventListener(PLAYER_EVENT, onAsk);
+    return () => window.removeEventListener(PLAYER_EVENT, onAsk);
+  }, [presentation, seekBy, fullscreen, exitFullscreen, cardRun, endCardRun]);
 
   // The rail of controls over the picture, and the narrow set of gestures that
   // summons it. Disabled while locked — the lock exists so a pocket cannot
@@ -1087,7 +1114,7 @@ export default function TrueglePlayer({
     // corner (holdSeek, below). Anything else on the glass does nothing.
     // A tap on the glass now hands the picture to the platform for 3 s
     // (armAutoThrough above); the HUD stands down for the same window.
-    onTap: bare ? () => setHideAsked(false) : armAutoThrough,
+    onTap: bare ? () => setHideAsked(false) : (onAir ? () => overlay.reveal() : armAutoThrough),
     doubleTap: false,
   });
 
@@ -1212,7 +1239,7 @@ export default function TrueglePlayer({
     <PlayerTransport
       // Offered for the embeds we can command AND for native media, where the
       // element has a real .volume. Withheld only where neither is true.
-      showVolume={!!current && (embed.canSetVolume || current.kind === 'audio' || current.kind === 'video')}
+      showVolume={!!current && (onAir || embed.canSetVolume || current.kind === 'audio' || current.kind === 'video')}
       volume={shownVolume}
       onVolume={onVolume}
       playing={!!current && !paused}
@@ -1279,7 +1306,7 @@ export default function TrueglePlayer({
   // Built once and placed by the branch below, rather than written twice —
   // the feed deck boxes it into a portrait column, everything else lets it
   // fill its container, and the props are identical either way.
-  const screen = (
+  const screen = onAir ? <CastScreen source={current} fill={fullscreen} /> : (
     <PlayerScreen
       // Unmounting is now the LAST resort, not the definition of pause.
       // An embed we can command pauses in place and keeps its position;
@@ -1729,8 +1756,8 @@ export default function TrueglePlayer({
                 source={current}
                 playing={!paused}
                 accent={accent}
-                embedTime={embed.time}
-                embedDuration={embed.duration}
+                embedTime={onAir ? cast.tv.at : embed.time}
+                embedDuration={onAir ? cast.tv.dur : embed.duration}
               />
             </div>
           </div>
@@ -1812,8 +1839,8 @@ export default function TrueglePlayer({
           source={current}
           playing={!paused}
           accent={accent}
-          embedTime={embed.time}
-          embedDuration={embed.duration}
+          embedTime={onAir ? cast.tv.at : embed.time}
+          embedDuration={onAir ? cast.tv.dur : embed.duration}
         />
       )}
       {paused && current && (

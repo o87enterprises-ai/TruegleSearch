@@ -39,6 +39,8 @@
 /tube             /_index  200
 /embed/player     /_index  200
 /k                /_index  200
+/tv               /_index  200
+/cast             /_index  200
 /l                /_index  200
 /extract          /_index  200
 /feed             /_index  200

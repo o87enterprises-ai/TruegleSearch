@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ArrowLeft } from 'lucide-react';
+import { Menu, X, ArrowLeft, Cast } from 'lucide-react';
+import { useCast } from '../../context/CastContext';
 import { MODE_COLORS } from '../../config/modeTheme';
 import { OPEN_INSTALL_EVENT } from './InstallTruegle';
 import { useInstallState } from '../../utils/installPrompt';
@@ -71,6 +72,8 @@ function useBackTarget() {
 export default function BrandBar() {
   const [open, setOpen] = useState(false);
   const { installed } = useInstallState();
+  const cast = useCast();
+  const castOn = cast.status === 'on' || cast.status === 'lost';
   const navigate = useNavigate();
   const location = useLocation();
   const backTarget = useBackTarget();
@@ -120,6 +123,20 @@ export default function BrandBar() {
         className="fixed top-4 left-4 z-[9998] w-10 h-10 rounded-full bg-[#13131f]/90 border border-white/15 backdrop-blur-xl shadow-xl flex items-center justify-center text-white/80 hover:text-white hover:border-white/30 transition-colors"
       >
         <Menu size={18} />
+      </motion.button>
+
+      {/* Cast: on a phone or computer it links to a TV; on a TV it shows the code. */}
+      <motion.button
+        type="button"
+        data-cast-button={castOn ? 'on' : 'off'}
+        onClick={() => cast.setSheetOpen(true)}
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.95 }}
+        aria-label={castOn ? 'Casting to your TV' : 'Cast to a TV'}
+        title={castOn ? 'Casting to your TV' : 'Cast to a TV'}
+        className={`fixed top-4 left-16 z-[9998] w-10 h-10 rounded-full bg-[#13131f]/90 border backdrop-blur-xl shadow-xl flex items-center justify-center transition-colors ${castOn ? 'text-cyan-300 border-cyan-400/60' : 'text-white/80 border-white/15 hover:text-white hover:border-white/30'}`}
+      >
+        <Cast size={18} />
       </motion.button>
 
       {/* OPAQUE (not translucent like the hamburger) — the point is to read

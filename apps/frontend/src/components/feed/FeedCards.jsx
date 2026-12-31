@@ -7,6 +7,7 @@ import LeavingPrivacyOverlay from './LeavingPrivacyOverlay';
 import ExternalSiteWarning from './ExternalSiteWarning';
 import { gatedSite } from '../../utils/externalSites';
 import { postShape, posterFor } from '../../utils/postShape';
+import { useCast } from '../../context/CastContext';
 import InlineVideo, { playsInline, wantSound } from './InlineVideo';
 
 // One post, one card, per platform.
@@ -343,6 +344,7 @@ export const MediaPostCard = ({ post, shape, poster }) => {
  *  (Browse's horizontal strips) omits it and gets the plain playNow this
  *  always did. */
 export default function FeedCard({ post, focused = false, onPlay, onStream, nativeShape = false, onInline, inlineActive = false, onFull, resume = null }) {
+  const { onAir: casting } = useCast();
   const [leavingOpen, setLeavingOpen] = useState(false);
   const [warnOpen, setWarnOpen] = useState(false);
   const { current, paused, startFeed, enqueue, requestFullscreen, setPaused, feedActive, cardRun, endCardRun } = usePlayer();
@@ -401,7 +403,8 @@ export default function FeedCard({ post, focused = false, onPlay, onStream, nati
   // Never talk over something the player is already playing.
   // Nor under a clip that is this feed's own, blown up (even while that is paused).
   const blownUp = !!current && feedActive && !!cardRun;
-  const showInline = inline && inlineActive && !blownUp && !(current && !paused);
+  // Casting: the TV is what plays, so a tap opens the clip there instead.
+  const showInline = inline && inlineActive && !blownUp && !casting && !(current && !paused);
 
   // THIS is the card the player is showing. `pageUrl` is the identity, set to
   // the same `link` here and in useFeedCursor's rows.
@@ -422,6 +425,7 @@ export default function FeedCard({ post, focused = false, onPlay, onStream, nati
   const playCenter = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (inline && casting && onFull) { openFull(0); return; }
     if (inline) {
       // The person asked for this one: sound on, and whatever the player had going waits.
       wantSound();

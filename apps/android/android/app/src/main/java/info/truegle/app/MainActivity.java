@@ -28,6 +28,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TrueglePipPlugin.class); // Picture-in-Picture (float the app)
         registerPlugin(TruegleSavePlugin.class); // save PDF / text files (WebView can't)
         registerPlugin(TruegleRemotePlugin.class); // TV remote pointer for framed streaming sites
+        registerPlugin(TruegleCastPlugin.class); // opens the phone's screen-casting settings
         super.onCreate(savedInstanceState);
         keepClearOfSystemBars();
         handleBack();
