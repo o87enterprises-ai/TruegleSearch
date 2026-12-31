@@ -2992,6 +2992,14 @@
         "body": "Owner 2026-12-31: tapping a clip playing in a feed card opens OUR full-screen player at the same second (cardRun in PlayerContext); swipe walks the feed; closing hands the clip back to its card (endCardRun/handedBack). Video embeds have no allow-popups sandbox right; only post embeds (X, Truth Social, Reddit) do. Leaving is only the Open link button.",
         "ts": "2026-12-31",
         "created": "2026-12-31"
+      },
+      "cast-to-tv-2026-12-31": {
+        "Id": "cast-to-tv-2026-12-31",
+        "Type": "decision",
+        "Label": "Cast button: phone to TV, no app on either",
+        "body": "Owner 2026-12-31: must work with NO app on the TV or the phone. truegle.info/tv in a TV's browser = cast screen (TV mode + kept code); phone links by QR (/cast#CODE) or code. Phone = context/CastContext.jsx, TV = components/tv/CastReceiver.jsx, shared = utils/castLink.js, relay = existing encrypted /api/type (second room code+'<' carries TV reports). While casting the phone mounts no media; its player is the remote. Pages are an allow-list (castPage). Test: npm run cast:test.",
+        "ts": "2026-12-31",
+        "created": "2026-12-31"
       }
     },
     "thread": {
@@ -3831,6 +3839,15 @@
         "status": "open",
         "ts": "2026-12-27",
         "created": "2026-12-27"
+      },
+      "cast-real-tv-check": {
+        "Id": "cast-real-tv-check",
+        "Type": "thread",
+        "Label": "Try casting on real TVs",
+        "body": "Only tested browser to browser. Check: Fire Stick (app + Silk), Samsung / LG browser, iPhone, sound on first clip, Android app's Open screen casting button.",
+        "status": "open",
+        "ts": "2026-12-31",
+        "created": "2026-12-31"
       }
     },
     "entity": {
@@ -5555,6 +5572,14 @@
         "body": "IzzyOnDroid rejects LLM apps; Accrescent closed to new developers. Options in docs/APP-STORE-OPTIONS.md. Google developer verification rolls out globally from Jan 2027; full registration costs 25 USD (conflicts with no-payment): owner decision.",
         "ts": "2026-12-26",
         "created": "2026-12-26"
+      },
+      "google-cast-costs-5": {
+        "Id": "google-cast-costs-5",
+        "Type": "fact",
+        "Label": "Chromecast custom receiver needs a $5 Google registration",
+        "body": "developers.google.com/cast/docs/registration, read 2026-12-31. Out under NO-PAYMENT. The free Default Media Receiver plays media files only, not embeds or pages. TVs with no browser use the phone's own screen mirroring; a web page cannot start that, the Android app can only open its settings (TruegleCastPlugin).",
+        "ts": "2026-12-31",
+        "created": "2026-12-31"
       }
     }
   },

@@ -56,6 +56,16 @@ const PrivacyPolicy = () => (
       </p>
     </LegalSection>
 
+    <LegalSection heading="Casting to a TV">
+      <p>
+        When you cast, your phone sends the page you are on, the clips you play and your play,
+        pause and volume presses to your TV through our server. They are <strong>encrypted on your
+        phone</strong> with a code only your phone and TV have, so we cannot read them, and nothing
+        is stored on our server. The code stays on both devices until you choose Forget my TV or
+        make a new one on the TV. Settings, chat and Nearby are never sent.
+      </p>
+    </LegalSection>
+
     <LegalSection heading="Nearby location sharing (Android app)">
       <p>
         Off unless you pair with another phone and choose to share. While sharing, your GPS

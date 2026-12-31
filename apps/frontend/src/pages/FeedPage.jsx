@@ -581,7 +581,7 @@ export function FeedList({ feed, searching = false, autoPlayUrl = '', loadingNot
 
       <div className="space-y-3">
         {items.map((post, idx) => (
-          <div key={post._key} ref={(el) => { register(idx, el); watch(idx, el); if (el) cardNodes.current.set(idx, el); else cardNodes.current.delete(idx); }}>
+          <div key={post._key} data-feed-post={post.permalink || post.url} ref={(el) => { register(idx, el); watch(idx, el); if (el) cardNodes.current.set(idx, el); else cardNodes.current.delete(idx); }}>
             <FeedCard post={post} focused={idx === activeIndex} onPlay={() => beginFrom(post)} onStream={() => beginStream(post)} nativeShape
               onInline={() => setPicked(idx)} onFull={(card) => beginStream(post, card)}
               resume={resume && idx === picked ? resume : null} inlineActive={idx === inlineIndex && visible && (picked === idx || autoplayOk())} />

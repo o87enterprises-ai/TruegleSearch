@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, Download, WifiOff, Radio, Link2, Zap, ShieldCheck, BookOpen } from 'lucide-react';
 import { APK_URL, showApkLink } from '../../utils/apk';
+import { isCastScreen } from '../../utils/castLink';
 import { showIosLink } from '../../utils/ios';
 import IosDownload from './IosDownload';
 import { OPEN_INSTALL_EVENT } from './InstallTruegle';
@@ -50,7 +51,7 @@ export default function AppOffer() {
         t = setTimeout(attempt, 5000);
         return;
       }
-      setOpen(true);
+      if (!isCastScreen()) setOpen(true);
     }, 6000);
     return () => clearTimeout(t);
   }, [pathname]);
