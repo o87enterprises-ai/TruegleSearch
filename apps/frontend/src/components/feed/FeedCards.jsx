@@ -333,15 +333,19 @@ export const MediaPostCard = ({ post, shape, poster }) => {
  *  pages (see useFeedCursor.beginStream). Omitted where a feed has no cursor of
  *  its own (Browse's strips) — the Stream button is then not shown.
  *
+ *  `onFull` — opens this card's clip in the full-screen player at the moment it
+ *  has reached, with the feed to swipe through; `resume` = { at, paused } when it
+ *  has just come back from there.
+ *
  *  `onPlay` — starts playback via the caller's feed-follow cursor (see
  *  useFeedCursor), so the fullscreen player has this feed's own rows to
  *  swipe through afterwards. Optional: a caller with no cursor of its own
  *  (Browse's horizontal strips) omits it and gets the plain playNow this
  *  always did. */
-export default function FeedCard({ post, focused = false, onPlay, onStream, nativeShape = false, onInline, inlineActive = false }) {
+export default function FeedCard({ post, focused = false, onPlay, onStream, nativeShape = false, onInline, inlineActive = false, onFull, resume = null }) {
   const [leavingOpen, setLeavingOpen] = useState(false);
   const [warnOpen, setWarnOpen] = useState(false);
-  const { current, paused, startFeed, enqueue, requestFullscreen, setPaused } = usePlayer();
+  const { current, paused, startFeed, enqueue, requestFullscreen, setPaused, feedActive, cardRun, endCardRun } = usePlayer();
 
   // Same answer the feed cursor uses — see feedSource in useFeedCursor.js.
   const source = useMemo(() => feedSource(post), [post]);
@@ -395,7 +399,9 @@ export default function FeedCard({ post, focused = false, onPlay, onStream, nati
   // video takes the picture's place; only Stream and Add to queue use the player.
   const inline = !!onInline && playsInline(source);
   // Never talk over something the player is already playing.
-  const showInline = inline && inlineActive && !(current && !paused);
+  // Nor under a clip that is this feed's own, blown up (even while that is paused).
+  const blownUp = !!current && feedActive && !!cardRun;
+  const showInline = inline && inlineActive && !blownUp && !(current && !paused);
 
   // THIS is the card the player is showing. `pageUrl` is the identity, set to
   // the same `link` here and in useFeedCursor's rows.
@@ -419,7 +425,8 @@ export default function FeedCard({ post, focused = false, onPlay, onStream, nati
     if (inline) {
       // The person asked for this one: sound on, and whatever the player had going waits.
       wantSound();
-      if (current && !paused) setPaused(true);
+      if (blownUp) endCardRun({ quiet: true });
+      else if (current && !paused) setPaused(true);
       onInline();
       return;
     }
@@ -429,6 +436,12 @@ export default function FeedCard({ post, focused = false, onPlay, onStream, nati
     // full-screen player is what "it launches then crashes" looked like.
     const started = onPlay ? onPlay() !== false : (startFeed([source]), true);
     if (started) requestFullscreen();
+  };
+
+  // Tapping the playing clip: our full-screen player, never the platform's page.
+  const openFull = (at) => {
+    wantSound();
+    if (onFull && onFull({ at }) !== false) requestFullscreen();
   };
 
   const streamIt = (e) => {
@@ -468,13 +481,13 @@ export default function FeedCard({ post, focused = false, onPlay, onStream, nati
             width: shape === 'tall' ? 'min(100%, 340px, calc(78svh * 9 / 16))' : '100%',
           }}
         >
-          <InlineVideo key={link} source={source} title={post.title} />
+          <InlineVideo key={link} source={source} title={post.title} onFull={openFull} resume={resume} />
         </div>
       ) : card}
       {showInline && shape !== 'row' && <p className="mt-1.5 text-sm text-white/90 truncate">{post.title}</p>}
       {showInline && shape === 'row' && (
         <div className="relative mt-1.5 aspect-video overflow-hidden rounded-xl">
-          <InlineVideo key={link} source={source} title={post.title} />
+          <InlineVideo key={link} source={source} title={post.title} onFull={openFull} resume={resume} />
         </div>
       )}
 

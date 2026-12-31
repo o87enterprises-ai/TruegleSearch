@@ -141,6 +141,13 @@ export const INITIAL = {
   // run, the queue — so those controls ask it rather than stepping the queue
   // themselves, which is how Next skipped straight past playlists and feeds.
   nextNonce: 0,
+  // ── A FEED CARD, BLOWN UP ─────────────────────────────────────────────────
+  // Set while the feed run on screen was opened from a clip playing inside its
+  // card: { src, at, history, minimized }. Leaving full screen then hands the
+  // clip back to the feed (endCardRun) instead of leaving a player behind.
+  cardRun: null,
+  // The last clip handed back: { pageUrl, at, paused, n }. FeedList reads it.
+  handedBack: null,
 };
 // Identity is the MEDIA, not the URL string. The same YouTube video arrives as
 // a watch link, a youtu.be link and an /embed/ URL with a ?si= suffix, and
@@ -204,7 +211,7 @@ export function reducer(s, a) {
     case 'play': { // interrupt: play now, remembering what was playing
       if (!a.source?.src) return s;
       const history = s.current && !sameSrc(s.current, a.source) ? [...s.history, s.current] : s.history;
-      return { ...s, current: a.source, history, minimized: false, paused: false };
+      return { ...s, current: a.source, history, minimized: false, paused: false, cardRun: null };
     }
     case 'playNow': {
       // Jump the queue WITHOUT losing your place. What was playing goes to the
@@ -271,8 +278,11 @@ export function reducer(s, a) {
       // Inside a list, Back stops at the list's first track rather than
       // stepping out into whatever was playing before it.
       if (s.list && !s.list.items.some((it) => sameSrc(it, prev))) return s;
-      const queue = s.current ? [s.current, ...s.queue] : s.queue;
-      return { ...s, current: prev, queue, history: s.history.slice(0, -1) };
+      const back = { ...s, current: prev, history: s.history.slice(0, -1) };
+      // In a feed run the clip goes back to the front of the FEED, so Next returns
+      // to it. It used to land in the person's own queue, which a feed never touches.
+      if (s.feedActive) return s.current ? { ...back, feed: [s.current, ...s.feed] } : back;
+      return { ...back, queue: s.current ? [s.current, ...s.queue] : s.queue };
     }
     case 'jump': { // play a queued item now
       const item = s.queue[a.index];
@@ -339,9 +349,12 @@ export function reducer(s, a) {
       const list = (a.sources || []).filter((x) => x?.src);
       if (!list.length) return s;
       const [first, ...rest] = list;
-      const history = s.current && !sameSrc(s.current, first) ? [...s.history, s.current] : s.history;
+      const seen = s.current && !sameSrc(s.current, first) ? [...s.history, s.current] : s.history;
+      // Opened from a card: swiping back walks the clips above it in the feed.
+      const history = a.card ? [...seen, ...(a.card.before || [])] : seen;
       return {
         ...s,
+        cardRun: a.card ? { src: first.src, at: a.card.at || 0, history: s.history, minimized: s.minimized } : null,
         current: first,
         feed: rest,
         feedActive: true,
@@ -356,6 +369,22 @@ export function reducer(s, a) {
         history,
         paused: false,
         minimized: false,
+      };
+    }
+    case 'endCardRun': {
+      // Back into the card: what was parked comes back exactly as it was, paused.
+      if (!s.cardRun || !s.feedActive) return s;
+      const parked = s.currentStandby;
+      return {
+        ...reducer(s, { type: 'resumeQueue' }),
+        cardRun: null,
+        current: parked,
+        paused: !!parked,
+        minimized: s.cardRun.minimized,
+        history: s.current ? [...s.cardRun.history, s.current] : s.cardRun.history,
+        handedBack: a.quiet || !s.current ? s.handedBack : {
+          pageUrl: s.current.pageUrl, at: a.at || 0, paused: s.paused, n: (s.handedBack?.n || 0) + 1,
+        },
       };
     }
     case 'feedNext': {
@@ -629,7 +658,9 @@ export const PlayerProvider = ({ children }) => {
   const listNext = useCallback((manual = false) => dispatch({ type: 'listNext', manual }), []);
   // Play the search results, ahead of the queue. See the reducer for what this
   // does and does not do to the queue.
-  const startFeed = useCallback((sources, deck) => dispatch({ type: 'startFeed', sources, deck }), []);
+  // `card` = { at, before }: opened from a clip playing in its feed card — see `cardRun`.
+  const startFeed = useCallback((sources, deck, card) => dispatch({ type: 'startFeed', sources, deck, card }), []);
+  const endCardRun = useCallback((opts) => dispatch({ type: 'endCardRun', ...opts }), []);
   const appendFeed = useCallback((sources) => dispatch({ type: 'appendFeed', sources }), []);
   const feedNext = useCallback(() => dispatch({ type: 'feedNext' }), []);
   const stopFeed = useCallback(() => dispatch({ type: 'stopFeed' }), []);
@@ -654,11 +685,11 @@ export const PlayerProvider = ({ children }) => {
     () => ({
       ...state,
       play, playNow, enqueue, enqueueMany, next, skipNext, prev, jump, removeFromQueue, close, clearQueue, armQueue, toggleMinimize, setMinimized,
-      startFeed, appendFeed, feedNext, stopFeed, resumeQueue, resumeStandby, requestNext, playList, listNext, switchDeck, requestFullscreen,
+      startFeed, endCardRun, appendFeed, feedNext, stopFeed, resumeQueue, resumeStandby, requestNext, playList, listNext, switchDeck, requestFullscreen,
       stop, togglePause, restart, setPaused, setExpanded, setPoppedOut, setDock, setFooterView, setPlayMode, setLocked, setVolume,
     }),
     [state, play, playNow, enqueue, enqueueMany, next, skipNext, prev, jump, removeFromQueue, close, clearQueue, armQueue, toggleMinimize, setMinimized,
-      startFeed, appendFeed, feedNext, stopFeed, resumeQueue, resumeStandby, requestNext, playList, listNext, switchDeck, requestFullscreen,
+      startFeed, endCardRun, appendFeed, feedNext, stopFeed, resumeQueue, resumeStandby, requestNext, playList, listNext, switchDeck, requestFullscreen,
       stop, togglePause, restart, setPaused, setExpanded, setPoppedOut, setDock, setFooterView, setPlayMode, setLocked, setVolume]
   );
 

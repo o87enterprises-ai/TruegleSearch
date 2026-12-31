@@ -2984,6 +2984,14 @@
         "body": "Owner 2026-12-30: the day's videos live in a DB, not re-fetched per device. Supersedes 'other lanes live' in top-aggregate-2026-12-15. creators/newsvideo/marketsvideo/podcastvideo each have their own feed_cache entry per page (TopFeedCache.serveLane): served at once up to 48h old, rebuilt in the background after 2h; the 6 AM cron builds them too. Header X-Truegle-Lanes shows hit/stale/miss per lane. The landing also keeps its last first page on the device (frontend utils/feedCopy.js: under 2h no request, under 48h shown while refreshing). No answer from the server = 2 retries, never the fallback-seed walk.",
         "ts": "2026-12-31",
         "created": "2026-12-31"
+      },
+      "feed-clip-in-app-2026-12-31": {
+        "Id": "feed-clip-in-app-2026-12-31",
+        "Type": "decision",
+        "Label": "Feed clips never leave Truegle",
+        "body": "Owner 2026-12-31: tapping a clip playing in a feed card opens OUR full-screen player at the same second (cardRun in PlayerContext); swipe walks the feed; closing hands the clip back to its card (endCardRun/handedBack). Video embeds have no allow-popups sandbox right; only post embeds (X, Truth Social, Reddit) do. Leaving is only the Open link button.",
+        "ts": "2026-12-31",
+        "created": "2026-12-31"
       }
     },
     "thread": {
