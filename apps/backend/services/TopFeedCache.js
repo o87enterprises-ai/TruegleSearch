@@ -22,9 +22,14 @@
  * billing-locked for good (NO-PAYMENT.md), so nothing pre-builds the cache any more. Instead of the
  * day's first visitor waiting ten-plus seconds on a live scrape, an entry from an earlier day (at most
  * STALE_MAX_MS old) is served at once and rebuilt in the background; the next visitor gets the new one.
+ *
+ * VIDEO LANES (2026-12-30): Creators, News, Markets and Podcasts are stored here as well, one entry
+ * per lane and page. They used to be built live inside every Top request, which held up the cached
+ * social half after each server sleep. They are written with `shortLived`, so they are rebuilt (in
+ * the background, nobody waits) once they are two hours old: the news still moves through the day.
  */
 const crypto = require('crypto');
-const { TOP_NETWORKS, FALLBACK_SEEDS, PREWARM_REQUEST } = require('../config/topFeed');
+const { TOP_NETWORKS, VIDEO_LANES, FALLBACK_SEEDS, PREWARM_REQUEST } = require('../config/topFeed');
 const { epochId } = require('../utils/cacheEpoch');
 
 const MIN_GOOD = 8;                      // posts needed before a result is worth keeping
@@ -52,7 +57,16 @@ function keyFor({ platforms, query, cursor, limit, adult, vibes }) {
   return crypto.createHash('sha1').update(raw).digest('hex');
 }
 
-const isGood = (payload) => !!payload && Array.isArray(payload.results) && payload.results.length >= MIN_GOOD;
+/** Stable key for one page of one video lane, or null when it must not be cached. */
+function laneKeyFor({ lane, query, cursor, limit, adult }) {
+  if (!VIDEO_LANES.includes(lane)) return null;
+  if (typeof query === 'string' && query.trim()) return null;
+  // A lane's cursor is a page number or an offset. Anything else is not one we issued.
+  if (cursor !== undefined && cursor !== null && !(Number.isInteger(cursor) && cursor > 0 && cursor <= 1000)) return null;
+  return crypto.createHash('sha1').update(JSON.stringify({ lane, c: cursor ?? null, l: limit, a: !!adult })).digest('hex');
+}
+
+const isGood = (payload, min = MIN_GOOD) => !!payload && Array.isArray(payload.results) && payload.results.length >= min;
 // A network that failed for a TRANSIENT reason (timeout, rate limit, 5xx) makes a
 // build partial: it lives two hours so the network gets another chance soon. A
 // PERMANENT refusal (any other 4xx — e.g. an endpoint that now wants a login) will
@@ -128,27 +142,28 @@ async function write(key, payload, { partial = false, now = Date.now() } = {}) {
  * own live builds. Fail-soft: a thin or failed build changes nothing, the old copy keeps serving
  * and the next request tries again.
  */
-function refreshInBackground(key, build, { platforms, now }) {
+function refreshInBackground(key, build, { platforms, now, min, shortLived }) {
   if (inflight.has(key)) return;
   const live = Promise.resolve().then(build).finally(() => inflight.delete(key));
   inflight.set(key, live);
   live
-    .then((payload) => (isGood(payload) ? write(key, payload, { partial: isPartial(payload, platforms), now }) : null))
+    .then((payload) => (isGood(payload, min) ? write(key, payload, { partial: shortLived || isPartial(payload, platforms), now }) : null))
     .catch(() => {});
 }
 
 /**
  * Answer a request through the cache.
+ * `min`: posts needed before a result is kept. `shortLived`: rebuild after two hours, not a day.
  * @returns {{ payload: object, cache: 'hit'|'miss'|'stale'|'thin'|'bypass' }}
  */
-async function serve(key, build, { platforms = [], now = Date.now() } = {}) {
+async function serve(key, build, { platforms = [], now = Date.now(), min = MIN_GOOD, shortLived = false } = {}) {
   if (!key) return { payload: await build(), cache: 'bypass' };
   const hit = await read(key, now);
   if (hit && hit.fresh) return { payload: hit.payload, cache: 'hit' };
 
   // An earlier day's copy: serve it now, rebuild behind the scenes (see STALE-WHILE-REVALIDATE above).
-  if (hit && isGood(hit.payload) && now - hit.builtAt < STALE_MAX_MS) {
-    refreshInBackground(key, build, { platforms, now });
+  if (hit && isGood(hit.payload, min) && now - hit.builtAt < STALE_MAX_MS) {
+    refreshInBackground(key, build, { platforms, now, min, shortLived });
     return { payload: hit.payload, cache: 'stale' };
   }
 
@@ -158,8 +173,8 @@ async function serve(key, build, { platforms = [], now = Date.now() } = {}) {
   let payload; let failure;
   try { payload = await live; } catch (err) { failure = err; }
 
-  if (isGood(payload)) {
-    await write(key, payload, { partial: isPartial(payload, platforms), now });
+  if (isGood(payload, min)) {
+    await write(key, payload, { partial: shortLived || isPartial(payload, platforms), now });
     return { payload, cache: 'miss' };
   }
   if (hit) return { payload: hit.payload, cache: 'stale' }; // yesterday's posts beat an empty feed
@@ -181,6 +196,19 @@ async function refreshOne(request, build, { force = false, now = Date.now() } = 
   return { status: 'refreshed', epoch: epochId(now), results: payload.results.length };
 }
 
+/** Answer the lane's page from the cache; see VIDEO LANES above. */
+const serveLane = (request, build, opts) => serve(laneKeyFor(request), build, { ...opts, platforms: [request.lane], min: 1, shortLived: true });
+
+/** Rebuild a lane's first page for the morning. */
+async function refreshLane(lane, build, { force = false, now = Date.now() } = {}) {
+  const key = laneKeyFor({ lane, limit: PREWARM_REQUEST.limit, adult: false });
+  if (!force && (await read(key, now))?.fresh) return 'fresh';
+  const payload = await build();
+  if (!isGood(payload, 1)) return 'thin';
+  await write(key, payload, { partial: true, now });
+  return 'refreshed';
+}
+
 /** Rebuild the main landing entry for the current epoch unless it is already fresh. */
 const refreshTop = (build, opts) => refreshOne(PREWARM_REQUEST, build, opts);
 
@@ -195,6 +223,6 @@ async function prune() {
 }
 
 module.exports = {
-  keyFor, serve, read, write, refreshOne, refreshTop, prune, isGood, isPartial, MIN_GOOD, PARTIAL_TTL_MS, STALE_MAX_MS,
+  keyFor, laneKeyFor, serve, serveLane, read, write, refreshOne, refreshLane, refreshTop, prune, isGood, isPartial, MIN_GOOD, PARTIAL_TTL_MS, STALE_MAX_MS,
   __memory: memory, __inflight: inflight, __resetTable: () => { tableReady = null; },
 };

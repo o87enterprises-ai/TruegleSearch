@@ -75,13 +75,15 @@ test('the next page (its cursor) is cached separately from the first', async () 
   expect(b.headers['x-truegle-cache']).toBe('hit');
 });
 
-test('things that must stay live are never cached: a typed search, non-social lanes, other sources', async () => {
+test('things that must stay live are never cached: a typed search, a narrowed lane, other sources', async () => {
   const typed = await request(app()).post('/api/social/feed').send({ ...top, query: 'raspberry pi' });
   expect(typed.headers['x-truegle-cache']).toBe('bypass');
   const nonSocial = await request(app()).post('/api/social/feed').send({ platforms: ['github', 'hackernews'], limit: 20 });
   expect(nonSocial.headers['x-truegle-cache']).toBe('bypass');
-  const creators = await request(app()).post('/api/social/feed').send({ platforms: ['creators'], limit: 20 });
-  expect(creators.headers['x-truegle-cache']).toBe('bypass');
+  for (const narrowed of [{ query: 'raspberry pi' }, { creator: 'someone' }, { kind: 'short' }, { filters: { dateRange: 'day' } }, { cursor: { creators: 'junk' } }]) {
+    const r = await request(app()).post('/api/social/feed').send({ platforms: ['creators'], limit: 20, ...narrowed });
+    expect(r.headers['x-truegle-cache']).toBe('bypass');
+  }
   expect(mockRows.size).toBe(0);
 });
 
@@ -99,6 +101,70 @@ test('a mixed request caches its social half only, and the other lanes stay live
   // Every lane keeps its own cursor: the social half's must not be wiped by the live half's nulls.
   expect(b.body.nextCursor.reddit).toBe('t3_next');
   expect(b.body.platforms.reddit.length).toBeGreaterThanOrEqual(8);
+});
+
+// THE VIDEO LANES (owner, 2026-12-30): the day's videos live in the database, not re-fetched per device.
+describe('video lanes in Top', () => {
+  const NewsVideos = require('../services/NewsVideoService');
+  const aggregate = { platforms: ['reddit', 'newsvideo', 'marketsvideo'], limit: 20 };
+  const videos = (kind, n = 3) => ({ items: Array.from({ length: n }, (_, i) => ({ url: `https://www.youtube.com/watch?v=${kind.padEnd(10, '_').slice(0, 10)}${i}`, title: `${kind} video ${i}`, channel: 'C', at: 1700000000000 + i, thumbnail: 't' })) });
+  let answers;
+  const social = require('../routes/social');
+  const ask = (body = aggregate) => request(app()).post('/api/social/feed').send(body);
+  let lane;
+  beforeEach(() => {
+    answers = { news: 3, markets: 3 };
+    NewsVideos.__cache.clear(); NewsVideos.__outletCache.at = 0; NewsVideos.__outletCache.value = null;
+    lane = jest.spyOn(require('../services/SearchService').prototype, 'performSearch').mockImplementation(async (q) => {
+      const kind = /market|stock/i.test(q) ? 'markets' : 'news';
+      if (answers[kind] === 'fail') throw new Error('index down');
+      return videos(kind, answers[kind]).items.map((v) => ({ ...v, date: new Date().toISOString() }));
+    });
+  });
+  afterEach(() => lane.mockRestore());
+
+  test('a server that just restarted answers the whole Top request from the database, asking nobody', async () => {
+    expect(social.buildFeedPayload).toBeDefined();
+    const a = await ask();
+    expect(a.headers['x-truegle-lanes']).toBe('newsvideo=miss;marketsvideo=miss');
+    expect(a.body.platforms.marketsvideo).toHaveLength(3);
+    const searches = lane.mock.calls.length; const reddit = redditCalls();
+    TopFeedCache.__memory.clear(); NewsVideos.__cache.clear();
+    const b = await ask();
+    expect(b.headers['x-truegle-cache']).toBe('split-hit');
+    expect(b.headers['x-truegle-lanes']).toBe('newsvideo=hit;marketsvideo=hit');
+    expect(b.body).toEqual(a.body);
+    expect(lane.mock.calls.length).toBe(searches);
+    expect(redditCalls()).toBe(reddit);
+    // The Markets tab on its own reads the same stored lane.
+    expect((await ask({ platforms: ['marketsvideo'], limit: 20 })).headers['x-truegle-cache']).toBe('hit');
+  });
+
+  test('a lane over two hours old is served at once and rebuilt behind the reader', async () => {
+    await ask({ platforms: ['marketsvideo'], limit: 20 });
+    TopFeedCache.__memory.clear(); NewsVideos.__cache.clear();
+    for (const row of mockRows.values()) row.builtAt -= 3 * 60 * 60 * 1000;
+    answers.markets = 5;
+    const old = await ask({ platforms: ['marketsvideo'], limit: 20 });
+    expect(old.headers['x-truegle-cache']).toBe('stale');
+    expect(old.body.platforms.marketsvideo).toHaveLength(3);
+    await Promise.all(TopFeedCache.__inflight.values());
+    await new Promise((r) => setTimeout(r, 50));
+    const next = await ask({ platforms: ['marketsvideo'], limit: 20 });
+    expect(next.headers['x-truegle-cache']).toBe('hit');
+    expect(next.body.platforms.marketsvideo).toHaveLength(5);
+  });
+
+  test('a lane that fails is not stored and does not cost the others', async () => {
+    answers.markets = 'fail';
+    const a = await ask();
+    expect(a.status).toBe(200);
+    expect(a.headers['x-truegle-lanes']).toBe('newsvideo=miss;marketsvideo=thin');
+    expect(a.body.errors.marketsvideo).toBeTruthy();
+    expect(a.body.platforms.newsvideo).toHaveLength(3);
+    answers.markets = 3;
+    expect((await ask()).headers['x-truegle-lanes']).toBe('newsvideo=hit;marketsvideo=miss');
+  });
 });
 
 describe('vibes (owner, 2026-12-15): light-hearted social posts only', () => {
