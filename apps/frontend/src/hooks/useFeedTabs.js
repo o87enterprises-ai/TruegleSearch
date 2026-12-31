@@ -89,6 +89,8 @@ export function useFeedTabs({ available, enabled = true, rememberSeen = false, l
     enabled: enabled && platforms.length > 0, interleave: true, rememberSeen,
     // Vibes only ever applies to Top / Socials (the social lanes); the group round-robin only to the aggregate.
     vibes: lead && vibes,
+    // The landing page never shows adult posts, whatever Safe Search is set to.
+    forceSafe: lockVibes,
     groupOf: tab === 'top' && server === 'all' ? topGroupOf : null,
     // Landing's opening view only (lockVibes = landing): the one feed everybody opens with.
     keepCopy: lockVibes && tab === 'top' && server === 'all' && seedIdx < 0 && !filtersActive(filters),

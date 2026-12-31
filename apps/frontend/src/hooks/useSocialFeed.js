@@ -61,6 +61,8 @@ export function useSocialFeed({
   // VIBES (owner, 2026-12-15): ask the server for light-hearted social posts only
   // (funny, wholesome, epic). It touches the social lanes and nothing else.
   vibes = false,
+  // Ask for Safe Search whatever the visitor's setting is (the landing page).
+  forceSafe = false,
   // source id → group id. With it, `interleave` rounds the GROUPS one card each
   // (see utils/roundRobin.js roundRobinGroups) instead of every source.
   groupOf = null,
@@ -107,7 +109,7 @@ export function useSocialFeed({
   // Safe Search is part of WHICH feed this is: changing it reloads the feed
   // (adult posts in or out — see SAFE SEARCH IN THE FEED in routes/social.js).
   const { settings } = useSettings();
-  const safeSearch = settings?.safeSearch || 'safe';
+  const safeSearch = forceSafe ? 'safe' : settings?.safeSearch || 'safe';
   // Local/Global language (utils/contentLang.js): part of WHICH feed this is.
   const [langMode] = useLangMode();
   const lang = deviceLang(settings?.language);

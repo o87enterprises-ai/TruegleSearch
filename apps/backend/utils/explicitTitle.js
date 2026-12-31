@@ -51,7 +51,8 @@ const SOFT_TERMS = [
 // word edges. Only stems with no innocent word containing them: 'porn' is in
 // "pornography" but not in "unicorn"; bare 'anal' or 'pron' (apron) are NOT here.
 const HARD_STEMS = ['porn', 'pr0n', 'p0rn', 'animopron', 'hentai', 'nsfw', 'fellat', 'cunnilingus',
-  'blowjob', 'cumshot', 'creampie', 'gangbang', 'dildo', 'bdsm', 'jackoff'];
+  'blowjob', 'cumshot', 'creampie', 'gangbang', 'dildo', 'bdsm', 'jackoff',
+  'ballbust', 'femdom', 'gonewild', 'cuckold', 'pussy(?!cat|willow| riot|foot)'];
 
 const HARD = new RegExp(`${HARD_STEMS.join('|')}|\\b(?:${HARD_TERMS.join('|')})\\b`, 'i');
 const SOFT = new RegExp(`\\b(?:${SOFT_TERMS.join('|')})\\b`, 'i');

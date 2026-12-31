@@ -71,15 +71,15 @@ describe('the saved copy', () => {
     expect(v.result.current.feed.error).toBe('');
   });
 
-  test('older than two days is not shown; Safe Search off is never stored', async () => {
+  test('older than two days is not shown; the landing asks for Safe Search even when the setting is off', async () => {
     await firstVisit(); ageCopy(49 * HOUR);
     global.fetch.mockReturnValue(new Promise(() => {}));
     expect(ids(mount())).toEqual([]);
     localStorage.clear(); globalThis.__safe = 'off';
-    global.fetch.mockReset().mockResolvedValue(page('adult'));
+    global.fetch.mockReset().mockResolvedValue(page('clean'));
     const v = mount();
     await waitFor(() => expect(ids(v)).toHaveLength(3));
-    expect(localStorage.getItem('truegle_feed_copy_v1')).toBeNull();
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body).safeSearch).toBe('safe');
   });
 });
 
