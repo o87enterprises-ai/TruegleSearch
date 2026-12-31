@@ -77,7 +77,7 @@ const loadGeom = () => {
 export default function MiniPlayer() {
   const {
     current, queue, history, minimized, poppedOut, dock, paused,
-    requestNext, prev, close, toggleMinimize, setMinimized, setPoppedOut, setDock, setPaused,
+    requestNext, prev, close, toggleMinimize, setMinimized, setPoppedOut, setDock, setPaused, fullscreenNonce, cardRun,
   } = usePlayer();
   // 'footer' = pinned across the bottom of the page, above the feedback bar.
   // The frame stops being a window in that state: no dragging, no resizing,
@@ -104,6 +104,7 @@ export default function MiniPlayer() {
   const ring = accent ? `${accent}8c` : BRAND_GRADIENT;   // 8c ≈ 55% alpha
   const tint = accent ? `${accent}1f` : 'rgba(255,255,255,0.06)'; // 1f ≈ 12%
 
+  const idleNonce = useRef(fullscreenNonce);
   const mediaRef = useRef(null);
   const drag = useRef(null);
   const saved = useRef(loadGeom());
@@ -598,7 +599,11 @@ export default function MiniPlayer() {
   // Nothing playing, not popped out, and no page slot asking for it → nothing
   // to show. Once popped out the frame stays even with an empty screen: the
   // user asked for the player, and its search bar is how they fill it.
-  if (!current && !poppedOut && !docked) return null;
+  // The player is not mounted yet when the first clip of a visit asks for full
+  // screen (the landing page), so it took that request as old news and opened
+  // small. Remember what had been asked before it mounted. Used only for a clip
+  // opened from its feed card; a first Stream press still opens small, as before.
+  if (!current && !poppedOut && !docked) { idleNonce.current = fullscreenNonce; return null; }
 
   const title = current?.title;
   // What's actually on screen once the keyboard has taken its share, and the
@@ -986,6 +991,7 @@ export default function MiniPlayer() {
             presentation={docked ? 'expanded' : 'popped'}
             accent={accent || undefined}
             openListNonce={submitNonce}
+            fullscreenSeen={cardRun ? idleNonce.current : undefined}
             onQueryHandled={docked ? undefined : () => setSearchTucked(true)}
             query={docked ? page.text : playerQuery}
             scope={docked ? page.scope : playerScope}

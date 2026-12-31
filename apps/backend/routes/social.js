@@ -1170,25 +1170,24 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
 }
 
 // THE AGGREGATE "TOP" (owner, 2026-12-15) asks for social networks AND the Creators /
-// News / Markets lanes in one request. Only the social half is cacheable (config/topFeed
-// — "what is on top right now"), so the two halves are built separately and joined here:
-// the slow scrape keeps its daily cache and the fast lanes stay live.
-function mergePayloads(social, rest, socialIds) {
+// News / Markets lanes in one request. Each part is answered on its own (the social half
+// and every video lane from the daily cache, anything else live) and joined here.
+// `parts` is [{ ids, payload }]; a source's posts, cursor and error come from the part that owns it.
+function mergePayloads(parts) {
+  if (parts.length === 1) return parts[0].payload;
   const pick = (key) => {
     const out = {};
-    for (const k of new Set([...Object.keys(social[key] || {}), ...Object.keys(rest[key] || {})])) {
-      out[k] = socialIds.includes(k) ? social[key]?.[k] : rest[key]?.[k];
-      if (key === 'platforms' && out[k] === undefined) out[k] = [];
-    }
+    for (const { payload } of parts) for (const k of Object.keys(payload[key] || {})) out[k] ??= payload[key][k];
+    for (const { ids, payload } of parts) for (const id of ids) out[id] = payload[key]?.[id] ?? (key === 'platforms' ? [] : null);
     return out;
   };
-  const results = [...(social.results || []), ...(rest.results || [])].sort((a, b) => {
+  const results = parts.flatMap(({ payload }) => payload.results || []).sort((a, b) => {
     if (!a.date && !b.date) return 0;
     if (!a.date) return 1;
     if (!b.date) return -1;
     return new Date(b.date) - new Date(a.date);
   });
-  return { ...social, results, platforms: pick('platforms'), nextCursor: pick('nextCursor'), errors: pick('errors') };
+  return { ...parts[0].payload, results, platforms: pick('platforms'), nextCursor: pick('nextCursor'), errors: pick('errors') };
 }
 
 router.post('/feed', optionalAuth, async (req, res) => {
@@ -1226,24 +1225,29 @@ router.post('/feed', optionalAuth, async (req, res) => {
 
     const asked = Array.isArray(requestedPlatforms) ? requestedPlatforms : null;
     const socialIds = asked && !asked.includes('all') ? asked.filter((p) => TOP_NETWORKS.includes(p)) : [];
-    const restIds = asked ? asked.filter((p) => !socialIds.includes(p)) : [];
+    // A video lane is the same for everyone unless this request narrows it: a typed search,
+    // or (Creators only) one creator, a Shorts/Videos choice or a filter applied before paging.
+    const narrowed = !!extra.creator || extra.kind !== 'all' || FeedFilters.isActive(filters);
+    const laneRequest = (lane) => ({ lane, query: q, cursor: cur[lane], limit, adult: allowAdult });
+    const laneIds = asked && !asked.includes('all')
+      ? [...new Set(asked)].filter((p) => TopFeedCache.laneKeyFor(laneRequest(p)) && !(p === 'creators' && narrowed)) : [];
+    const restIds = asked ? asked.filter((p) => !socialIds.includes(p) && !laneIds.includes(p)) : [];
+    const serveTop = (ids) => TopFeedCache.serve(
+      TopFeedCache.keyFor({ platforms: ids, query: q, cursor: cur, limit, adult: allowAdult, vibes }),
+      () => build(ids), { platforms: ids || [] },
+    );
     let payload; let cache;
-    if (socialIds.length && restIds.length) {
-      const [s, rest] = await Promise.all([
-        TopFeedCache.serve(
-          TopFeedCache.keyFor({ platforms: socialIds, query: q, cursor: cur, limit, adult: allowAdult, vibes }),
-          () => build(socialIds), { platforms: socialIds },
-        ),
-        build(restIds),
+    if (laneIds.length || (socialIds.length && restIds.length)) {
+      const parts = await Promise.all([
+        ...(socialIds.length ? [serveTop(socialIds).then((r) => ({ ids: socialIds, ...r }))] : []),
+        ...laneIds.map((lane) => TopFeedCache.serveLane(laneRequest(lane), () => build([lane])).then((r) => ({ ids: [lane], ...r }))),
+        ...(restIds.length ? [build(restIds).then((p) => ({ ids: restIds, payload: p, cache: 'bypass' }))] : []),
       ]);
-      payload = mergePayloads(s.payload, rest, socialIds);
-      cache = `split-${s.cache}`;
+      payload = mergePayloads(parts);
+      cache = parts.length > 1 ? `split-${parts[0].cache}` : parts[0].cache;
+      if (laneIds.length) res.set('X-Truegle-Lanes', parts.filter((p) => laneIds.includes(p.ids[0])).map((p) => `${p.ids[0]}=${p.cache}`).join(';'));
     } else {
-      ({ payload, cache } = await TopFeedCache.serve(
-        TopFeedCache.keyFor({ platforms: requestedPlatforms, query: q, cursor: cur, limit, adult: allowAdult, vibes }),
-        () => build(requestedPlatforms),
-        { platforms: requestedPlatforms || [] },
-      ));
+      ({ payload, cache } = await serveTop(requestedPlatforms));
     }
     res.set('X-Truegle-Cache', cache);
     // LANGUAGE (owner, 2026-11-09): Local = only the visitor's language; Global =

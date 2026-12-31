@@ -15,7 +15,7 @@ jest.mock('../routes/social', () => ({ buildFeedPayload: (...a) => mockBuild(...
 const express = require('express');
 const request = require('supertest');
 const TopFeedCache = require('../services/TopFeedCache');
-const { PREWARM_REQUEST, TOP_NETWORKS, pillRequest } = require('../config/topFeed');
+const { PREWARM_REQUEST, TOP_NETWORKS, VIDEO_LANES, pillRequest } = require('../config/topFeed');
 
 const app = () => { const a = express(); a.use('/api/cron', require('../routes/cron')); return a; };
 const good = (n = 12) => ({ query: '', results: Array.from({ length: n }, (_, i) => ({ id: `p${i}` })), platforms: {}, nextCursor: {}, errors: {} });
@@ -62,7 +62,12 @@ describe('timing', () => {
     expect(Object.keys(r.body.pills)).toEqual(TOP_NETWORKS.flatMap((n) => [`${n}:vibes`, n]));
     expect(Object.values(r.body.pills).every((v) => v === 'refreshed')).toBe(true);
     expect(r.body.vibes).toBe('refreshed');
-    expect(mockBuild).toHaveBeenCalledTimes(2 + 2 * TOP_NETWORKS.length);
+    // And each video lane, so the whole Top request is stored before anyone asks (owner, 2026-12-30).
+    expect(r.body.lanes).toEqual(Object.fromEntries(VIDEO_LANES.map((l) => [l, 'refreshed'])));
+    for (const lane of VIDEO_LANES) {
+      expect((await TopFeedCache.serveLane({ lane, limit: 20, adult: false }, async () => good(1), { now: SIX_AM_WINTER + 1000 })).cache).toBe('hit');
+    }
+    expect(mockBuild).toHaveBeenCalledTimes(2 + VIDEO_LANES.length + 2 * TOP_NETWORKS.length);
     // Exactly the request the Feed sends for a pill: one network, empty query, 20, Safe Search on.
     expect(mockBuild).toHaveBeenCalledWith({ q: '', requestedPlatforms: ['tiktok'], cur: {}, limit: 20, allowAdult: false, vibes: false });
     expect(mockBuild).toHaveBeenCalledWith({ q: '', requestedPlatforms: ['tiktok'], cur: {}, limit: 20, allowAdult: false, vibes: true });
@@ -100,7 +105,7 @@ describe('timing', () => {
     const again = await request(app()).get('/api/cron/refresh-top-feed');
     expect(again.body).toMatchObject({ status: 'fresh' });
     expect(Object.values(again.body.pills).every((v) => v === 'fresh')).toBe(true);
-    expect(mockBuild).toHaveBeenCalledTimes(2 + 2 * TOP_NETWORKS.length); // all from the first call
+    expect(mockBuild).toHaveBeenCalledTimes(2 + VIDEO_LANES.length + 2 * TOP_NETWORKS.length); // all from the first call
   });
 
   test('a thin build is reported and stores nothing; a failing build is a 502, not a crash', async () => {

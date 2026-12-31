@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSocialFeed } from './useSocialFeed';
 import { BROWSE_ONLY } from '../config/socialProviders';
 import { categoryById } from '../config/feedCategories';
-import { DEFAULT_FEED_FILTERS, filtersKey } from '../utils/feedFilters';
+import { DEFAULT_FEED_FILTERS, filtersActive, filtersKey } from '../utils/feedFilters';
 
 // THE LANDING FEED'S PILL FLOW, AS ONE HOOK (owner, 2026-11-08: "same pill
 // filtering method as on landing … same sorting flow"). Extracted from
@@ -90,6 +90,8 @@ export function useFeedTabs({ available, enabled = true, rememberSeen = false, l
     // Vibes only ever applies to Top / Socials (the social lanes); the group round-robin only to the aggregate.
     vibes: lead && vibes,
     groupOf: tab === 'top' && server === 'all' ? topGroupOf : null,
+    // Landing's opening view only (lockVibes = landing): the one feed everybody opens with.
+    keepCopy: lockVibes && tab === 'top' && server === 'all' && seedIdx < 0 && !filtersActive(filters),
   });
 
   // New tab, server or creator → start over from the plain blank pull.
@@ -98,7 +100,8 @@ export function useFeedTabs({ available, enabled = true, rememberSeen = false, l
 
   // The blank pull finished with nothing → auto-pull top posts instead. Walks
   // the seed list once, so a truly dead source ends rather than looping.
-  const empty = enabled && !raw.loading && !raw.items.length && (raw.done || raw.error);
+  // Not when the server never answered: other words would go unanswered too, eight more times over.
+  const empty = enabled && !raw.loading && !raw.items.length && !raw.unreachable && (raw.done || raw.error);
   useEffect(() => {
     if (empty && lead && platforms.length && seedIdx < FALLBACK_SEEDS.length - 1) {
       setSeedIdx((i) => i + 1);

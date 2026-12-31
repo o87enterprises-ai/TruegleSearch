@@ -93,9 +93,10 @@ export function useFeedCursor(rows, ctl = {}) {
   }, [feedActive, upcoming?.length, done, loading, loadMore]);
 
   // Start (or resume) the feed at a specific row — the centered card's play
-  // button, or "Open in app" from the action sheet. Returns false when the
+  // button, or "Open in app" from the action sheet. `card` = { at } when the clip was
+  // already playing in its card (see cardRun in PlayerContext). Returns false when the
   // row itself is not playable, so the caller can fall back honestly.
-  const beginFrom = useCallback((row) => {
+  const beginFrom = useCallback((row, card) => {
     const idx = playable.findIndex((p) => p._rowKey === row?._key);
     let from = idx >= 0 ? playable.slice(idx) : null;
     if (!from) {
@@ -109,13 +110,13 @@ export function useFeedCursor(rows, ctl = {}) {
     // ONE PLAYER. The feed run parks the queue on standby (see startFeed and
     // resumeQueue in PlayerContext) rather than joining or consuming it, and
     // plays the rest of the timeline in order when each clip ends.
-    startFeed(from);
+    startFeed(from, undefined, card && { ...card, before: playable.slice(Math.max(0, idx - 20), Math.max(0, idx)) });
     return true;
   }, [playable, startFeed]);
 
   // Stream from a row: the same start as Play, then the run keeps itself fed.
-  const beginStream = useCallback((row) => {
-    const started = beginFrom(row);
+  const beginStream = useCallback((row, card) => {
+    const started = beginFrom(row, card);
     if (started) streamRef.current = true;
     return started;
   }, [beginFrom]);

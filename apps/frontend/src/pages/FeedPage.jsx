@@ -24,7 +24,7 @@ import FeedMenu from '../components/feed/FeedMenu';
 import VibesToggle from '../components/feed/VibesToggle';
 import { useFeedTabs } from '../hooks/useFeedTabs';
 import { useFeedFocus } from '../hooks/useFeedFocus';
-import { useFeedCursor } from '../hooks/useFeedCursor';
+import { useFeedCursor, feedSource } from '../hooks/useFeedCursor';
 import { useOnScreen, autoplayOk } from '../hooks/useOnScreen';
 import { usePlayer } from '../context/PlayerContext';
 import { parseSocialQuery } from '../utils/queryIntent';
@@ -500,7 +500,7 @@ export function FeedList({ feed, searching = false, autoPlayUrl = '', loadingNot
   // A person's own scroll hands it back to the centred card. Listened for as
   // input, not 'scroll', so scrollIntoView below does not undo the pick.
   useEffect(() => {
-    const unpick = () => setPicked(null);
+    const unpick = () => { setPicked(null); setResume(null); };
     const events = ['wheel', 'touchmove', 'keydown'];
     events.forEach((e) => window.addEventListener(e, unpick, { passive: true, capture: true }));
     return () => events.forEach((e) => window.removeEventListener(e, unpick, { capture: true }));
@@ -514,6 +514,21 @@ export function FeedList({ feed, searching = false, autoPlayUrl = '', loadingNot
   // unrelated discovery.
   const { beginFrom, beginStream } = useFeedCursor(items, { loadMore: feed.loadMore, done, loading });
   const cardNodes = useRef(new Map());
+
+  // A clip coming back from full screen: bring its card (the one swiped to, not
+  // necessarily the one opened) to the centre, carrying on where it had got to.
+  const { handedBack } = usePlayer();
+  const seenBack = useRef(handedBack?.n || 0);
+  const [resume, setResume] = useState(null);
+  useEffect(() => {
+    if (!handedBack || handedBack.n === seenBack.current) return;
+    seenBack.current = handedBack.n;
+    const at = items.findIndex((it) => feedSource(it)?.pageUrl === handedBack.pageUrl);
+    if (at < 0) return;
+    setResume(handedBack);
+    setPicked(at);
+    cardNodes.current.get(at)?.scrollIntoView?.({ block: 'center' });
+  }, [handedBack, items]);
 
   // "Featured Feeds", on landing — a card there links straight into the full
   // feed with the post it showed already playing, rather than starting a
@@ -568,7 +583,8 @@ export function FeedList({ feed, searching = false, autoPlayUrl = '', loadingNot
         {items.map((post, idx) => (
           <div key={post._key} ref={(el) => { register(idx, el); watch(idx, el); if (el) cardNodes.current.set(idx, el); else cardNodes.current.delete(idx); }}>
             <FeedCard post={post} focused={idx === activeIndex} onPlay={() => beginFrom(post)} onStream={() => beginStream(post)} nativeShape
-              onInline={() => setPicked(idx)} inlineActive={idx === inlineIndex && visible && (picked === idx || autoplayOk())} />
+              onInline={() => setPicked(idx)} onFull={(card) => beginStream(post, card)}
+              resume={resume && idx === picked ? resume : null} inlineActive={idx === inlineIndex && visible && (picked === idx || autoplayOk())} />
           </div>
         ))}
       </div>

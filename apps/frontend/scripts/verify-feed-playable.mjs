@@ -322,6 +322,104 @@ await page.waitForTimeout(300);
   await c2.close();
 }
 
+// ── A TAP STAYS ON TRUEGLE (owner, 2026-12-31) ──────────────────────────────
+// Tapping a clip in its card opened YouTube, and its full screen could not swipe
+// to the next post. The stub clip is one big link to YouTube, so any tap that
+// reaches the frame would leave, and it reports itself 42 seconds in.
+{
+  const vids = ['TapAAAAAA01', 'TapAAAAAA02', 'TapAAAAAA03'];
+  const rows = vids.map((v, i) => ({
+    ...POSTS[4], id: v, title: `Tap clip ${i + 1}`,
+    url: `https://www.youtube.com/watch?v=${v}`, permalink: `https://www.youtube.com/watch?v=${v}`,
+    thumbnail: `https://i.ytimg.com/vi/${v}/hqdefault.jpg`,
+  }));
+  const c = await testContext(browser, { reducedMotion: 'no-preference', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36' });
+  // The landing page keeps its feed closed for bots, and offers people the app.
+  await c.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    localStorage.setItem('truegle_app_offer_dismissed_at', String(Date.now()));
+  });
+  await c.route('https://www.youtube-nocookie.com/embed/**', (r) => r.fulfill({
+    contentType: 'text/html',
+    body: `<body style="margin:0"><a href="https://www.youtube.com/leave" target="_blank" style="position:fixed;inset:0">Watch on YouTube</a>
+      <script>addEventListener('message', () => parent.postMessage(JSON.stringify({ event: 'infoDelivery', info: { currentTime: 42, duration: 300, playerState: 1, muted: false } }), '*'))</script>`,
+  }));
+  await c.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({
+    contentType: 'application/json',
+    body: /social\/feed/.test(r.request().url())
+      ? JSON.stringify({ query: '', results: rows, platforms: { community: rows }, nextCursor: {}, errors: {} }) : '{}',
+  }));
+  const pg = await c.newPage();
+  await openApp(pg, `${BASE}/feed`);
+  const card = (v) => `[data-feed-inline] iframe[src*="${v}"]`;
+  const player = (v) => `[data-mini] iframe[src*="${v}"]`;
+  const one = (sel, what) => until(() => pg.locator(sel).count().then((n) => n === 1), { what }).then(() => true, () => false);
+  await until(() => pg.locator('[data-feed-card-wrap]').count().then((n) => n === 3), { what: 'the tap cards' });
+  await centerOn(pg.locator('[data-feed-card-wrap]').first());
+  await one(card(vids[0]), 'the first clip in its card');
+  await one('[data-feed-inline-play="playing"]', 'it to play');
+
+  await pg.locator('[data-feed-inline-rate="up"]').tap();
+  check(await pg.locator('[data-feed-inline-rate="up"][aria-pressed="true"]').count() === 1, 'thumbs up works in the card');
+  await pg.locator('[data-feed-inline-play]').tap();
+  check(await one('[data-feed-inline-play="paused"]', 'pause'), 'pause works in the card');
+
+  await pg.locator('[data-feed-inline-open]').tap({ position: { x: 120, y: 60 } });
+  check(await one(player(vids[0]), 'the player') && await pg.evaluate(() => !!document.fullscreenElement),
+    'tapping the paused clip opens it full screen in OUR player');
+  check(/[?&]start=42\b/.test(await pg.locator(player(vids[0])).getAttribute('src')), '…from the second it had reached');
+  check(await pg.locator('iframe').count() === 1, '…and the card lets go of it');
+  const liked = pg.locator('[data-player-root] button[aria-label^="Remove like"]');
+  check(await liked.count() === 1 && await liked.evaluate((e) => getComputedStyle(e.parentElement).opacity !== '0'),
+    'the thumbs are on screen in full screen, and remember the one given in the card');
+
+  // The hint sits over the picture for its first moments; a tap clears it.
+  const cdp = await c.newCDPSession(pg);
+  const swipeTo = async (from, to) => {
+    const at = (y) => [{ x: 160, y }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from) });
+    for (let i = 1; i <= 6; i += 1) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from + ((to - from) * i) / 6) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  await swipeTo(560, 250);
+  check(await one(player(vids[1]), 'the next clip'), 'swiping up plays the NEXT clip in the feed');
+  await swipeTo(560, 250);
+  check(await one(player(vids[2]), 'the third clip'), '…and the one after it');
+  await swipeTo(250, 560);
+  check(await one(player(vids[1]), 'the clip before'), 'swiping down goes back one');
+  check(await pg.evaluate(() => JSON.parse(localStorage.getItem('truegle_player_queue_v2')).queue.length) === 0,
+    '…without putting feed clips into the person\'s own queue');
+
+  // One tap hands the picture to the platform for 3 s; the next lands ON the link.
+  await pg.touchscreen.tap(160, 420);
+  await pg.waitForTimeout(300);
+  await pg.touchscreen.tap(160, 420);
+  await pg.waitForTimeout(700);
+  check(c.pages().length === 1 && pg.url().startsWith(BASE), 'even a tap that lands on YouTube\'s own link does not leave Truegle');
+
+  await pg.locator('[data-feed-fullscreen-close]').tap();
+  check(await one(card(vids[1]), 'the clip back in its card') && await pg.locator('[data-mini] iframe').count() === 0,
+    'closing full screen puts the clip you swiped to back in ITS card, with no player left behind');
+  check(/[?&]start=42\b/.test(await pg.locator(card(vids[1])).getAttribute('src')), '…carrying on from where it was');
+
+  // The landing page has no player mounted until something plays.
+  await pg.evaluate(() => localStorage.clear());
+  await openApp(pg, `${BASE}/`);
+  await until(() => pg.locator('[data-feed-card-wrap]').count().then((n) => n === 3), { what: 'the landing feed' });
+  await centerOn(pg.locator('[data-feed-card-wrap]').first());
+  await one(card(vids[0]), 'the clip in its landing card');
+  await pg.locator('[data-feed-inline-full]').tap();
+  check(await until(() => pg.evaluate(() => !!document.fullscreenElement), { what: 'full screen' }).then(() => true, () => false),
+    'the landing page\'s clip goes full screen too');
+  await swipeTo(560, 250);
+  check(await one(player(vids[1]), 'the next landing clip'), '…and swipes to the next one');
+  await pg.waitForTimeout(700); // a tap while the swipe is still gliding is swallowed by the browser
+  await pg.locator('[data-feed-fullscreen-close]').tap();
+  check(await one(card(vids[1]), 'the landing clip back in its card'), '…and closes back into the landing feed');
+  await c.close();
+}
+
 // ── STREAM ON THE FEED (owner, 2026-11-08) ──────────────────────────────────
 // Tube's Stream, on feed cards: start here and keep going through THIS feed,
 // loading its next page as the run gets low. The scope is the feed on screen:

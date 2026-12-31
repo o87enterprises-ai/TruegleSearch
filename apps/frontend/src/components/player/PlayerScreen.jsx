@@ -54,6 +54,15 @@ export function withPlaybackChannel(kind, src, tiktokCard = false) {
   return `${src}${sep}autoplay=1`;
 }
 
+/** The same embed, opened `at` seconds in — for a clip moving between a feed card and the player. */
+export function openAt(kind, src, at) {
+  const s = Math.floor(at || 0);
+  if (s < 2) return src;
+  if (kind === 'youtube') return `${src}&start=${s}`;
+  if (kind === 'vimeo') return `${src}#t=${s}s`;
+  return src;
+}
+
 // TIKTOK HAS A MINIMUM WIDTH (owner, 2026-11-09: "the video frame seems too
 // narrow, as if the rest of the video falls to the left and right of the visible
 // area"). TikTok lays its embeds out at no less than 325 CSS px wide. In a small
@@ -104,6 +113,8 @@ const PlayerScreen = forwardRef(function PlayerScreen({
   onAspect = null, aspect = null,
   // The clip is portrait though its source never said so — see utils/clipShape.
   tall = false,
+  // Seconds in to open this clip at, and whether the player is paused right now.
+  startAt = 0, paused = false,
 }, ref) {
   // Idle. An empty black rectangle reads as a player that has never worked.
   // If a search has run, the results themselves fill it — full-size, one flick
@@ -134,6 +145,16 @@ const PlayerScreen = forwardRef(function PlayerScreen({
   const loc = useLocalSrc(source.src);
   const [badLocal, setBadLocal] = useState('');
   const src = loc.local ? loc.src : rumbleSrc;
+  // A clip put back on screen PAUSED (see endCardRun) must not autoplay itself.
+  // Fixed for the clip's life: a src that changed on Play would reload the frame.
+  const mountKey = `${source.src}#${source.playToken || 0}`;
+  const born = useRef({ key: '' });
+  if (born.current.key !== mountKey) born.current = { key: mountKey, paused, startAt };
+  const quietStart = born.current.paused;
+  const frameSrc = (url) => {
+    const u = openAt(kind, withPlaybackChannel(kind, url, tiktokCard), born.current.startAt);
+    return quietStart ? u.replace('autoplay=1', 'autoplay=0') : u;
+  };
   const localGone = loc.local && (loc.failed || badLocal === source.src);
   // Local files report their own decode failure here instead of through the player's
   // broken-clip beacon, which would otherwise skip the track and tell the server.
@@ -336,7 +357,7 @@ const PlayerScreen = forwardRef(function PlayerScreen({
           <iframe
             ref={frameRef}
             key={source.playToken ? `${src}#${source.playToken}` : src}
-            src={withPlaybackChannel(kind, src, tiktokCard)}
+            src={frameSrc(src)}
             // When the frame finished loading — useEmbedPlayback's silence
             // clock starts here, not at mount, so a slow network is not
             // mistaken for a dead clip.
@@ -366,8 +387,8 @@ const PlayerScreen = forwardRef(function PlayerScreen({
       ) : kind === 'video' ? (
         // object-contain IS the letterbox for a native file: the black bands
         // above and below a widescreen clip in a portrait box come from here.
-        <video ref={mediaRef} key={source.playToken ? `${src}#${source.playToken}` : src} src={src} controls autoPlay playsInline onEnded={onEnded}
-          onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) onAspect?.(v.videoWidth / v.videoHeight); }} onError={nativeError} onPlaying={onPlaying}
+        <video ref={mediaRef} key={source.playToken ? `${src}#${source.playToken}` : src} src={src} controls autoPlay={!quietStart} playsInline onEnded={onEnded}
+          onLoadedMetadata={(e) => { const v = e.currentTarget; if (born.current.startAt > 2) v.currentTime = born.current.startAt; if (v.videoWidth && v.videoHeight) onAspect?.(v.videoWidth / v.videoHeight); }} onError={nativeError} onPlaying={onPlaying}
           style={fill ? undefined : { ...(portrait ? { aspectRatio: ratio, width: '100%', objectFit: 'contain', background: '#000' } : {}), maxHeight: maxHeight ? `min(${maxHeight}px, ${cap})` : cap }}
           className={fill ? 'w-full h-full bg-black object-contain' : 'w-full bg-black'} />
       ) : (

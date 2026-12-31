@@ -21,7 +21,7 @@ const express = require('express');
 const logger = require('../utils/logger');
 const TopFeedCache = require('../services/TopFeedCache');
 const ContentLang = require('../services/ContentLang');
-const { PREWARM_REQUEST, VIBES_REQUEST, TOP_NETWORKS, pillRequest } = require('../config/topFeed');
+const { PREWARM_REQUEST, VIBES_REQUEST, TOP_NETWORKS, VIDEO_LANES, pillRequest } = require('../config/topFeed');
 const { isRefreshHour, epochId } = require('../utils/cacheEpoch');
 
 const router = express.Router();
@@ -83,6 +83,16 @@ router.get('/refresh-top-feed', async (req, res) => {
     }));
     const result = await TopFeedCache.refreshTop(() => build(PREWARM_REQUEST), { force, now });
     result.vibes = (await TopFeedCache.refreshOne(VIBES_REQUEST, () => build(VIBES_REQUEST), { force, now })).status;
+    // The video half of Top (Creators, News, Markets) and Podcasts: one at a time, one failure costs one lane.
+    result.lanes = {};
+    for (const lane of VIDEO_LANES) {
+      try {
+        result.lanes[lane] = await TopFeedCache.refreshLane(lane, () => build({ ...PREWARM_REQUEST, platforms: [lane] }), { force, now });
+      } catch (err) {
+        result.lanes[lane] = 'failed';
+        logger.warn(`Lane refresh failed for ${lane}:`, err.message);
+      }
+    }
     result.pills = await prewarmPills(build, { force, now });
     await TopFeedCache.prune();
     logger.info('Top feed refresh', result);

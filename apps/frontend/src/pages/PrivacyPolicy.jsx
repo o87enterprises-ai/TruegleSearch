@@ -108,7 +108,8 @@ const PrivacyPolicy = () => (
       </p>
       <p>
         We do use your browser's local storage to remember your settings (such as search mode
-        and safe-search preference) and, for signed-in users, an authentication token to keep
+        and safe-search preference), to keep a copy of the public posts last shown in the home
+        page feed so it opens quickly, and, for signed-in users, an authentication token to keep
         you logged in. That data stays on your device and is readable only by Truegle. You can
         clear all Truegle local data at any time from Settings.
       </p>

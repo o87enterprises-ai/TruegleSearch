@@ -74,6 +74,8 @@ export default function TrueglePlayer({
   // when the text hasn't changed since last time — pressing enter and seeing
   // nothing happen is what made the popped-out player feel broken.
   openListNonce = 0,
+  // The last full-screen request made before this mounted (see MiniPlayer).
+  fullscreenSeen,
   // A host that has a voice search can hand it in; the locked player's middle
   // third calls it. Absent, that gesture does nothing rather than pretending
   // there is a microphone.
@@ -88,8 +90,10 @@ export default function TrueglePlayer({
     feedActive, feed: feedRest, feedNext, activeDeck, fullscreenNonce, setMinimized,
     list: playingList, listNext, resumeQueue, nextNonce,
     queueStandby, listStandby, currentStandby, resumeStandby, setPaused, jump: jumpToQueued, stopFeed,
-    clearQueue, enqueueMany,
+    clearQueue, enqueueMany, cardRun: cardRunState, endCardRun,
   } = usePlayer();
+  // This is a feed card's clip, blown up — see cardRun in PlayerContext.
+  const cardRun = feedActive ? cardRunState : null;
   // Platform skin: same layout, the playing platform's colours + corner glyph.
   const theme = themeFor(current?.kind);
   const accent = theme?.accent || hostAccent;
@@ -265,11 +269,15 @@ export default function TrueglePlayer({
     return () => clearTimeout(t);
   }, [fullscreen, touchDevice, locked]);
 
+  const cardRunRef = useRef(null);
+  cardRunRef.current = cardRun;
   const enterFullscreen = useCallback(() => {
     const el = rootRef.current;
     if (!el || document.fullscreenElement) return;
     if (typeof el.requestFullscreen === 'function') {
-      el.requestFullscreen().catch(() => { /* denied — stay inline */ });
+      // Denied: normally stay inline. A clip opened from its feed card has no inline
+      // player to stay in, so it gets the box an iPhone gets.
+      el.requestFullscreen().catch(() => { if (cardRunRef.current) setPseudoFullscreen(true); });
     } else {
       setPseudoFullscreen(true);
     }
@@ -316,7 +324,7 @@ export default function TrueglePlayer({
     setTimeout(() => setSavedState('idle'), 1800);
   }, [current]);
 
-  const seenFullscreenNonce = useRef(fullscreenNonce);
+  const seenFullscreenNonce = useRef(fullscreenSeen ?? fullscreenNonce);
   useEffect(() => {
     if (fullscreenNonce === seenFullscreenNonce.current) return;
     seenFullscreenNonce.current = fullscreenNonce;
@@ -590,7 +598,7 @@ export default function TrueglePlayer({
     frameRef,
     // The iPhone stage renders the root (and so the frame) in <body>; a new
     // frame needs a new listener — see useEmbedPlayback.
-    frameKey: IS_IOS && pseudoFullscreen ? 'stage' : 'inline',
+    frameKey: pseudoFullscreen ? 'stage' : 'inline',
     source: current,
     onEnded: handleEnded,
     // The embed said it cannot play this. Report it and move on rather than
@@ -602,6 +610,15 @@ export default function TrueglePlayer({
     // Report, so this is the only record of it that exists at all.
     onUnplayable: skipBroken,
   });
+
+  // LEAVING FULL SCREEN PUTS THE CLIP BACK IN ITS CARD, at the moment it had
+  // reached, however full screen was left (our X, Escape, the phone's Back).
+  const wasFullscreen = useRef(false);
+  useEffect(() => {
+    const left = wasFullscreen.current && !fullscreen;
+    wasFullscreen.current = fullscreen;
+    if (left && cardRun) endCardRun({ at: mediaRef.current?.currentTime || embed.time || 0 });
+  }, [fullscreen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The list can't know how long anything is — the index doesn't carry it and
   // no free API will say. The embed does, the moment it starts, so remember it
@@ -1269,6 +1286,8 @@ export default function TrueglePlayer({
       // only the platforms that give us no control channel still have to
       // be torn down, and those are the ones where resuming restarts.
       source={paused && !embed.canCommand ? null : current}
+      paused={paused}
+      startAt={cardRun && cardRun.src === current?.src && !current.playToken ? cardRun.at : 0}
       mediaRef={mediaRef}
       frameRef={frameRef}
       tiktokCard={embed.tiktokFallback}
@@ -1363,7 +1382,7 @@ export default function TrueglePlayer({
           destination in itself, not something a reader is passing through.
           Never while locked, which is the one state that means "ignore
           every control". */}
-      {fullscreen && onFeedPage && !locked && !bare && (
+      {fullscreen && (onFeedPage || cardRun) && !locked && !bare && (
         <button
           type="button"
           data-feed-fullscreen-close=""
@@ -1497,7 +1516,9 @@ export default function TrueglePlayer({
             resized window. */}
         {current && !clipScreen && (
           <PlayerOverlay
-            visible={hudVisible}
+            // Full screen from a feed card keeps the thumbs in reach, reels-style,
+            // rather than behind a press-and-hold nobody is told about.
+            visible={hudVisible || (fullscreen && !!cardRun && !locked && !bare)}
             rating={rating}
             onRate={current ? onRate : undefined}
             onShare={current ? share : undefined}
@@ -1850,7 +1871,7 @@ export default function TrueglePlayer({
       )}
     </div>
   );
-  return IS_IOS && pseudoFullscreen && typeof document !== 'undefined'
+  return pseudoFullscreen && typeof document !== 'undefined'
     ? createPortal(stage, document.body)
     : stage;
 }

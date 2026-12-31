@@ -48,6 +48,7 @@ describe('the feed request', () => {
   let bodies;
   beforeEach(() => {
     bodies = [];
+    localStorage.clear(); // no saved copy from the test before (utils/feedCopy.js)
     globalThis.fetch = vi.fn(async (_url, init) => {
       bodies.push(JSON.parse(init.body));
       return { ok: true, json: async () => ({ results: [card('reddit', 1)], platforms: { reddit: [card('reddit', 1)] }, nextCursor: {}, errors: {} }) };

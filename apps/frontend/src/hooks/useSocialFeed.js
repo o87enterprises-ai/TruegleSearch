@@ -4,11 +4,17 @@ import { authHeader } from '../utils/authHeader';
 import { roundRobin, roundRobinGroups } from '../utils/roundRobin';
 import { hasSeenPost, markPostsSeen, forgetPostsSeen } from '../utils/feedSeen';
 import { deviceLang, useLangMode } from '../utils/contentLang';
+import { readFeedCopy, saveFeedCopy } from '../utils/feedCopy';
 import { DEFAULT_FEED_FILTERS, filtersActive, filtersKey } from '../utils/feedFilters';
 
 // The backend fans out to up to 16 sources with 8s upstream timeouts; 25s is
 // well past a slow-but-working answer.
 const FEED_TIMEOUT_MS = 25000;
+// The first page is asked for again when the server gave NO answer (waking up, a dropped
+// connection): after these waits, and never starting another try past the budget.
+const RETRY_WAITS_MS = [1000, 3000];
+const RETRY_BUDGET_MS = 30000;
+const noAnswer = (e) => !/^feed (?!50[234])\d{3}$/.test(e?.message || '');
 
 const BACKEND = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001';
 
@@ -58,6 +64,8 @@ export function useSocialFeed({
   // source id → group id. With it, `interleave` rounds the GROUPS one card each
   // (see utils/roundRobin.js roundRobinGroups) instead of every source.
   groupOf = null,
+  // Landing: keep the first page on this device and open with it (utils/feedCopy.js).
+  keepCopy = false,
 } = {}) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -73,6 +81,11 @@ export function useSocialFeed({
   // never-repeat ledger renders a blank page explaining nothing, which is
   // the same unreportable failure the upstream-errors field was added to fix.
   const [allSeen, setAllSeen] = useState(false);
+
+  // The server never answered, as opposed to answering with nothing.
+  const [unreachable, setUnreachable] = useState(false);
+  // The reader has used the list on screen, so nothing may replace it under them.
+  const touched = useRef(false);
 
   const cursor = useRef(emptyCursor());
   const seen = useRef(new Set());
@@ -103,10 +116,92 @@ export function useSocialFeed({
   const key = `${query}\0${[...platforms].sort().join(',')}\0${safeSearch}\0${creator}\0${kind}\0${filtersKey(filters)}\0${lang}\0${langMode}\0${vibes ? 'v' : ''}`;
   const activeKey = useRef(key);
 
+  // Adult posts (Safe Search off) are never left on the device.
+  const copyOn = keepCopy && safeSearch !== 'off';
+
+  /** One request. Throws `feed <status>`, an AbortError, or the network's own error. */
+  const ask = async (cursorToSend, signal) => {
+    const res = await fetch(`${BACKEND}/api/social/feed`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeader() },
+      signal,
+      body: JSON.stringify({
+        safeSearch,
+        // An empty query is the home feed, not an error — the server sends
+        // it to each platform's popular listing instead of its search.
+        query,
+        platforms,
+        ...(creator ? { creator } : {}),
+        ...(kind && kind !== 'all' ? { kind } : {}),
+        ...(filterOn ? { filters } : {}),
+        ...(vibes ? { vibes: true } : {}),
+        lang,
+        langMode,
+        limit: PAGE,
+        cursor: cursorToSend,
+      }),
+    });
+    if (!res.ok) throw new Error(`feed ${res.status}`);
+    return res.json();
+  };
+
+  // ONE FROM EACH SOURCE IN TURN, when asked for.
+  //
+  // The server sends BOTH a merged `results` (sorted newest first) and the
+  // per-platform arrays it was built from. Date-sorting the union lets the
+  // fastest-posting source take every slot at the top — see
+  // utils/roundRobin.js — so the aggregated feed rebuilds the page from
+  // `platforms` instead. Everything else below is identical either way.
+  //
+  // FALLING BACK TO `results` IS NOT OPTIONAL. A response carrying posts
+  // in `results` but no per-platform arrays interleaves to NOTHING, and
+  // the feed renders empty while reporting no error at all — the worst
+  // possible failure, because it looks like "there is nothing to show".
+  // Caught by feedpage:test the first time this ran. Any response shape
+  // that has posts must produce posts.
+  const orderRows = (data) => {
+    // A chosen Sort By wants the server's sorted merge, not one-from-each-source.
+    const interleaved = interleave && !sortOn
+      ? (groupOf ? roundRobinGroups(data.platforms || {}, groupOf) : roundRobin(data.platforms || {}))
+      : [];
+    return interleaved.length ? interleaved : (data.results || []);
+  };
+  // Only keep cursors for platforms that still have more. Sending a null
+  // back would make the server start that platform from the top again.
+  const liveCursors = (data) => Object.fromEntries(Object.entries(data.nextCursor || {}).filter(([, v]) => v !== null && v !== undefined));
+
+  /**
+   * An older copy is on screen: fetch today's behind it. It replaces the copy only if the
+   * reader has not touched the feed; either way it is what the next visit opens with.
+   * A failure changes nothing: the copy stays up.
+   */
+  const refreshBehind = async (forKey) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FEED_TIMEOUT_MS * 2); // nobody is waiting on this one
+    try {
+      const data = await ask({}, controller.signal);
+      const ids = new Set();
+      const rows = [];
+      for (const row of orderRows(data)) {
+        const id = `${row.platform}:${row.id}`;
+        if (!ids.has(id)) { ids.add(id); rows.push({ ...row, _key: id }); }
+      }
+      if (!rows.length) return;
+      const live = liveCursors(data);
+      saveFeedCopy(forKey, rows, live);
+      if (forKey !== activeKey.current || touched.current) return;
+      seen.current = ids;
+      cursor.current = live;
+      setItems(rows);
+      setDone(!Object.keys(live).length);
+    } catch { /* the copy on screen stands */ } finally { clearTimeout(timer); }
+  };
+
   const fetchPage = useCallback(async (first) => {
     if (!enabled || !platforms.length) return;
     if (inFlight.current) return;
     if (!first && done) return;
+    if (!first) touched.current = true;
 
     inFlight.current = true;
     chase.current = false;
@@ -120,31 +215,34 @@ export function useSocialFeed({
     // phone where the page sat on the loader indefinitely. After this long it
     // is a failure, and says so, instead of a loader that never ends.
     let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, FEED_TIMEOUT_MS);
+    let timer;
+    setUnreachable(false);
+    const startedAt = Date.now();
+    // Each try gets its own timeout; `controller` still cancels the lot.
+    const attempt = async () => {
+      const one = new AbortController();
+      const cancel = () => one.abort();
+      controller.signal.addEventListener('abort', cancel);
+      timedOut = false;
+      timer = setTimeout(() => { timedOut = true; one.abort(); }, FEED_TIMEOUT_MS);
+      try { return await ask(first ? {} : cursor.current, one.signal); } finally {
+        clearTimeout(timer);
+        controller.signal.removeEventListener('abort', cancel);
+      }
+    };
+    const askWithRetry = async () => {
+      for (let i = 0; ; i += 1) {
+        try { return await attempt(); } catch (e) {
+          if (controller.signal.aborted) throw new DOMException('cancelled', 'AbortError');
+          if (!first || !noAnswer(e) || i >= RETRY_WAITS_MS.length || Date.now() - startedAt > RETRY_BUDGET_MS) throw e;
+          await new Promise((r) => { setTimeout(r, RETRY_WAITS_MS[i]); });
+          if (controller.signal.aborted) throw new DOMException('cancelled', 'AbortError');
+        }
+      }
+    };
 
     try {
-      const res = await fetch(`${BACKEND}/api/social/feed`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeader() },
-        signal: controller.signal,
-        body: JSON.stringify({
-          safeSearch,
-          // An empty query is the home feed, not an error — the server sends
-          // it to each platform's popular listing instead of its search.
-          query,
-          platforms,
-          ...(creator ? { creator } : {}),
-          ...(kind && kind !== 'all' ? { kind } : {}),
-          ...(filterOn ? { filters } : {}),
-          ...(vibes ? { vibes: true } : {}),
-          lang,
-          langMode,
-          limit: PAGE,
-          cursor: first ? {} : cursor.current,
-        }),
-      });
-      if (!res.ok) throw new Error(`feed ${res.status}`);
-      const data = await res.json();
+      const data = await askWithRetry();
 
       // A response for a query the user has already moved on from must not
       // land in the list. The abort usually catches this; the key check
@@ -164,32 +262,9 @@ export function useSocialFeed({
         .map(([platform, reason]) => ({ platform, reason }));
       setPlatformErrors(upstream);
 
-      const next = data.nextCursor || {};
-      // Only keep cursors for platforms that still have more. Sending a null
-      // back would make the server start that platform from the top again.
-      const live = Object.fromEntries(Object.entries(next).filter(([, v]) => v !== null && v !== undefined));
+      const live = liveCursors(data);
       cursor.current = live;
-
-      // ONE FROM EACH SOURCE IN TURN, when asked for.
-      //
-      // The server sends BOTH a merged `results` (sorted newest first) and the
-      // per-platform arrays it was built from. Date-sorting the union lets the
-      // fastest-posting source take every slot at the top — see
-      // utils/roundRobin.js — so the aggregated feed rebuilds the page from
-      // `platforms` instead. Everything else below is identical either way.
-      //
-      // FALLING BACK TO `results` IS NOT OPTIONAL. A response carrying posts
-      // in `results` but no per-platform arrays interleaves to NOTHING, and
-      // the feed renders empty while reporting no error at all — the worst
-      // possible failure, because it looks like "there is nothing to show".
-      // Caught by feedpage:test the first time this ran. Any response shape
-      // that has posts must produce posts.
-      const merged = data.results || [];
-      // A chosen Sort By wants the server's sorted merge, not one-from-each-source.
-      const interleaved = interleave && !sortOn
-        ? (groupOf ? roundRobinGroups(data.platforms || {}, groupOf) : roundRobin(data.platforms || {}))
-        : [];
-      const ordered = interleaved.length ? interleaved : merged;
+      const ordered = orderRows(data);
 
       const fresh = [];
       const repeats = [];
@@ -225,6 +300,7 @@ export function useSocialFeed({
       for (const r of pageRows) seen.current.add(r._key);
       if (rememberSeen && fresh.length) markPostsSeen(fresh.map((r) => r._key));
       setAllSeen(usingRepeats);
+      if (first && copyOn) saveFeedCopy(forKey, pageRows, live);
 
       setItems((prev) => (first ? pageRows : [...prev, ...pageRows]));
 
@@ -252,7 +328,7 @@ export function useSocialFeed({
       // forever and shows nothing.
       setDone(!allFailed && (!Object.keys(live).length || (!first && pageRows.length === 0 && !chasing)));
     } catch (e) {
-      if (e.name === 'AbortError' && !timedOut) return;
+      if (controller.signal.aborted) return;
       // WHY, in a few words, so a screenshot names the cause: a status code
       // means the server answered and refused (429 = rate limit, 5xx = the
       // backend failed); no status means the request never got an answer —
@@ -262,6 +338,7 @@ export function useSocialFeed({
         : status === '429' ? 'too many requests (429)'
         : status ? `server said ${status}`
           : 'no answer from the server — network or browser blocked it';
+      setUnreachable(noAnswer(e));
       setError(`That feed is unreachable right now (${why}).`);
       setDone(true);
     } finally {
@@ -272,7 +349,7 @@ export function useSocialFeed({
         if (chase.current) { chase.current = false; setTimeout(() => fetchRef.current?.(false), 0); }
       }
     }
-  }, [enabled, query, platforms.join(','), done, interleave, rememberSeen, safeSearch, creator, kind, filtersKey(filters), lang, langMode, vibes]);
+  }, [enabled, query, platforms.join(','), done, interleave, rememberSeen, safeSearch, creator, kind, filtersKey(filters), lang, langMode, vibes, copyOn]);
   fetchRef.current = fetchPage;
 
   // A new query or a changed provider set is a NEW feed, not more of the old
@@ -287,9 +364,32 @@ export function useSocialFeed({
     setItems([]);
     setDone(false);
     setPlatformErrors([]);
+    setUnreachable(false);
+    touched.current = false;
     if (!enabled || !platforms.length) { setLoading(false); return; }
+    const copy = copyOn ? readFeedCopy(key) : null;
+    if (copy) {
+      abort.current?.abort();
+      seen.current = new Set(copy.rows.map((r) => r._key));
+      cursor.current = copy.cursor;
+      setItems(copy.rows);
+      setError('');
+      setLoading(false);
+      setDone(!Object.keys(copy.cursor).length);
+      if (!copy.fresh) refreshBehind(key);
+      return;
+    }
     fetchPage(true);
   }, [key, enabled]);
+
+  // A press, a scroll or a key inside the frame counts as using the list.
+  useEffect(() => {
+    if (!keepCopy) return undefined;
+    const mark = (e) => { if (e.target?.closest?.('[data-landing-feed-frame]')) touched.current = true; };
+    const events = ['pointerdown', 'wheel', 'touchmove', 'keydown'];
+    events.forEach((n) => window.addEventListener(n, mark, { passive: true, capture: true }));
+    return () => events.forEach((n) => window.removeEventListener(n, mark, { capture: true }));
+  }, [keepCopy]);
 
   /**
    * Ref callback for the element at the bottom of the list. Attach it and the
@@ -338,7 +438,7 @@ export function useSocialFeed({
 
   return {
     items, loading, error, done, sentinel, platformErrors, loadMore: () => fetchPage(false),
-    allSeen, showSeenAgain, reload,
+    allSeen, showSeenAgain, reload, unreachable,
   };
 }
 
