@@ -73,8 +73,8 @@ async function run() {
 const tv = await screen({ fresh: true, viewport: { width: 1920, height: 1080 }, userAgent: 'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 WebAppManager' });
 await tv.page.goto(`${BASE}/tv`);
 check(await has(tv.page, '[data-cast-code]'), 'truegle.info/tv in a TV browser shows a code, nothing installed');
-const code = (await tv.page.locator('[data-cast-code]').innerText()).replace(/\s/g, '');
 check(await yes(() => tv.page.locator('[data-cast-tv]').innerText().then((t) => t.includes('Waiting')), 'the TV to listen'), 'the TV waits for a phone');
+const code = (await tv.page.locator('[data-cast-code]').innerText()).replace(/\s/g, '');
 await shot(tv.page, 'tv-code');
 
 // A phone's own browser.
