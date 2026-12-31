@@ -3,7 +3,7 @@ import { Music } from 'lucide-react';
 import TruegleWatermark from '../ui/TruegleWatermark';
 import PlayerStarters from './PlayerStarters';
 import PlayerBrowse from './PlayerBrowse';
-import { PLAYER_SANDBOX, sandboxFor } from './playerSandbox';
+import { PLAYER_SANDBOX, isPost, sandboxFor } from './playerSandbox';
 import { upgradeTikTokSrc, tiktokCardSrc, isLinkOnly, mediaKey, urlFromKey } from '../../utils/videoEmbed';
 import { tiktokNeedsRelay, tiktokRelaySrc } from '../../utils/tiktokRelay';
 import { IS_IOS } from '../../utils/isIOS';
@@ -178,7 +178,9 @@ const PlayerScreen = forwardRef(function PlayerScreen({
   // sized to its own content, with no controls to reach. Same reasoning as
   // the TikTok note below: err tall and lose a band of background rather
   // than err short and clip the post.
-  const isPostCard = kind === 'twitter' || kind === 'truthsocial';
+  // Reddit too (owner, 2026-12-31): its spoiler / NSFW "View" button sits ~290px
+  // down the post, below the bottom of a 16:9 box on a phone.
+  const isPostCard = isPost(kind);
   const isSoundcloud = kind === 'soundcloud';
   // Shorts / Reels / TikToks are shot 9:16. Boxing them into a 16:9 frame
   // wastes most of the player and shrinks the clip to a stamp.

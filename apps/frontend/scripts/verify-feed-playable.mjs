@@ -379,7 +379,11 @@ await page.waitForTimeout(300);
   const swipeTo = async (from, to) => {
     const at = (y) => [{ x: 160, y }];
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from) });
-    for (let i = 1; i <= 6; i += 1) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from + ((to - from) * i) / 6) });
+    // At a finger's speed: an instant swipe leaves the browser coasting, and it swallows the next tap.
+    for (let i = 1; i <= 12; i += 1) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from + ((to - from) * i) / 12) });
+      await pg.waitForTimeout(16);
+    }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
   await swipeTo(560, 250);
