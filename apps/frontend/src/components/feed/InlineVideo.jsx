@@ -16,6 +16,10 @@ import { rate, useRating } from '../../utils/taste';
 // clip opened YouTube, and its own full screen cannot swipe to the next post. Our
 // layer covers it: a tap opens this clip in Truegle's full-screen player where it
 // had got to (`onFull`), and the bar under it carries the everyday controls.
+// EXCEPT where the platform has to be tapped itself: a post, a player we cannot
+// work from outside, or a clip that will not start because it is asking something.
+// There the cover is off, the sandbox still stops a video from opening its own
+// site, and the bar's button is the way to full screen.
 //
 // IT STARTS MUTED because browsers refuse to autoplay with sound. Turning sound
 // on is remembered for the rest of the visit, so the next card starts with it.
@@ -42,7 +46,7 @@ export default function InlineVideo({ source, title, onFull, resume = null }) {
   stoppedRef.current = stopped;
   const rating = useRating(source);
   const rumbleSrc = useRumbleSrc(source);
-  const { setVolume, command, started, tiktokFallback, time, duration } = useEmbedPlayback({
+  const { setVolume, command, started, heard, tiktokFallback, time, duration } = useEmbedPlayback({
     frameRef, source, onUnplayable: () => setDead(true), onEnded: () => setStopped(true),
   });
 
@@ -71,6 +75,15 @@ export default function InlineVideo({ source, title, onFull, resume = null }) {
     command(idle ? 'play' : 'pause');
     setStopped(!idle);
   };
+
+  // Up, told to play, and still not playing after a while: let taps reach it.
+  const waiting = heard && !started && !stopped;
+  const [stalled, setStalled] = useState(false);
+  useEffect(() => {
+    if (!waiting) { setStalled(false); return undefined; }
+    const t = setTimeout(() => setStalled(true), 5000);
+    return () => clearTimeout(t);
+  }, [waiting]);
 
   const openFull = () => {
     const v = videoRef.current;
@@ -118,7 +131,7 @@ export default function InlineVideo({ source, title, onFull, resume = null }) {
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         />
       )}
-      {kind !== 'audio' && (
+      {canCommand && !stalled && (
         <button type="button" data-feed-inline-open="" aria-label="Open full screen" onClick={openFull}
           className="absolute inset-0 w-full h-full cursor-pointer" style={{ background: 'transparent' }} />
       )}

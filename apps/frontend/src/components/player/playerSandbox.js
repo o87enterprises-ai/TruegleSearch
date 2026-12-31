@@ -26,7 +26,8 @@ export const OPEN_EMBED_SANDBOX = 'allow-scripts allow-same-origin allow-present
 // A POST, not a video: following a link somebody wrote in it is a deliberate choice.
 const POST_SANDBOX = `${PLAYER_SANDBOX} allow-popups allow-popups-to-escape-sandbox`;
 const POST_KINDS = ['twitter', 'truthsocial', 'reddit'];
+export const isPost = (kind) => POST_KINDS.includes(kind);
 
-export const sandboxFor = (kind) => (kind === 'embed' ? OPEN_EMBED_SANDBOX : POST_KINDS.includes(kind) ? POST_SANDBOX : PLAYER_SANDBOX);
+export const sandboxFor = (kind) => (kind === 'embed' ? OPEN_EMBED_SANDBOX : isPost(kind) ? POST_SANDBOX : PLAYER_SANDBOX);
 
 export default PLAYER_SANDBOX;

@@ -1,5 +1,6 @@
 import { createContext, useContext, useReducer, useCallback, useMemo, useEffect } from 'react';
 import { sameMedia } from '../utils/videoEmbed';
+import { isPost } from '../components/player/playerSandbox';
 
 // Global media-player state for the persistent pop-out mini-player. Lives ABOVE
 // <Routes> so the media node it drives (MiniPlayer) survives SPA navigation —
@@ -350,8 +351,8 @@ export function reducer(s, a) {
       if (!list.length) return s;
       const [first, ...rest] = list;
       const seen = s.current && !sameSrc(s.current, first) ? [...s.history, s.current] : s.history;
-      // Opened from a card: swiping back walks the clips above it in the feed.
-      const history = a.card ? [...seen, ...(a.card.before || [])] : seen;
+      // Previous walks the clips above this one in the feed, one at a time.
+      const history = [...seen, ...(a.before || [])];
       return {
         ...s,
         cardRun: a.card ? { src: first.src, at: a.card.at || 0, history: s.history, minimized: s.minimized } : null,
@@ -389,9 +390,13 @@ export function reducer(s, a) {
     }
     case 'feedNext': {
       if (!s.feedActive || s.feed.length === 0) return s;
-      const [nx, ...rest] = s.feed;
-      const history = s.current ? [...s.history, s.current] : s.history;
-      return { ...s, current: nx, feed: rest, history, paused: false };
+      // Pressed: the very next one. By itself (`auto`): the next VIDEO, since a post
+      // never ends and would stop the run. What it passed goes into history, so
+      // Previous still steps back through the feed one at a time.
+      const video = a.auto ? s.feed.findIndex((x) => !isPost(x.kind)) : 0;
+      const at = Math.max(0, video);
+      const history = [...s.history, ...(s.current ? [s.current] : []), ...s.feed.slice(0, at)];
+      return { ...s, current: s.feed[at], feed: s.feed.slice(at + 1), history, paused: false };
     }
     case 'appendFeed': {
       // Tops up the ALREADY-RUNNING feed as more rows load — an infinite-scroll
@@ -659,10 +664,10 @@ export const PlayerProvider = ({ children }) => {
   // Play the search results, ahead of the queue. See the reducer for what this
   // does and does not do to the queue.
   // `card` = { at, before }: opened from a clip playing in its feed card — see `cardRun`.
-  const startFeed = useCallback((sources, deck, card) => dispatch({ type: 'startFeed', sources, deck, card }), []);
+  const startFeed = useCallback((sources, deck, card, before) => dispatch({ type: 'startFeed', sources, deck, card, before }), []);
   const endCardRun = useCallback((opts) => dispatch({ type: 'endCardRun', ...opts }), []);
   const appendFeed = useCallback((sources) => dispatch({ type: 'appendFeed', sources }), []);
-  const feedNext = useCallback(() => dispatch({ type: 'feedNext' }), []);
+  const feedNext = useCallback((auto) => dispatch({ type: 'feedNext', auto: auto === true }), []);
   const stopFeed = useCallback(() => dispatch({ type: 'stopFeed' }), []);
   const resumeQueue = useCallback(() => dispatch({ type: 'resumeQueue' }), []);
   const resumeStandby = useCallback(() => dispatch({ type: 'resumeStandby' }), []);

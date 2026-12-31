@@ -42,6 +42,7 @@
     "playall:test": "node scripts/verify-play-all.mjs",
     "player:suite": "node scripts/verify-player-suite.mjs",
     "feedcontrols:test": "node scripts/verify-feed-controls.mjs",
+    "feedstream:test": "node scripts/verify-feed-stream.mjs",
     "pill:test": "node scripts/verify-pill-countdown.mjs",
     "pillinvite:test": "node scripts/verify-pill-invite.mjs",
     "pillorder:test": "node scripts/verify-pill-order.mjs",
