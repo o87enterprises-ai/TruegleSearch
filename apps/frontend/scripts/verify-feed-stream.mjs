@@ -43,7 +43,8 @@ async function run(path) {
       setInterval(() => { if (!over) say(${isStuck ? -1 : 1}); }, 200);</script>` });
   });
   await c.route('https://www.redditmedia.com/**', (r) => r.fulfill({ contentType: 'text/html',
-    body: '<body style="margin:0"><button style="position:fixed;inset:0;width:100%" onclick="parent.postMessage({tapped:\'reddit\'},\'*\')">View post</button>' }));
+    // Where the real embed puts its spoiler "View" button (measured 2026-12-31).
+    body: '<body style="margin:0;height:618px"><button style="position:absolute;top:289px;left:35%;width:30%;height:32px" onclick="parent.postMessage({tapped:\'reddit\'},\'*\')">View post</button>' }));
   await c.route(/^https?:\/\/[^/]+\/api\//, (r) => r.fulfill({ contentType: 'application/json',
     body: /social\/feed/.test(r.request().url()) ? JSON.stringify({ query: '', results: ROWS, platforms: { community: ROWS }, nextCursor: {}, errors: {} }) : '{}' }));
   await c.addInitScript(() => addEventListener('message', (e) => { if (e.data?.tapped) window.__tap(e.data.tapped); }));
@@ -73,13 +74,16 @@ async function run(path) {
   await until(() => inline.count(), { what: 'the post in its card' });
   await pg.waitForTimeout(500);
   const b = await inline.boundingBox();
-  await pg.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  check(b.height > 340, `${tag} a post's box in its card is tall enough to show its prompt`, `${Math.round(b.height)}px`);
+  await pg.touchscreen.tap(b.x + b.width / 2, b.y + 305);
   check(await tapped('reddit'), `${tag} one tap on a post in its card reaches the post's own button`);
   taps.length = 0;
   await inline.locator('[data-feed-inline-full]').tap();
   await lands('P1'); await pg.waitForTimeout(500);
   check(await pg.evaluate(() => !!document.fullscreenElement), `${tag} the post's full-screen button still opens our player`);
-  await pg.touchscreen.tap(195, 400);
+  const f = await pg.locator('[data-player-root] iframe').boundingBox();
+  check(f.height > 340, `${tag} …and in full screen`, `${Math.round(f.height)}px`);
+  await pg.touchscreen.tap(195, f.y + 305);
   check(await tapped('reddit'), `${tag} one tap on a post in full screen reaches the post's own button`);
   check(await pg.locator('[data-post-pause]').count() === 0, `${tag} a post opened to read is never moved on by itself`);
   const cdp = await c.newCDPSession(pg);

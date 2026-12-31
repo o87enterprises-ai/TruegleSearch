@@ -8,6 +8,7 @@ import ExternalSiteWarning from './ExternalSiteWarning';
 import { gatedSite } from '../../utils/externalSites';
 import { postShape, posterFor } from '../../utils/postShape';
 import { useCast } from '../../context/CastContext';
+import { isPost } from '../player/playerSandbox';
 import InlineVideo, { playsInline, wantSound } from './InlineVideo';
 
 // One post, one card, per platform.
@@ -404,6 +405,8 @@ export default function FeedCard({ post, focused = false, onPlay, onStream, nati
   // Nor under a clip that is this feed's own, blown up (even while that is paused).
   const blownUp = !!current && feedActive && !!cardRun;
   // Casting: the TV is what plays, so a tap opens the clip there instead.
+  // A post needs room for its own buttons, wherever they sit (see PlayerScreen's isPostCard).
+  const postBox = isPost(source.kind) ? { aspectRatio: '3 / 4', width: '100%', maxWidth: 640, maxHeight: 'min(560px, 75svh)' } : null;
   const showInline = inline && inlineActive && !blownUp && !casting && !(current && !paused);
 
   // THIS is the card the player is showing. `pageUrl` is the identity, set to
@@ -480,7 +483,7 @@ export default function FeedCard({ post, focused = false, onPlay, onStream, nati
         // Same box as the picture it replaces, so nothing in the feed moves.
         <div
           className="relative mx-auto overflow-hidden rounded-xl border border-white/10"
-          style={{
+          style={postBox || {
             aspectRatio: shape === 'tall' ? '9 / 16' : '16 / 9',
             width: shape === 'tall' ? 'min(100%, 340px, calc(78svh * 9 / 16))' : '100%',
           }}
@@ -490,7 +493,7 @@ export default function FeedCard({ post, focused = false, onPlay, onStream, nati
       ) : card}
       {showInline && shape !== 'row' && <p className="mt-1.5 text-sm text-white/90 truncate">{post.title}</p>}
       {showInline && shape === 'row' && (
-        <div className="relative mt-1.5 aspect-video overflow-hidden rounded-xl">
+        <div className={`relative mx-auto mt-1.5 overflow-hidden rounded-xl ${postBox ? '' : 'aspect-video'}`} style={postBox || undefined}>
           <InlineVideo key={link} source={source} title={post.title} onFull={openFull} resume={resume} />
         </div>
       )}
