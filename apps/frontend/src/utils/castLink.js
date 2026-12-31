@@ -16,6 +16,9 @@ export const remember = (key, value) => {
   try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch { /* private mode */ }
 };
 
+/** This TV is somebody's cast screen: no pop-up may open over what they are showing on it. */
+export const isCastScreen = () => isTvMode() && !!recall(TV_KEY);
+
 // Where the clip on screen has got to. The player fills in `read`.
 export const playhead = { read: () => ({ at: 0, dur: 0 }) };
 

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, BookOpen } from 'lucide-react';
 import { vaultFound } from '../../utils/vault';
+import { isCastScreen } from '../../utils/castLink';
 import { showApkLink } from '../../utils/apk';
 import { showIosLink } from '../../utils/ios';
 import {
@@ -35,7 +36,7 @@ export default function TrailGuideOffer() {
         t = setTimeout(attempt, 5000);
         return;
       }
-      if (!vaultFound()) setOpen(true);
+      if (!vaultFound() && !isCastScreen()) setOpen(true);
     }, 6000);
     return () => clearTimeout(t);
   }, [pathname]);

@@ -36,15 +36,16 @@ const rows = vids.map((v, i) => ({
   id: v, platform: 'YouTube', title: `Cast clip ${i + 1}`, url: `https://www.youtube.com/watch?v=${v}`, permalink: `https://www.youtube.com/watch?v=${v}`,
   snippet: null, author: 'x', subreddit: null, date: '2026-01-01T00:00:00Z', score: null, comments: null, thumbnail: `https://i.ytimg.com/vi/${v}/hqdefault.jpg`, flair: null,
 }));
-async function screen(options) {
+async function screen({ fresh = false, ...options }) {
   const c = await testContext(browser, { reducedMotion: 'no-preference', ...options });
-  await c.addInitScript(() => {
+  await c.addInitScript((isFresh) => {
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
+    if (isFresh) return; // every offer still waiting to pop up, as for a real visitor
     localStorage.setItem('truegle_app_offer_dismissed_at', String(Date.now()));
     localStorage.setItem('truegle_install_dismissed_at', String(Date.now()));
     localStorage.setItem('truegle_swipe_hint_seen_v2', '1');
     localStorage.setItem('truegle_tutorials', JSON.stringify({ dismissed: {}, neverShowAgain: true, lastSeen: null, hintsOptIn: false }));
-  });
+  }, fresh);
   // A stand-in clip: it counts up from its start, and obeys pause and seek.
   await c.route('https://www.youtube-nocookie.com/embed/**', (r) => r.fulfill({ contentType: 'text/html', body: `<body style="background:#234"><script>
     let t = Number(new URLSearchParams(location.search).get('start') || 0), st = 1;
@@ -69,7 +70,7 @@ const shot = (page, name) => (process.env.CAST_SHOTS ? page.screenshot({ path: `
 
 async function run() {
 // A TV's own browser: nothing installed, the address typed in.
-const tv = await screen({ viewport: { width: 1920, height: 1080 }, userAgent: 'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 WebAppManager' });
+const tv = await screen({ fresh: true, viewport: { width: 1920, height: 1080 }, userAgent: 'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 WebAppManager' });
 await tv.page.goto(`${BASE}/tv`);
 check(await has(tv.page, '[data-cast-code]'), 'truegle.info/tv in a TV browser shows a code, nothing installed');
 const code = (await tv.page.locator('[data-cast-code]').innerText()).replace(/\s/g, '');
@@ -88,6 +89,8 @@ await phone.page.locator('[data-cast-sheet] input').fill(code);
 await phone.page.locator('[data-cast-sheet] form button').tap();
 check(await has(phone.page, '[data-cast-button="on"]'), 'the right code connects');
 check(await yes(() => tv.page.locator('[data-cast-tv]').count().then((n) => n === 0), 'the code to go'), 'the TV puts its code away');
+await tv.page.waitForTimeout(7000); // the offers wait 6 s before they open
+check(await tv.page.locator('[role="dialog"]').count() === 0, 'no offer pops up over what is being cast');
 
 // The page.
 const centred = (page) => page.evaluate(() => {
