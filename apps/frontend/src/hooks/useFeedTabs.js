@@ -32,16 +32,17 @@ const byNewest = (a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)
 const CREATOR_LANES = categoryById('creators').platforms;
 const NEWS_LANES = categoryById('news').platforms;
 const MARKET_LANES = categoryById('markets').platforms;
+// Top and Socials carry the Fun Clips lane (owner, 2027-01-01: variety, not talking heads).
 export const TABS = [
-  { id: 'top', label: 'Top', platforms: [...TOP_NETWORKS, ...CREATOR_LANES, ...NEWS_LANES, ...MARKET_LANES] },
-  { id: 'socials', label: 'Socials', platforms: TOP_NETWORKS },
+  { id: 'top', label: 'Top', platforms: [...TOP_NETWORKS, 'funvideo'] },
+  { id: 'socials', label: 'Socials', platforms: [...TOP_NETWORKS, 'funvideo'] },
   { id: 'creators', label: 'Creators', platforms: CREATOR_LANES },
   { id: 'news', label: 'News', platforms: NEWS_LANES },
   { id: 'markets', label: 'Markets', platforms: MARKET_LANES },
 ];
-// Which Top group a lane belongs to — the unit the round-robin gives one card each.
-export const topGroupOf = (lane) => (CREATOR_LANES.includes(lane) ? 'creators'
-  : NEWS_LANES.includes(lane) ? 'news' : MARKET_LANES.includes(lane) ? 'markets' : 'social');
+// Which group a lane belongs to: the round-robin gives each group one card in turn,
+// so every other card is a fun clip rather than one in twelve.
+export const topGroupOf = (lane) => (lane === 'funvideo' ? 'fun' : 'social');
 export const TOP_SERVER_IDS = TOP_NETWORKS.filter((p) => NETWORK_LABELS[p]);
 
 /**
@@ -87,11 +88,11 @@ export function useFeedTabs({ available, enabled = true, rememberSeen = false, l
   const raw = useSocialFeed({
     query, platforms, creator: tab === 'creators' ? creator : '', kind: tab === 'creators' ? kind : 'all', filters,
     enabled: enabled && platforms.length > 0, interleave: true, rememberSeen,
-    // Vibes only ever applies to Top / Socials (the social lanes); the group round-robin only to the aggregate.
+    // Vibes only ever applies to Top / Socials (the social lanes); the group round-robin only to the all-networks view.
     vibes: lead && vibes,
     // The landing page never shows adult posts, whatever Safe Search is set to.
     forceSafe: lockVibes,
-    groupOf: tab === 'top' && server === 'all' ? topGroupOf : null,
+    groupOf: lead && server === 'all' ? topGroupOf : null,
     // Landing's opening view only (lockVibes = landing): the one feed everybody opens with.
     keepCopy: lockVibes && tab === 'top' && server === 'all' && seedIdx < 0 && !filtersActive(filters),
   });

@@ -14,14 +14,11 @@ const card = (platform, id) => ({ platform, id, title: `${platform} ${id}`, date
 const lanes = (counts) => Object.fromEntries(Object.entries(counts).map(([lane, n]) => [lane, Array.from({ length: n }, (_, i) => card(lane, i))]));
 
 describe('roundRobinGroups: one card per GROUP in turn', () => {
-  test('eleven social networks do not outweigh one creator, news and markets lane', () => {
-    const bySource = lanes({ reddit: 3, x: 3, tiktok: 3, bluesky: 3, creators: 3, newsvideo: 3, marketsvideo: 3 });
+  test('eleven social networks do not outweigh the one fun lane', () => {
+    const bySource = lanes({ reddit: 3, x: 3, tiktok: 3, bluesky: 3, funvideo: 3 });
     const out = roundRobinGroups(bySource, topGroupOf, { shuffle: false });
-    const groups = out.slice(0, 4).map((p) => topGroupOf(p.platform));
-    expect(new Set(groups)).toEqual(new Set(['social', 'creators', 'news', 'markets'])); // first screen has all four
-    // And the same in every following round while each group still has cards.
-    const second = out.slice(4, 8).map((p) => topGroupOf(p.platform));
-    expect(new Set(second)).toEqual(new Set(['social', 'creators', 'news', 'markets']));
+    expect(new Set(out.slice(0, 2).map((p) => topGroupOf(p.platform)))).toEqual(new Set(['social', 'fun']));
+    expect(new Set(out.slice(2, 4).map((p) => topGroupOf(p.platform)))).toEqual(new Set(['social', 'fun']));
   });
 
   test('a group that runs dry just stops contributing; nothing is lost or repeated', () => {
@@ -33,14 +30,13 @@ describe('roundRobinGroups: one card per GROUP in turn', () => {
 });
 
 describe('the Top tab', () => {
-  test('is the social networks plus Creators, News and Markets', () => {
+  test('is the social networks plus Fun Clips, with no talking-head lanes', () => {
     const top = TABS.find((t) => t.id === 'top').platforms;
     for (const n of TOP_NETWORKS) expect(top).toContain(n);
-    for (const lane of ['creators', 'newsvideo', 'marketsvideo']) expect(top).toContain(lane);
+    expect(top).toContain('funvideo');
+    for (const lane of ['creators', 'newsvideo', 'marketsvideo']) expect(top).not.toContain(lane);
     expect(topGroupOf('reddit')).toBe('social');
-    expect(topGroupOf('creators')).toBe('creators');
-    expect(topGroupOf('newsvideo')).toBe('news');
-    expect(topGroupOf('marketsvideo')).toBe('markets');
+    expect(topGroupOf('funvideo')).toBe('fun');
   });
 });
 
@@ -54,14 +50,14 @@ describe('the feed request', () => {
       return { ok: true, json: async () => ({ results: [card('reddit', 1)], platforms: { reddit: [card('reddit', 1)] }, nextCursor: {}, errors: {} }) };
     });
   });
-  const available = [...TOP_NETWORKS, 'creators', 'newsvideo', 'marketsvideo'];
+  const available = [...TOP_NETWORKS, 'creators', 'newsvideo', 'marketsvideo', 'funvideo'];
 
   test('landing (lockVibes): Top asks for the whole aggregate with vibes on', async () => {
     renderHook(() => useFeedTabs({ available, lockVibes: true }));
     await waitFor(() => expect(bodies.length).toBeGreaterThan(0));
     const b = bodies[0];
     expect(b.vibes).toBe(true);
-    expect(b.platforms).toEqual(expect.arrayContaining([...TOP_NETWORKS, 'creators', 'newsvideo', 'marketsvideo']));
+    expect(b.platforms).toEqual(expect.arrayContaining([...TOP_NETWORKS, 'funvideo']));
   });
 
   test('/feed: Vibes is ON by default; switching it off reloads without it', async () => {

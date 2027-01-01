@@ -34,13 +34,15 @@ test('seeds exist for social lanes and not for others', () => {
   expect(V.seedFor('news', 1)).toBeNull();
 });
 
-test('Rumble and Truth Social are not part of Vibes at all', () => {
-  const p = post('Funny cat', { platform: 'Rumble' });
-  expect(V.apply({ results: [p], platforms: { rumble: [p] } })).toEqual({ results: [], platforms: { rumble: [] } });
+test('Truth Social is not part of Vibes; Rumble goes through the word filter', () => {
+  const p = post('Funny cat', { platform: 'Truth Social' });
+  expect(V.apply({ results: [p], platforms: { truthsocial: [p] } })).toEqual({ results: [], platforms: { truthsocial: [] } });
+  const bad = post('Epstein conspiracy', { platform: 'Rumble' });
+  expect(V.apply({ results: [bad], platforms: { rumble: [bad] } }).results).toEqual([]);
 });
 
-test('picking Rumble or Truth Social on its own turns Vibes off for that request', () => {
-  expect(V.wanted(true, ['rumble'])).toBe(false);
+test('picking Truth Social on its own turns Vibes off for that request', () => {
+  expect(V.wanted(true, ['rumble'])).toBe(true);
   expect(V.wanted(true, ['truthsocial'])).toBe(false);
   expect(V.wanted(true, ['rumble', 'reddit'])).toBe(true);
   expect(V.wanted(true, ['reddit'])).toBe(true);

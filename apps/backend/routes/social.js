@@ -9,6 +9,7 @@ const logger = require('../utils/logger');
 const { fetchCreatorsFeed } = require('./creators');
 const { fetchVideoLane } = require('../services/NewsVideoService');
 const { fetchPodcastLane } = require('../services/PodcastVideoService');
+const { fetchFunLane } = require('../services/FunVideos');
 const TopFeedCache = require('../services/TopFeedCache');
 const { TOP_NETWORKS } = require('../config/topFeed');
 const ContentLang = require('../services/ContentLang');
@@ -514,7 +515,7 @@ function safePayload(payload) {
   return { ...payload, results: keep(payload.results), platforms };
 }
 
-async function fetchViaSearx(platform, query, limit, cursor, seeds) {
+async function fetchViaSearx(platform, query, limit, cursor, seeds, vibes = false) {
   const page = Number.isInteger(cursor) && cursor > 0 ? cursor : 1;
   // A typed query IS the topic. Only the home feed needs seeding, and each page
   // walks to the next seed so a long scroll broadens rather than repeating one
@@ -524,16 +525,20 @@ async function fetchViaSearx(platform, query, limit, cursor, seeds) {
   // words when that finds nothing (see TOP_POST_SEEDS). The top-posts search
   // always asks for page 1 of its word — the cursor walks the WORD list, so
   // each scroll page is a fresh topic rather than page 7 of "viral".
-  const shared = await fetchPublicSocial({ platform, topic: seedForPage(seeds, page), limit, cursor: page });
+  // Vibes never falls back to the top-posts words ('news', 'breaking'): it asks for
+  // this network's own fun seed, then the next one.
+  const first = vibes ? VibeFilter.seedFor(platform, page) : seedForPage(seeds, page);
+  const topFor = (p) => (vibes ? VibeFilter.seedFor(platform, p + 1) : topSeedFor(platform, p));
+  const shared = await fetchPublicSocial({ platform, topic: first, limit, cursor: page });
   if (shared.items.length) return { items: shared.items, next: page + 1 };
-  const top = topSeedFor(platform, page);
+  const top = topFor(page);
   if (!top) return { items: [], next: null };
   const found = await fetchPublicSocial({ platform, topic: top, limit, cursor: 1 });
   // An empty top-posts page does not end the scroll on its own — the next
   // word may well have posts — but a platform with nothing for two words in
   // a row is done, or the client would ask forever.
   if (found.items.length) return { items: found.items, next: page + 1 };
-  const again = await fetchPublicSocial({ platform, topic: topSeedFor(platform, page + 1), limit, cursor: 1 });
+  const again = await fetchPublicSocial({ platform, topic: topFor(page + 1), limit, cursor: 1 });
   return { items: again.items, next: again.items.length ? page + 2 : null };
 }
 
@@ -1038,13 +1043,14 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
   // VIBES (owner, 2026-12-15): with no typed query the social lanes ask for funny /
   // wholesome / epic posts instead of today's headlines — see services/VibeFilter.js.
   const seeds = needSeeds ? (vibes ? [...(await CommunityTaste.load()).seeds, ...VibeFilter.VIBE_SEEDS] : await seedTopics(6)) : [];
-  const redditQ = q || (vibes && want('reddit') ? VibeFilter.seedFor('reddit', 1) : '');
+  // Reddit asks for one community per request, a different one each day.
+  const redditQ = q || (vibes && want('reddit') ? VibeFilter.seedFor('reddit', Math.floor(Date.now() / 86400000)) : '');
 
   // Kick off all requested platform fetches in parallel; each is
   // independently fault-tolerant — a single failure doesn't kill the rest.
   const [redditResult, hnResult, ghResult, newsResult, communityResult,
          mastodonResult, blueskyResult, lemmyResult, creatorsResult,
-         newsVideoResult, marketsVideoResult, podcastResult, channelsResult, ...searxResults] = await Promise.allSettled([
+         newsVideoResult, marketsVideoResult, podcastResult, funResult, channelsResult, ...searxResults] = await Promise.allSettled([
     want('reddit') ? guarded('reddit', redditQ, limit, cur.reddit, () => fetchRedditBest(redditQ, limit, cur.reddit)) : Promise.resolve(NONE),
     want('hackernews') ? guarded('hackernews', q, limit, cur.hackernews, () => fetchHackerNews(q, limit, cur.hackernews)) : Promise.resolve(NONE),
     want('github') ? guarded('github', q, limit, cur.github, () => fetchGitHub(q, limit, cur.github)) : Promise.resolve(NONE),
@@ -1061,6 +1067,7 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
     requestedPlatforms?.includes('newsvideo') ? fetchVideoLane('newsvideo', q, limit, cur.newsvideo) : Promise.resolve(NONE),
     requestedPlatforms?.includes('marketsvideo') ? fetchVideoLane('marketsvideo', q, limit, cur.marketsvideo) : Promise.resolve(NONE),
     requestedPlatforms?.includes('podcastvideo') ? fetchPodcastLane(q, limit, cur.podcastvideo) : Promise.resolve(NONE),
+    requestedPlatforms?.includes('funvideo') ? fetchFunLane(q, limit, cur.funvideo) : Promise.resolve(NONE),
     // CHANNELS (owner, 2026-11-21): a name or a facebook.com link finds the
     // channel itself, ahead of the posts. First page only; never on the home feed.
     // The page names its platforms explicitly, so each lookup follows its own platform.
@@ -1070,7 +1077,8 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
     // The SearXNG-backed platforms, in the fixed order of SEARX_IDS so the
     // results can be zipped back onto their ids below.
     ...SEARX_IDS.map((id) => (want(id)
-      ? (SHARED[id] ? withSharedFirst(id, q, limit, cur[id], (c) => fetchViaSearx(id, q, limit, c, seeds)) : fetchViaSearx(id, q, limit, cur[id], seeds))
+      // Shared-on-Bluesky links are whatever is popular unless asked for something: under Vibes, ask.
+      ? (SHARED[id] ? withSharedFirst(id, q || (vibes ? VibeFilter.seedFor(id, 1) : ''), limit, cur[id], (c) => fetchViaSearx(id, q, limit, c, seeds, vibes)) : fetchViaSearx(id, q, limit, cur[id], seeds, vibes))
       : Promise.resolve(NONE))),
   ]);
 
@@ -1087,6 +1095,7 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
   const newsvideo = safeFeed(settle(newsVideoResult).items, allowAdult);
   const marketsvideo = safeFeed(settle(marketsVideoResult).items, allowAdult);
   const podcastvideo = safeFeed(settle(podcastResult).items, allowAdult);
+  const funvideo = safeFeed(settle(funResult).items, allowAdult);
   const channels = safeFeed(settle(channelsResult).items, allowAdult);
 
   // Zip the SearXNG results back onto their ids. Built as objects rather than
@@ -1119,7 +1128,7 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
 
   // Merged chronological feed across all platforms
   const posts_merged = [...reddit, ...hackernews, ...github, ...news, ...community,
-    ...mastodon, ...bluesky, ...lemmy, ...creators, ...newsvideo, ...marketsvideo, ...podcastvideo, ...searxAll].sort((a, b) => {
+    ...mastodon, ...bluesky, ...lemmy, ...creators, ...newsvideo, ...marketsvideo, ...podcastvideo, ...funvideo, ...searxAll].sort((a, b) => {
     if (!a.date && !b.date) return 0;
     if (!a.date) return 1;
     if (!b.date) return -1;
@@ -1134,7 +1143,7 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
     query: q,
     results: all_results,
     platforms: {
-      reddit, hackernews, github, news, community, mastodon, bluesky, lemmy, creators, newsvideo, marketsvideo, podcastvideo, channels, ...searxItems,
+      reddit, hackernews, github, news, community, mastodon, bluesky, lemmy, creators, newsvideo, marketsvideo, podcastvideo, funvideo, channels, ...searxItems,
     },
     // What to send back to continue. A platform that has run out reports
     // null, which is how the client knows to stop asking rather than
@@ -1152,6 +1161,7 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
       newsvideo: settle(newsVideoResult).next,
       marketsvideo: settle(marketsVideoResult).next,
       podcastvideo: settle(podcastResult).next,
+      funvideo: settle(funResult).next,
       channels: null,
       ...searxCursors,
     },
@@ -1176,6 +1186,7 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
       newsvideo: newsVideoResult.status === 'rejected' ? (newsVideoResult.reason?.message || 'unavailable') : null,
       marketsvideo: marketsVideoResult.status === 'rejected' ? (marketsVideoResult.reason?.message || 'unavailable') : null,
       podcastvideo: podcastResult.status === 'rejected' ? (podcastResult.reason?.message || 'unavailable') : null,
+      funvideo: funResult.status === 'rejected' ? (funResult.reason?.message || 'unavailable') : null,
       channels: channelsResult.status === 'rejected' ? (channelsResult.reason?.message || 'unavailable') : null,
       ...searxErrors,
     },

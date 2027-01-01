@@ -16,7 +16,7 @@ const TOP_NETWORKS = ['instagram', 'facebook', 'tiktok', 'x', 'reddit', 'bluesky
 const FALLBACK_SEEDS = ['viral', 'trending', 'breaking', 'funny', 'video', 'news', 'music', 'sports'];
 
 // What is stored per video is what the card needs to embed it: link, title, channel, thumbnail.
-const VIDEO_LANES = ['creators', 'newsvideo', 'marketsvideo', 'podcastvideo'];
+const VIDEO_LANES = ['creators', 'newsvideo', 'marketsvideo', 'podcastvideo', 'funvideo'];
 
 // The one request every landing visit and /feed Home makes first. Pre-built
 // each morning so almost nobody waits for it.
