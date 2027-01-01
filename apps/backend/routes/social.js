@@ -515,6 +515,9 @@ function safePayload(payload) {
   return { ...payload, results: keep(payload.results), platforms };
 }
 
+// The video networks whose page mixes several kinds of clip under Vibes.
+const MIXED = new Set(['tiktok', 'rumble']);
+
 async function fetchViaSearx(platform, query, limit, cursor, seeds, vibes = false) {
   const page = Number.isInteger(cursor) && cursor > 0 ? cursor : 1;
   // A typed query IS the topic. Only the home feed needs seeding, and each page
@@ -529,8 +532,16 @@ async function fetchViaSearx(platform, query, limit, cursor, seeds, vibes = fals
   // this network's own fun seed, then the next one.
   const first = vibes ? VibeFilter.seedFor(platform, page) : seedForPage(seeds, page);
   const topFor = (p) => (vibes ? VibeFilter.seedFor(platform, p + 1) : topSeedFor(platform, p));
-  const shared = await fetchPublicSocial({ platform, topic: first, limit, cursor: page });
-  if (shared.items.length) return { items: shared.items, next: page + 1 };
+  if (vibes && MIXED.has(platform)) {
+    // Three kinds of clip a page, one of each in turn, so a page is not twenty of one thing.
+    const groups = await Promise.all([0, 1, 2].map((i) => fetchPublicSocial({
+      platform, topic: VibeFilter.seedFor(platform, page + i), limit: Math.ceil(limit / 3), cursor: 1,
+    }).then((r) => r.items, () => [])));
+    const mixed = [];
+    for (let i = 0; groups.some((g) => g[i]); i += 1) mixed.push(...groups.map((g) => g[i]).filter(Boolean));
+    if (mixed.length) return { items: mixed, next: page + 3 };
+  }
+  const shared = await fetchPublicSocial({ platform, topic: first, limit, cursor: page });  if (shared.items.length) return { items: shared.items, next: page + 1 };
   const top = topFor(page);
   if (!top) return { items: [], next: null };
   const found = await fetchPublicSocial({ platform, topic: top, limit, cursor: 1 });
@@ -1043,8 +1054,8 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
   // VIBES (owner, 2026-12-15): with no typed query the social lanes ask for funny /
   // wholesome / epic posts instead of today's headlines — see services/VibeFilter.js.
   const seeds = needSeeds ? (vibes ? [...(await CommunityTaste.load()).seeds, ...VibeFilter.VIBE_SEEDS] : await seedTopics(6)) : [];
-  // Reddit asks for one community per request, a different one each day.
-  const redditQ = q || (vibes && want('reddit') ? VibeFilter.seedFor('reddit', Math.floor(Date.now() / 86400000)) : '');
+    // One community per request; 'funny' is the one that reliably fills the lane.
+  const redditQ = q || (vibes && want('reddit') ? 'funny' : '');
 
   // Kick off all requested platform fetches in parallel; each is
   // independently fault-tolerant — a single failure doesn't kill the rest.
