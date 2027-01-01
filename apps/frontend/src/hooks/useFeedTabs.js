@@ -26,7 +26,7 @@ export const NETWORK_LABELS = {
 // A blank query on the big networks often comes back empty, which reads as
 // "this doesn't work". When the unseeded pull finishes empty, re-ask with a
 // top-posts word and sort what comes back newest first. Shuffle picks another.
-export const FALLBACK_SEEDS = ['viral', 'trending', 'breaking', 'funny', 'video', 'news', 'music', 'sports'];
+export const FALLBACK_SEEDS = ['funny', 'cute animals', 'satisfying', 'diy', 'dance', 'comedy', 'music', 'sports'];
 const byNewest = (a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);
 
 const CREATOR_LANES = categoryById('creators').platforms;
@@ -70,6 +70,8 @@ export function useFeedTabs({ available, enabled = true, rememberSeen = false, l
   const [seedIdx, setSeedIdx] = useState(-1);
   // The /feed Vibes switch. Lives here so Home and the Soc category share one setting.
   const [vibesOn, setVibesOn] = useState(true);
+  // Clips only, on by default on Top and Socials, landing included (owner, 2027-01-01).
+  const [clipsOn, setClipsOn] = useState(true);
   const locked = lockVibes || tab === 'top';
   const vibes = locked || vibesOn;
 
@@ -90,6 +92,7 @@ export function useFeedTabs({ available, enabled = true, rememberSeen = false, l
     enabled: enabled && platforms.length > 0, interleave: true, rememberSeen,
     // Vibes only ever applies to Top / Socials (the social lanes); the group round-robin only to the all-networks view.
     vibes: lead && vibes,
+    clips: lead && clipsOn,
     // The landing page never shows adult posts, whatever Safe Search is set to.
     forceSafe: lockVibes,
     groupOf: lead && server === 'all' ? topGroupOf : null,
@@ -121,5 +124,5 @@ export function useFeedTabs({ available, enabled = true, rememberSeen = false, l
     return n;
   });
 
-  return { tabs: TABS, lead, vibes, vibesOn, setVibesOn, lockVibes: locked, tab, setTab, server, setServer, creator, setCreator, kind, setKind, filters, setFilters, platforms, query, usingFallback, shuffle, feed };
+  return { tabs: TABS, lead, vibes, vibesOn, setVibesOn, clipsOn, setClipsOn, lockVibes: locked, tab, setTab, server, setServer, creator, setCreator, kind, setKind, filters, setFilters, platforms, query, usingFallback, shuffle, feed };
 }

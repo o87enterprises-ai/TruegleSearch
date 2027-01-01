@@ -73,6 +73,9 @@ const WORDS = [
   // bad news
   'killed', 'murder', 'murdered', 'shooting', 'shooter', 'massacre', 'stabbing', 'assault',
   'rape', 'death toll', 'fatal', 'indicted',
+  'died', 'dies', 'death', 'funeral', 'suicide', 'cancer', 'overdose', 'abuse', 'abused', 'cruelty',
+  'kidnapped', 'arrested', 'racist', 'racism', 'kkk', 'stalker', 'drunk', 'casino', 'gambling', 'betting',
+  'onlyfans', 'forex',
   'breaking news', 'protest', 'protests', 'protesters', 'riot', 'riots',
 ];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

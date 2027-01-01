@@ -79,7 +79,7 @@ router.get('/refresh-top-feed', async (req, res) => {
     const { buildFeedPayload } = require('./social');
     // Annotated with each post's language exactly as a visitor's build is.
     const build = async (r) => ContentLang.annotate(await buildFeedPayload({
-      q: r.query, requestedPlatforms: r.platforms, cur: r.cursor, limit: r.limit, allowAdult: r.adult, vibes: !!r.vibes,
+      q: r.query, requestedPlatforms: r.platforms, cur: r.cursor, limit: r.limit, allowAdult: r.adult, vibes: !!r.vibes, clips: !!r.clips,
     }));
     const result = await TopFeedCache.refreshTop(() => build(PREWARM_REQUEST), { force, now });
     result.vibes = (await TopFeedCache.refreshOne(VIBES_REQUEST, () => build(VIBES_REQUEST), { force, now })).status;

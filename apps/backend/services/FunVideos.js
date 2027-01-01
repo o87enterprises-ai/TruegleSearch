@@ -9,7 +9,7 @@ const { blockedReason } = require('./VibeFilter');
 const { isExplicitRow } = require('../utils/explicitTitle');
 
 const TTL_MS = 60 * 60 * 1000;
-const PER_CHANNEL = 5;
+const PER_CHANNEL = 15; // all a channel's feed holds
 const cache = { at: 0, items: null };
 
 async function allClips() {
@@ -17,11 +17,14 @@ async function allClips() {
   const groups = await Promise.all(CHANNELS.map(async (channel) => {
     try {
       // now: 0 = no age limit; a channel's newest clips are fine however old they are.
-      return parseUploads(await YouTubeGateway.channelUploads(channel.channelId), channel, { now: 0, perOutlet: PER_CHANNEL * 2 })
-        .filter((v) => !blockedReason({ title: v.title }) && !isExplicitRow({ title: v.title }))
+      return parseUploads(await YouTubeGateway.channelUploads(channel.channelId), channel, { now: 0, perOutlet: PER_CHANNEL })
+        .filter((v) => !blockedReason({ title: v.title }) && !/#(?:ad|sponsored)\b/i.test(v.title) && !isExplicitRow({ title: v.title }))
         .slice(0, PER_CHANNEL);
     } catch { return []; }
   }));
+  // A different channel leads each day, so the feed does not open the same way every morning.
+  const turn = Math.floor(Date.now() / 86400000) % groups.length;
+  groups.push(...groups.splice(0, turn));
   const items = [];
   for (let round = 0; round < PER_CHANNEL; round += 1) {
     items.push(...groups.map((g) => g[round]).filter(Boolean));

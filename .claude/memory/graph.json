@@ -3008,6 +3008,14 @@
         "body": "Owner 2026-12-31: posts (Reddit/X/Truth Social), players we cannot command, and clips stuck on a prompt take taps directly, in card and full screen; swipes use the edges there. Playable videos keep our cover. Stream auto-advances video to video (a post gets 15s if landed on); Next/Previous move one feed item. Test: npm run feedstream:test.",
         "ts": "2026-12-31",
         "created": "2026-12-31"
+      },
+      "feed-clips-only-default": {
+        "Id": "feed-clips-only-default",
+        "Type": "decision",
+        "Label": "Default feed = playable, positive clips",
+        "body": "Owner 2027-01-01: Top and Socials (landing included) show only posts that play in the card, light-hearted by default, endless scroll; a Clips switch brings text posts back. Typed searches are never narrowed. Sources: services/ClipFeed.js, config/funChannels.js.",
+        "ts": "2027-01-01",
+        "created": "2027-01-01"
       }
     },
     "thread": {
@@ -5617,5 +5625,5 @@
       }
     }
   },
-  "updated": "2026-12-31"
+  "updated": "2027-01-01"
 }
