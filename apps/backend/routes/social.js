@@ -788,7 +788,8 @@ async function fetchBluesky(query, limit, cursor) {
   );
   if (cursor) params.set('cursor', cursor);
   const path = isSearch ? 'app.bsky.feed.searchPosts' : 'app.bsky.feed.getFeed';
-  const res = await axios.get(`${BSKY_PUBLIC}/${path}?${params}`, {
+  // The public host answers searchPosts with 403 (seen 2027-01-01); the other one still serves it.
+  const res = await axios.get(`${isSearch ? BSKY_HOSTS[0] : BSKY_PUBLIC}/${path}?${params}`, {
     timeout: FEED_TIMEOUT, headers: { 'User-Agent': UA },
   });
   // searchPosts returns `posts`; getFeed returns `feed` wrapping each post.
@@ -833,12 +834,12 @@ async function fetchLemmy(query, limit, cursor) {
   const page = Number.isInteger(cursor) ? cursor : 1;
   const params = new URLSearchParams(
     query
-      ? { q: query, limit: String(limit), page: String(page), type_: 'All', listing_type: 'All' }
+      ? { q: query, limit: String(limit), page: String(page), type_: 'Posts', listing_type: 'All' } // 'All' also searches comments and people: 9 s
       : { limit: String(limit), page: String(page), sort: 'Hot', type_: 'All' },
   );
   const path = query ? 'search' : 'post/list';
   const res = await axios.get(`${LEMMY_HOST}/api/v3/${path}?${params}`, {
-    timeout: FEED_TIMEOUT, headers: { 'User-Agent': UA },
+    timeout: query ? 9000 : FEED_TIMEOUT, headers: { 'User-Agent': UA },
   });
   const rows = (query ? res.data?.posts : res.data?.posts) || [];
   return {

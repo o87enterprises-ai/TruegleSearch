@@ -1,6 +1,6 @@
 // CLIPS ONLY: the default feed is posts that play in the card (services/ClipFeed.js).
 jest.mock('axios');
-jest.mock('../services/feed/PublicSocialSource', () => ({ fetchPublicSocial: jest.fn() }));
+jest.mock('../services/feed/PublicSocialSource', () => ({ ...jest.requireActual('../services/feed/PublicSocialSource'), fetchPublicSocial: jest.fn() }));
 const axios = require('axios');
 const { fetchPublicSocial } = require('../services/feed/PublicSocialSource');
 const Clip = require('../services/ClipFeed');
@@ -67,4 +67,20 @@ test('each page of scrolling asks for different subjects', async () => {
   fetchPublicSocial.mockResolvedValue({ items: [] });
   await Clip.fetchClips('tiktok', 20, 1); await Clip.fetchClips('tiktok', 20, 2);
   expect(new Set(fetchPublicSocial.mock.calls.map(([a]) => a.topic)).size).toBe(4);
+});
+
+// Typed searches must keep finding things: the public Bluesky host refuses searchPosts.
+test('a typed Bluesky search asks the host that answers it', async () => {
+  const { buildFeedPayload } = require('../routes/social');
+  fetchPublicSocial.mockResolvedValue({ items: [] });
+  axios.get.mockResolvedValue({ data: { posts: [{ uri: 'at://a/b/k1', author: { handle: 'a.test' }, record: { text: 'cats' } }] } });
+  const r = await buildFeedPayload({ q: 'cats', requestedPlatforms: ['bluesky'], cur: {}, limit: 10, allowAdult: false });
+  expect(r.results).toHaveLength(1);
+  expect(axios.get.mock.calls[0][0]).toMatch(/^https:\/\/api\.bsky\.app\/xrpc\/app\.bsky\.feed\.searchPosts/);
+});
+
+test('swearing stays out of the default feed', () => {
+  const { blockedReason } = require('../services/VibeFilter');
+  expect(blockedReason({ title: 'I live for this shit' })).toBeTruthy();
+  expect(blockedReason({ title: 'Shih tzu puppy' })).toBeFalsy();
 });
