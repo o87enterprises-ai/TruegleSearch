@@ -23,10 +23,15 @@ const BLOCKED_EN_CHANNELS = [
 const norm = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const KEYS = BLOCKED_EN_CHANNELS.map(norm);
 
-/** True when this post's byline (author / channel) is on the English-feed blocklist. */
+/**
+ * True when this post is from a channel on the English-feed blocklist. Videos found by search
+ * carry no byline, only the channel name in the title, so for those the title is read instead.
+ */
 function isBlockedChannel(item) {
   const by = norm(item?.author || item?.channel);
-  return !!by && KEYS.some((k) => by.startsWith(k));
+  if (by) return KEYS.some((k) => by.startsWith(k));
+  const title = norm(item?.title);
+  return KEYS.some((k) => title.includes(k));
 }
 
 module.exports = { BLOCKED_EN_CHANNELS, isBlockedChannel };
