@@ -36,6 +36,13 @@ const VIBE_REDDIT_SEEDS = ['funny', 'oddlysatisfying', 'aww', 'mademesmile', 'wh
   'BeAmazed', 'HumansBeingBros', 'Unexpected', 'AnimalsBeingDerps', 'maybemaybemaybe',
   'Dance', 'StandUpComedy', 'DIY', 'cars', 'Whatcouldgowrong', 'toptalent', 'contagiouslaughter'];
 
+// Networks whose search answers only some of the words well (checked live, 2027-01-01):
+// Rumble answers 'epic' with crypto hype, and most words leave Pinterest almost empty.
+const OWN_SEEDS = {
+  rumble: ['cute animals', 'satisfying', 'funny animals', 'diy', 'fail'],
+  pinterest: ['diy', 'cute animals', 'satisfying'],
+};
+
 // Subreddits / communities that are never light-hearted.
 const BLOCKED_COMMUNITIES = new Set([
   'politics', 'worldnews', 'news', 'politicaldiscussion', 'conservative', 'liberal', 'democrats',
@@ -55,7 +62,7 @@ const WORDS = [
   'fascism', 'communist', 'communism', 'socialist', 'socialism',
   'president', 'presidential', 'prime minister', 'congress', 'congressman', 'senator', 'senate',
   'parliament', 'white house', 'kremlin', 'pentagon', 'supreme court', 'politician', 'politicians',
-  'politics', 'political', 'epstein', 'conspiracy', 'deep state', 'infowars', 'election', 'elections', 'ballot', 'voters', 'campaign trail',
+  'politics', 'political', 'epstein', 'conspiracy', 'deep state', 'infowars', 'crypto', 'bitcoin', 'xrp', 'peeing', 'election', 'elections', 'ballot', 'voters', 'campaign trail',
   'impeach', 'impeachment', 'regime', 'government shutdown', 'tariff', 'tariffs', 'sanctions',
   'immigration', 'immigrants', 'deportation', 'deported', 'border wall', 'abortion', 'gun control',
   // places and conflicts
@@ -113,9 +120,10 @@ const wanted = (vibes, platforms) => vibes === true
 // instead of every network asking for "funny" at once.
 function seedFor(lane, page) {
   if (!isSocialLane(lane)) return null;
-  const list = lane === 'reddit' ? VIBE_REDDIT_SEEDS : VIBE_SEEDS;
+  const list = OWN_SEEDS[lane] || (lane === 'reddit' ? VIBE_REDDIT_SEEDS : VIBE_SEEDS);
   const n = Number.isInteger(page) && page > 0 ? page : 1;
-  return list[(n - 1 + [...VIBE_PLATFORMS].indexOf(lane)) % list.length];
+  const offset = OWN_SEEDS[lane] ? 0 : [...VIBE_PLATFORMS].indexOf(lane);
+  return list[(n - 1 + offset) % list.length];
 }
 
 module.exports = { wanted, apply, blockedReason, seedFor, VIBE_PLATFORMS, VIBE_SEEDS, VIBE_REDDIT_SEEDS };
