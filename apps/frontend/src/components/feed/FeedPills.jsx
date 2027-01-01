@@ -41,6 +41,17 @@ export default function FeedPills({ t, dataPrefix = 'feed', tabs = true, wrap = 
       {t.lead && (
         <div aria-label="Server" className="flex gap-1 mb-2 px-1 overflow-x-auto sm:flex-wrap items-center">
           <VibesToggle on={t.vibesOn} onChange={t.setVibesOn} locked={t.lockVibes} />
+          <button
+            type="button"
+            data-feed-clips-toggle=""
+            aria-pressed={t.clipsOn}
+            onClick={() => t.setClipsOn(!t.clipsOn)}
+            title="Clips: only posts that play right here. Switch off to see text and photo posts too."
+            className={`px-2.5 py-0.5 rounded-full text-[11px] whitespace-nowrap border transition-colors ${t.clipsOn ? 'text-black' : 'text-white/60 hover:text-white border-white/10'}`}
+            style={t.clipsOn ? { background: MODE_COLORS.yellow, borderColor: MODE_COLORS.yellow } : undefined}
+          >
+            ▶ Clips
+          </button>
           {['all', ...TOP_SERVER_IDS].map((id) => {
             const active = id === t.server;
             return (

@@ -16,6 +16,7 @@ const ContentLang = require('../services/ContentLang');
 const FeedFilters = require('../services/FeedFilters');
 const VibeFilter = require('../services/VibeFilter');
 const CommunityTaste = require('../services/CommunityTaste');
+const ClipFeed = require('../services/ClipFeed');
 const { shared: serverGuard } = require('../services/feed/ServerGuard');
 
 // EVERY INDIVIDUAL FEED SERVER GOES THROUGH THE GUARD (owner, 2026-11-10:
@@ -1037,10 +1038,17 @@ async function fetchGitHub(query, limit, page = 1) {
  * returns the response body. Its own function so the daily top-posts rebuild
  * (routes/cron.js) can run exactly what a visitor's request runs.
  */
-async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult, creator, kind = 'all', since = 'any', order = 'mix', vibes = false }) {
+async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult, creator, kind = 'all', since = 'any', order = 'mix', vibes = false, clips = false }) {
   const all = !requestedPlatforms || requestedPlatforms.includes('all');
   const want = (p) => all || requestedPlatforms.includes(p);
   const NONE = { items: [], next: null };
+  // CLIPS with nothing typed: these networks are asked for videos, not for their top posts.
+  const clip = (id) => clips && !q && ClipFeed.CLIP_NETWORKS.includes(id);
+  // The SearXNG networks and the shared Instagram links are guarded inside their own sources.
+  const clipsFrom = (id) => {
+    const fetchPage = () => ClipFeed.fetchClips(id, limit, cur[id], (seed) => fetchSharedOnBluesky('instagram', seed, limit, undefined));
+    return SERVER_TTL[id] ? guarded(id, '\0clips', limit, cur[id], fetchPage) : fetchPage();
+  };
 
   // ONE seed lookup per request, not one per source. Six platforms searching
   // the same topic is the point — it is a timeline about what is happening,
@@ -1050,7 +1058,7 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
   // endpoints first and only then falls back to this same SearXNG path.
   // Listing it here too would fetch it twice.
   const SEARX_IDS = Object.keys(PLATFORM_DOMAINS).filter((id) => id !== 'reddit');
-  const needSeeds = !q && SEARX_IDS.some((id) => want(id));
+  const needSeeds = !q && SEARX_IDS.some((id) => want(id) && !clip(id));
   // VIBES (owner, 2026-12-15): with no typed query the social lanes ask for funny /
   // wholesome / epic posts instead of today's headlines — see services/VibeFilter.js.
   const seeds = needSeeds ? (vibes ? [...(await CommunityTaste.load()).seeds, ...VibeFilter.VIBE_SEEDS] : await seedTopics(6)) : [];
@@ -1067,9 +1075,9 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
     want('github') ? guarded('github', q, limit, cur.github, () => fetchGitHub(q, limit, cur.github)) : Promise.resolve(NONE),
     want('news') ? guarded('news', q, limit, cur.news, () => fetchNews(q, limit, cur.news)) : Promise.resolve(NONE),
     want('community') ? fetchCommunity(q, limit, cur.community) : Promise.resolve(NONE),
-    want('mastodon') ? guarded('mastodon', q, limit, cur.mastodon, () => fetchMastodon(q, limit, cur.mastodon)) : Promise.resolve(NONE),
-    want('bluesky') ? guarded('bluesky', q, limit, cur.bluesky, () => fetchBluesky(q, limit, cur.bluesky)) : Promise.resolve(NONE),
-    want('lemmy') ? guarded('lemmy', q, limit, cur.lemmy, () => fetchLemmy(q, limit, cur.lemmy)) : Promise.resolve(NONE),
+    clip('mastodon') && want('mastodon') ? clipsFrom('mastodon') : want('mastodon') ? guarded('mastodon', q, limit, cur.mastodon, () => fetchMastodon(q, limit, cur.mastodon)) : Promise.resolve(NONE),
+    clip('bluesky') && want('bluesky') ? clipsFrom('bluesky') : want('bluesky') ? guarded('bluesky', q, limit, cur.bluesky, () => fetchBluesky(q, limit, cur.bluesky)) : Promise.resolve(NONE),
+    clip('lemmy') && want('lemmy') ? clipsFrom('lemmy') : want('lemmy') ? guarded('lemmy', q, limit, cur.lemmy, () => fetchLemmy(q, limit, cur.lemmy)) : Promise.resolve(NONE),
     want('creators') ? fetchCreatorsFeed(q, limit, cur.creators, creator, kind, since, order) : Promise.resolve(NONE),
     // YouTube coverage of today's news and markets. Asked for BY NAME only:
     // 'all' does not include them (a merged timeline of everything is not
@@ -1087,7 +1095,7 @@ async function buildFeedPayload({ q, requestedPlatforms, cur, limit, allowAdult,
       : Promise.resolve(NONE),
     // The SearXNG-backed platforms, in the fixed order of SEARX_IDS so the
     // results can be zipped back onto their ids below.
-    ...SEARX_IDS.map((id) => (want(id)
+    ...SEARX_IDS.map((id) => (clip(id) && want(id) ? clipsFrom(id) : want(id)
       // Shared-on-Bluesky links are whatever is popular unless asked for something: under Vibes, ask.
       ? (SHARED[id] ? withSharedFirst(id, q || (vibes ? VibeFilter.seedFor(id, 1) : ''), limit, cur[id], (c) => fetchViaSearx(id, q, limit, c, seeds, vibes)) : fetchViaSearx(id, q, limit, cur[id], seeds, vibes))
       : Promise.resolve(NONE))),
@@ -1241,6 +1249,9 @@ router.post('/feed', optionalAuth, async (req, res) => {
     const filters = FeedFilters.normalize(req.body?.filters);
     // VIBES: the light-hearted social feed. Only the social lanes are changed.
     const vibes = VibeFilter.wanted(req.body?.vibes, requestedPlatforms);
+    // CLIPS ONLY: see services/ClipFeed.js. Sources that never say what is a video are not asked.
+    const clips = ClipFeed.wanted(req.body?.clips, requestedPlatforms, q);
+    const asked = Array.isArray(requestedPlatforms) ? (clips ? ClipFeed.lanes(requestedPlatforms) : requestedPlatforms) : null;
     const extra = {
       // The creators lane's isolate-one-creator and Shorts/Videos filter. A request
       // that includes that lane is never cacheable (keyFor), so these never need to
@@ -1255,10 +1266,10 @@ router.post('/feed', optionalAuth, async (req, res) => {
     // Each post's language is worked out ONCE, here, before anything is cached;
     // the per-visitor Local/Global filter below is then just a filter.
     const build = async (platformsWanted) => ContentLang.annotate(await buildFeedPayload({
-      q, requestedPlatforms: platformsWanted, cur, limit, allowAdult, vibes, ...extra,
+      q, requestedPlatforms: platformsWanted, cur, limit, allowAdult, vibes, clips, ...extra,
     }));
 
-    const asked = Array.isArray(requestedPlatforms) ? requestedPlatforms : null;
+
     const socialIds = asked && !asked.includes('all') ? asked.filter((p) => TOP_NETWORKS.includes(p)) : [];
     // A video lane is the same for everyone unless this request narrows it: a typed search,
     // or (Creators only) one creator, a Shorts/Videos choice or a filter applied before paging.
@@ -1268,7 +1279,7 @@ router.post('/feed', optionalAuth, async (req, res) => {
       ? [...new Set(asked)].filter((p) => TopFeedCache.laneKeyFor(laneRequest(p)) && !(p === 'creators' && narrowed)) : [];
     const restIds = asked ? asked.filter((p) => !socialIds.includes(p) && !laneIds.includes(p)) : [];
     const serveTop = (ids) => TopFeedCache.serve(
-      TopFeedCache.keyFor({ platforms: ids, query: q, cursor: cur, limit, adult: allowAdult, vibes }),
+      TopFeedCache.keyFor({ platforms: ids, query: q, cursor: cur, limit, adult: allowAdult, vibes, clips }),
       () => build(ids), { platforms: ids || [] },
     );
     let payload; let cache;
@@ -1282,14 +1293,15 @@ router.post('/feed', optionalAuth, async (req, res) => {
       cache = parts.length > 1 ? `split-${parts[0].cache}` : parts[0].cache;
       if (laneIds.length) res.set('X-Truegle-Lanes', parts.filter((p) => laneIds.includes(p.ids[0])).map((p) => `${p.ids[0]}=${p.cache}`).join(';'));
     } else {
-      ({ payload, cache } = await serveTop(requestedPlatforms));
+      ({ payload, cache } = await serveTop(asked || requestedPlatforms));
     }
     res.set('X-Truegle-Cache', cache);
     // LANGUAGE (owner, 2026-11-09): Local = only the visitor's language; Global =
     // the visitor's language first. `lang` is the device's language, sent by the page.
     const lang = typeof req.body?.lang === 'string' ? req.body.lang.slice(0, 12) : '';
     const langMode = req.body?.langMode === 'global' ? 'global' : 'local';
-    const clean = allowAdult ? payload : safePayload(payload);
+    const played = clips ? ClipFeed.apply(payload) : payload;
+    const clean = allowAdult ? played : safePayload(played);
     const lit = vibes ? VibeFilter.apply(clean) : clean;
     // Everyone's thumbs (services/CommunityTaste.js): after the cache, like the filters.
     const liked = CommunityTaste.apply(lit, await CommunityTaste.load());

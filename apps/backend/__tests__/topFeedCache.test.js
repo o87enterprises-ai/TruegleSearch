@@ -46,8 +46,8 @@ describe('keyFor: only "top posts" requests are cacheable', () => {
     expect(TopFeedCache.keyFor(req({ platforms: ['reddit'] }))).not.toBe(a);
   });
   test('a fixed fallback seed is cacheable (its own key); a typed search never is', () => {
-    expect(TopFeedCache.keyFor(req({ query: 'viral' }))).not.toBeNull();
-    expect(TopFeedCache.keyFor(req({ query: 'viral' }))).not.toBe(TopFeedCache.keyFor(req()));
+    expect(TopFeedCache.keyFor(req({ query: 'satisfying' }))).not.toBeNull();
+    expect(TopFeedCache.keyFor(req({ query: 'satisfying' }))).not.toBe(TopFeedCache.keyFor(req()));
     expect(TopFeedCache.keyFor(req({ query: 'raspberry pi' }))).toBeNull();
     expect(TopFeedCache.keyFor(req({ query: '  ' }))).toBe(TopFeedCache.keyFor(req()));
   });

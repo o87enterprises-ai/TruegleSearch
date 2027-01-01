@@ -15,7 +15,7 @@ jest.mock('../routes/social', () => ({ buildFeedPayload: (...a) => mockBuild(...
 const express = require('express');
 const request = require('supertest');
 const TopFeedCache = require('../services/TopFeedCache');
-const { PREWARM_REQUEST, TOP_NETWORKS, VIDEO_LANES, pillRequest } = require('../config/topFeed');
+const { PREWARM_REQUEST, TOP_NETWORKS, CLIP_NETWORKS, VIDEO_LANES, pillRequest } = require('../config/topFeed');
 
 const app = () => { const a = express(); a.use('/api/cron', require('../routes/cron')); return a; };
 const good = (n = 12) => ({ query: '', results: Array.from({ length: n }, (_, i) => ({ id: `p${i}` })), platforms: {}, nextCursor: {}, errors: {} });
@@ -48,7 +48,7 @@ describe('timing', () => {
     expect(r.body).toMatchObject({ status: 'refreshed', epoch: '2026-11-09', results: 12 });
     expect(mockBuild).toHaveBeenNthCalledWith(1, {
       q: PREWARM_REQUEST.query, requestedPlatforms: PREWARM_REQUEST.platforms,
-      cur: PREWARM_REQUEST.cursor, limit: PREWARM_REQUEST.limit, allowAdult: PREWARM_REQUEST.adult, vibes: false,
+      cur: PREWARM_REQUEST.cursor, limit: PREWARM_REQUEST.limit, allowAdult: PREWARM_REQUEST.adult, vibes: false, clips: false,
     });
     // A visitor asking the same thing is then served from the cache.
     const hit = await TopFeedCache.serve(TopFeedCache.keyFor({ platforms: PREWARM_REQUEST.platforms, query: '', cursor: {}, limit: 20, adult: false }), async () => good(1), { now: SIX_AM_WINTER + 1000 });
@@ -69,11 +69,11 @@ describe('timing', () => {
     }
     expect(mockBuild).toHaveBeenCalledTimes(2 + VIDEO_LANES.length + 2 * TOP_NETWORKS.length);
     // Exactly the request the Feed sends for a pill: one network, empty query, 20, Safe Search on.
-    expect(mockBuild).toHaveBeenCalledWith({ q: '', requestedPlatforms: ['tiktok'], cur: {}, limit: 20, allowAdult: false, vibes: false });
-    expect(mockBuild).toHaveBeenCalledWith({ q: '', requestedPlatforms: ['tiktok'], cur: {}, limit: 20, allowAdult: false, vibes: true });
+    expect(mockBuild).toHaveBeenCalledWith({ q: '', requestedPlatforms: ['tiktok'], cur: {}, limit: 20, allowAdult: false, vibes: false, clips: false });
+    expect(mockBuild).toHaveBeenCalledWith({ q: '', requestedPlatforms: ['tiktok'], cur: {}, limit: 20, allowAdult: false, vibes: true, clips: true });
     for (const network of TOP_NETWORKS) {
       for (const vibes of [false, true]) {
-        const key = TopFeedCache.keyFor({ platforms: [network], query: '', cursor: {}, limit: 20, adult: false, vibes });
+        const key = TopFeedCache.keyFor({ platforms: [network], query: '', cursor: {}, limit: 20, adult: false, vibes, clips: vibes && CLIP_NETWORKS.includes(network) });
         const hit = await TopFeedCache.serve(key, async () => good(1), { now: SIX_AM_WINTER + 1000 });
         expect(hit.cache).toBe('hit');
       }

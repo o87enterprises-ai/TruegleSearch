@@ -61,6 +61,9 @@ export function useSocialFeed({
   // VIBES (owner, 2026-12-15): ask the server for light-hearted social posts only
   // (funny, wholesome, epic). It touches the social lanes and nothing else.
   vibes = false,
+  // CLIPS ONLY (owner, 2027-01-01): posts that play in the card, nothing else. Filtered on the
+  // server (backend/services/ClipFeed.js); sources with no videos are left out there.
+  clips = false,
   // Ask for Safe Search whatever the visitor's setting is (the landing page).
   forceSafe = false,
   // source id → group id. With it, `interleave` rounds the GROUPS one card each
@@ -115,7 +118,7 @@ export function useSocialFeed({
   const lang = deviceLang(settings?.language);
   const filterOn = filtersActive(filters);
   const sortOn = filters.sortBy !== 'relevance';
-  const key = `${query}\0${[...platforms].sort().join(',')}\0${safeSearch}\0${creator}\0${kind}\0${filtersKey(filters)}\0${lang}\0${langMode}\0${vibes ? 'v' : ''}`;
+  const key = `${query}\0${[...platforms].sort().join(',')}\0${safeSearch}\0${creator}\0${kind}\0${filtersKey(filters)}\0${lang}\0${langMode}\0${vibes ? 'v' : ''}${clips ? 'c' : ''}`;
   const activeKey = useRef(key);
 
   // Adult posts (Safe Search off) are never left on the device.
@@ -137,6 +140,7 @@ export function useSocialFeed({
         ...(kind && kind !== 'all' ? { kind } : {}),
         ...(filterOn ? { filters } : {}),
         ...(vibes ? { vibes: true } : {}),
+        ...(clips ? { clips: true } : {}),
         lang,
         langMode,
         limit: PAGE,
@@ -306,8 +310,8 @@ export function useSocialFeed({
 
       setItems((prev) => (first ? pageRows : [...prev, ...pageRows]));
 
-      // The Date filter can empty a page that still has more behind it: ask again.
-      const chasing = filterOn && pageRows.length === 0 && Object.keys(live).length > 0 && emptyRun.current < MAX_EMPTY_PAGES;
+      // The Date filter, or Clips, can empty a page that still has more behind it: ask again.
+      const chasing = (filterOn || clips) && pageRows.length === 0 && Object.keys(live).length > 0 && emptyRun.current < MAX_EMPTY_PAGES;
       emptyRun.current = pageRows.length === 0 ? emptyRun.current + 1 : 0;
       chase.current = chasing;
 
@@ -351,7 +355,7 @@ export function useSocialFeed({
         if (chase.current) { chase.current = false; setTimeout(() => fetchRef.current?.(false), 0); }
       }
     }
-  }, [enabled, query, platforms.join(','), done, interleave, rememberSeen, safeSearch, creator, kind, filtersKey(filters), lang, langMode, vibes, copyOn]);
+  }, [enabled, query, platforms.join(','), done, interleave, rememberSeen, safeSearch, creator, kind, filtersKey(filters), lang, langMode, vibes, clips, copyOn]);
   fetchRef.current = fetchPage;
 
   // A new query or a changed provider set is a NEW feed, not more of the old

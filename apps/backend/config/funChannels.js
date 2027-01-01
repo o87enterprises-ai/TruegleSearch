@@ -21,4 +21,24 @@ module.exports = [
   { name: 'People Are Awesome', channelId: 'UCIJ0lLcABPdYGp7pRMGccAQ' }, // talent
   { name: 'Mark Rober', channelId: 'UCY1kMZp36IQSyNx_9h4mpCg' }, // builds
   { name: 'Zach King', channelId: 'UCq8DICunczvLuJJq414110A' }, // illusions
+  { name: 'The Pet Collective', channelId: 'UCPIvT-zcQl2H0vabdXJGcpg' }, // animals
+  { name: 'Oddly Satisfying', channelId: 'UCCZIevhN62jJ2gb-u__M95g' }, // satisfying
+  { name: 'The Slow Mo Guys', channelId: 'UCUK0HBIBWgM2c4vsPhkYY4w' }, // satisfying
+  { name: 'Red Bull', channelId: 'UCblfuW_4rakIf2h6aqANefA' }, // stunts
+  { name: 'Kittisaurus', channelId: 'UCwcsDWGip6vtiZyCnvDoClQ' }, // animals
+  { name: "Jelle's Marble Runs", channelId: 'UCYJdpnjuSWVOLgGT9fIzL0g' }, // satisfying
+  { name: 'KYLE HANAGAMI', channelId: 'UCGzGbfhdFsjP1yfJUEpSvWg' }, // dance
+  { name: 'Jimmy Darts', channelId: 'UC2BoMmoR5HSmz5-oS8_1ENw' }, // kindness
+  { name: 'GoPro', channelId: 'UCqhnX4jA0A5paNd1v-zEysw' }, // stunts
+  { name: 'Nat Geo Kids', channelId: 'UCXVCgDuD_QCkI7gTKU7-tpg' }, // animals
+  { name: 'How Ridiculous', channelId: 'UC5f5IV0Bf79YLp_p9nfInRA' }, // trick shots
+  { name: 'DIY Creators', channelId: 'UChKlSK39lLg8eZHIX0iVzLA' }, // diy
+  { name: 'San Diego Zoo', channelId: 'UCC5NfQ6Mf0dq_eEwv4P_hWA' }, // animals
+  { name: 'Stuff Made Here', channelId: 'UCj1VqrHhDte54oLgPG4xpuQ' }, // builds
+  { name: 'BBC Earth', channelId: 'UCwmZiChSryoWQCZMIQezgTg' }, // nature
+  { name: 'JABBAWOCKEEZ', channelId: 'UCbdkuPpLhaMO8-ASIULFFaA' }, // dance
+  { name: 'Monterey Bay Aquarium', channelId: 'UCnM5iMGiKsZg-iOlIO2ZkdQ' }, // animals
+  { name: 'Tastemade', channelId: 'UCqf_rFCGLODeUcw3p_Abr-A' }, // food
+  { name: 'Primitive Technology', channelId: 'UCAL3JXZSzSm8AlZyD3nQdBA' }, // builds
+  { name: 'TheDadLab', channelId: 'UCc_-hy0u9-oKlNdMKHBudcQ' }, // experiments
 ];
