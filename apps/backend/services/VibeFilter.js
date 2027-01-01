@@ -23,17 +23,18 @@ const VIBE_PLATFORMS = new Set(['instagram', 'facebook', 'tiktok', 'x', 'reddit'
   'mastodon', 'lemmy', 'truthsocial', 'rumble', 'pinterest']);
 
 // Nearly all politics and news, so not part of Vibes at all (owner, 2026-12-24).
-const BLOCKED_LANES = new Set(['rumble', 'truthsocial']);
+// Rumble came back on 2027-01-01 (owner): fun searches only, through the same word filter.
+const BLOCKED_LANES = new Set(['truthsocial']);
 
 // Shared seed rotation for the social lanes (one per page of scrolling).
-const VIBE_SEEDS = ['funny', 'wholesome', 'satisfying', 'epic', 'hilarious', 'cute animals',
-  'amazing', 'feel good', 'incredible talent', 'comedy'];
+const VIBE_SEEDS = ['funny', 'cute animals', 'satisfying', 'diy', 'dance', 'stand up comedy',
+  'fail', 'cars', 'wholesome', 'epic', 'incredible talent', 'feel good'];
 
 // Reddit is searched as `reddit.com/r <topic>`, so subreddit names work as topics.
 // Video-heavy, light-hearted communities.
 const VIBE_REDDIT_SEEDS = ['funny', 'oddlysatisfying', 'aww', 'mademesmile', 'wholesomememes',
   'BeAmazed', 'HumansBeingBros', 'Unexpected', 'AnimalsBeingDerps', 'maybemaybemaybe',
-  'nextfuckingthing', 'interestingasfuck', 'youseeingthisshit', 'holdmycosmo', 'contagiouslaughter'];
+  'Dance', 'StandUpComedy', 'DIY', 'cars', 'Whatcouldgowrong', 'toptalent', 'contagiouslaughter'];
 
 // Subreddits / communities that are never light-hearted.
 const BLOCKED_COMMUNITIES = new Set([
@@ -54,7 +55,7 @@ const WORDS = [
   'fascism', 'communist', 'communism', 'socialist', 'socialism',
   'president', 'presidential', 'prime minister', 'congress', 'congressman', 'senator', 'senate',
   'parliament', 'white house', 'kremlin', 'pentagon', 'supreme court', 'politician', 'politicians',
-  'politics', 'political', 'election', 'elections', 'ballot', 'voters', 'campaign trail',
+  'politics', 'political', 'epstein', 'conspiracy', 'deep state', 'infowars', 'election', 'elections', 'ballot', 'voters', 'campaign trail',
   'impeach', 'impeachment', 'regime', 'government shutdown', 'tariff', 'tariffs', 'sanctions',
   'immigration', 'immigrants', 'deportation', 'deported', 'border wall', 'abortion', 'gun control',
   // places and conflicts
@@ -108,11 +109,13 @@ const wanted = (vibes, platforms) => vibes === true
   && !(Array.isArray(platforms) && platforms.length === 1 && BLOCKED_LANES.has(platforms[0]));
 
 /** The seed a social lane should ask for on `page` (1-based or a cursor), or null. */
+// Each network starts at its own place in the list, so one page mixes kinds of clip
+// instead of every network asking for "funny" at once.
 function seedFor(lane, page) {
   if (!isSocialLane(lane)) return null;
   const list = lane === 'reddit' ? VIBE_REDDIT_SEEDS : VIBE_SEEDS;
   const n = Number.isInteger(page) && page > 0 ? page : 1;
-  return list[(n - 1) % list.length];
+  return list[(n - 1 + [...VIBE_PLATFORMS].indexOf(lane)) % list.length];
 }
 
 module.exports = { wanted, apply, blockedReason, seedFor, VIBE_PLATFORMS, VIBE_SEEDS, VIBE_REDDIT_SEEDS };

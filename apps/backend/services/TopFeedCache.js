@@ -53,7 +53,7 @@ function keyFor({ platforms, query, cursor, limit, adult, vibes }) {
   const curStr = JSON.stringify(Object.entries(cur).sort(([a], [b]) => (a < b ? -1 : 1)));
   if (curStr.length > 2000) return null;
   // `v` only when Vibes is on, so every existing (non-vibes) key hashes exactly as before.
-  const raw = JSON.stringify({ p: [...new Set(platforms)].sort(), q, c: curStr, l: limit, a: !!adult, ...(vibes ? { v: 1 } : {}) });
+  const raw = JSON.stringify({ p: [...new Set(platforms)].sort(), q, c: curStr, l: limit, a: !!adult, ...(vibes ? { v: 2 } : {}) });
   return crypto.createHash('sha1').update(raw).digest('hex');
 }
 

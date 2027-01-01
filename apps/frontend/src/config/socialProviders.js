@@ -208,6 +208,13 @@ export const PROVIDERS = [
   // card finds its colour by — keep them in step. Two shades of the Feed's
   // yellow, so the shelves read as part of it.
   {
+    id: 'funvideo',
+    label: 'Fun Clips',
+    colour: '#facc15',
+    status: 'open',
+    note: 'Funny, animals, DIY, dance, comedy, cars and more, from YouTube channels — no account',
+  },
+  {
     id: 'newsvideo',
     label: 'News Video',
     colour: '#facc15',
@@ -280,6 +287,7 @@ export const BACKEND_PLATFORMS = {
   tiktok: ['tiktok'],
   rumble: ['rumble'],
   truthsocial: ['truthsocial'],
+  funvideo: ['funvideo'],
   newsvideo: ['newsvideo'],
   marketsvideo: ['marketsvideo'],
   podcastvideo: ['podcastvideo'],
