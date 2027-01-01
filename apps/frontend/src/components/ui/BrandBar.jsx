@@ -7,6 +7,7 @@ import { useCast } from '../../context/CastContext';
 import { MODE_COLORS } from '../../config/modeTheme';
 import { OPEN_INSTALL_EVENT } from './InstallTruegle';
 import { useInstallState } from '../../utils/installPrompt';
+import { APK_URL } from '../../utils/apk';
 import { NuclearOptionButton } from './SessionWipe';
 import LiteModeSwitch from './LiteModeSwitch';
 
@@ -254,6 +255,16 @@ export default function BrandBar() {
                       Install Truegle
                     </button>
                   )}
+                  {/* Always listed: some browsers and devices never show the install offer. */}
+                  <a
+                    href={APK_URL}
+                    data-menu-apk=""
+                    onClick={() => setOpen(false)}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-emerald-300/90 hover:bg-white/5 hover:text-emerald-200 transition-colors"
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full flex-shrink-0 bg-emerald-400" />
+                    Get or update the Android app
+                  </a>
                   <button
                     type="button"
                     onClick={() => navigate('/settings')}
