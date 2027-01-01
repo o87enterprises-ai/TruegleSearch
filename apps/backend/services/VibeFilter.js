@@ -76,6 +76,8 @@ const WORDS = [
   'died', 'dies', 'death', 'funeral', 'suicide', 'cancer', 'overdose', 'abuse', 'abused', 'cruelty',
   'kidnapped', 'arrested', 'racist', 'racism', 'kkk', 'stalker', 'drunk', 'casino', 'gambling', 'betting',
   'onlyfans', 'forex',
+  // The default feed is for 18 and under too.
+  'shit', 'shitty', 'bullshit', 'fuck', 'fucking', 'fucked', 'fucker', 'motherfucker', 'bitch', 'bitches', 'asshole', 'wtf',
   'breaking news', 'protest', 'protests', 'protesters', 'riot', 'riots',
 ];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
