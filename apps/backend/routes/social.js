@@ -499,7 +499,20 @@ const { lookupChannels } = require('../services/feed/ChannelLookup');
 // the same rule /api/search applies.
 const ADULT_LABELS = new Set(['porn', 'sexual', 'nudity', 'graphic-media', 'gore']);
 const { optionalAuth } = require('../middleware/auth');
+const { isExplicitRow } = require('../utils/explicitTitle');
 const safeFeed = (items, allowAdult) => (allowAdult ? items : (items || []).filter((it) => !it.nsfw));
+
+// Not every adult post carries the platform's mark (a Reddit link shared on
+// Bluesky has none unless the sharer labelled it), so under Safe Search the
+// post's own words are read too. Applied after the cache, so a post cached
+// before a term was added is still dropped.
+const readsExplicit = (p) => !!p.nsfw || [p.title, p.snippet].some((title) => isExplicitRow({ title }))
+  || isExplicitRow({ title: p.title, channel: p.subreddit || '', url: p.url });
+function safePayload(payload) {
+  const keep = (list) => (Array.isArray(list) ? list.filter((p) => !readsExplicit(p)) : list);
+  const platforms = Object.fromEntries(Object.entries(payload.platforms || {}).map(([k, v]) => [k, keep(v)]));
+  return { ...payload, results: keep(payload.results), platforms };
+}
 
 async function fetchViaSearx(platform, query, limit, cursor, seeds) {
   const page = Number.isInteger(cursor) && cursor > 0 ? cursor : 1;
@@ -1254,7 +1267,8 @@ router.post('/feed', optionalAuth, async (req, res) => {
     // the visitor's language first. `lang` is the device's language, sent by the page.
     const lang = typeof req.body?.lang === 'string' ? req.body.lang.slice(0, 12) : '';
     const langMode = req.body?.langMode === 'global' ? 'global' : 'local';
-    const lit = vibes ? VibeFilter.apply(payload) : payload;
+    const clean = allowAdult ? payload : safePayload(payload);
+    const lit = vibes ? VibeFilter.apply(clean) : clean;
     // Everyone's thumbs (services/CommunityTaste.js): after the cache, like the filters.
     const liked = CommunityTaste.apply(lit, await CommunityTaste.load());
     return res.json(FeedFilters.apply(lang ? ContentLang.filterByLang(liked, { lang, mode: langMode }) : liked, filters));

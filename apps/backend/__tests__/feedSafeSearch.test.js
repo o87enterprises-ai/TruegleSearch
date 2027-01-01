@@ -47,3 +47,20 @@ describe('adult posts in the feed', () => {
     expect(res.body.results.find((r) => r.id === 'adult').nsfw).toBe(true);
   });
 });
+
+// An unlabelled Reddit link shared on Bluesky carries no adult mark, so the
+// post's own words and subreddit have to be read (seen on the landing feed).
+describe('adult posts the platform did not mark', () => {
+  beforeEach(() => {
+    axios.get.mockImplementation((url) => (url.includes('reddit.com')
+      ? Promise.resolve({ data: { data: { after: null, children: [
+        { data: { id: 'ok', title: 'An ordinary post', permalink: '/r/x/comments/ok/', created_utc: 1700000000 } },
+        { data: { id: 'bysub', title: 'Funny how that is', subreddit: 'BallbustingPussyEnvy', permalink: '/r/BallbustingPussyEnvy/comments/bysub/', created_utc: 1700000001 } },
+        { data: { id: 'bytitle', title: 'Free porn here', permalink: '/r/x/comments/bytitle/', created_utc: 1700000002 } },
+      ] } } })
+      : Promise.reject(new Error('not in this test'))));
+  });
+  it('stay out under Safe Search', async () => {
+    expect(ids(await ask({ query: 'unmarked' }))).toEqual(['ok']);
+  });
+});
